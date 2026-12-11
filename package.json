@@ -4,7 +4,9 @@
   "type": "module",
   "description": "Development tooling for GluonSlides (the app itself needs no Node.js). See tests/README.md.",
   "scripts": {
-    "test": "node tests/e2e/run.mjs",
+    "test": "node --test tests/unit/*.test.mjs && node tests/e2e/run.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
     "test:backend": ".venv/bin/python -m unittest discover -s tests/backend -t . -v"
   },
   "devDependencies": {

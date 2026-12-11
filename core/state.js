@@ -422,7 +422,7 @@ export function applyProjectData(data, p = state) {
     // Display equations: 'center' (as in LaTeX) or 'text' (follow the text's alignment).
     p.equations = data.equations === 'text' ? 'text' : 'center';
     p.poweredBy = !!data.poweredBy; // Powered by under the exported page (a page, a site)
-    if (p === state) document.documentElement.dataset.equations = p.equations;
+    if (p === state && typeof document !== 'undefined') document.documentElement.dataset.equations = p.equations; // (none: Node, tests/unit)
     const name = data.name || data.projectName;
     if (name) p.projectName = name;
     applyMacroData(data, p);

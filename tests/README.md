@@ -1,10 +1,11 @@
 # Tests
 
-There are two kinds of tests. Neither opens the real app window or needs a project of yours.
+There are three kinds of tests. None opens the real app window or needs a project of yours.
 
 | Kind | Where | What it exercises | Run with |
 |---|---|---|---|
-| **End-to-end (browser)** | `tests/e2e/` | The editor itself, from a user's point of view: clicking, dragging, typing, menus, the `.gl` text, exports | `npm test` |
+| **Unit (Node)** | `tests/unit/` | The pure core without a browser, in a fraction of a second: the `.gl` format read and written, formulas and variables, plots and the plot results kept, the document's parts an edit's commit compares | `npm run test:unit` |
+| **End-to-end (browser)** | `tests/e2e/` | The editor itself, from a user's point of view: clicking, dragging, typing, menus, the `.gl` text, exports | `npm run test:e2e` |
 | **Backend (Python)** | `tests/backend/` | The Python functions the editor calls through `pywebview.api`: files, figures, fonts, PDF, settings | `npm run test:backend` |
 
 ## Running them
@@ -18,7 +19,9 @@ npm install          # installs playwright-core (the browser driver), nothing el
 Requirements: Node.js 18+, Python 3 (the project's `.venv` for the backend tests), and Google Chrome or Chromium installed. If the browser isn't found, set `CHROME_PATH=/path/to/chrome`.
 
 ```bash
-npm test                         # all end-to-end suites (about a minute)
+npm test                         # the unit tests, then all end-to-end suites
+npm run test:unit                # the unit tests only (a fraction of a second)
+npm run test:e2e                 # the end-to-end suites only
 npm test -- macros lines-curves  # only some suites
 npm test -- --verbose            # list every check, not just failures
 npm run test:backend             # backend tests (under a second)
@@ -45,6 +48,10 @@ npm run test:backend && npm test
 ```
 
 The local `Slides/` projects are not in git, so the `file-format` suite has fewer checks there.
+
+## Unit tests (`tests/unit/`)
+
+The core that needs no page (`core/`, the elements' languages `elements/*/*.lang.js`, the document types) loaded in Node and tested with its built-in runner (`node --test`, no dependency). One file per subject, `<subject>.test.mjs`; `helpers.mjs` registers the types and languages (`loadLanguages()`) as the app does. Prefer a unit test for anything decided by the core alone (a formula, a plot's ranges, a `.gl` line read or written, what an edit changed): it runs in milliseconds and points at the function. Keep the end-to-end suites for what needs the editor (clicks, panels, drawing). A core module that touches the page (`document`) when merely loaded or called guards it (`typeof document !== 'undefined'`), so it stays testable here.
 
 ## End-to-end tests (`tests/e2e/`)
 
