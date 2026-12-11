@@ -273,10 +273,9 @@ function wire(m) {
             const from = merge.dataset.pfMerge;
             const f = ui.files.find(x => x.path === from);
             if (!f || !f.same_as) return;
-            commit();
             // to the trash, with what changed: Restore puts it back
             const res = await mergeOne(api, f);
-            (await import('../editor/editor.js')).renderEditor();
+            commit({ redraw: 'all' }); // after it: what used the copy now uses the other
             flashSaveIndicator(res && res.deleted && res.deleted.length ? `${from} merged into ${f.same_as} ✓` : `Now using ${f.same_as}; ${from} could not be deleted`);
             refresh();
             return;

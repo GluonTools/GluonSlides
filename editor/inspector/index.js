@@ -350,9 +350,8 @@ export async function applyProjectText(raw, { silentOnError = true } = {}) {
         await loadImportedLibraries(); // a new .import line takes effect at once
         if (drawer) renderTabs();
         if (activeFile === 'project') { hasUnappliedDraft = false; syncedText = raw; }
-        commit(); // also records an undo checkpoint
         syncProjectChrome();
-        renderEditor();
+        commit({ redraw: 'all' }); // also records an undo checkpoint
         setBadge(isFocused ? 'listening' : 'synced', isFocused ? 'Editor Listening' : 'Synced');
         setStatus('Applied to editor');
         return true;

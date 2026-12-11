@@ -141,6 +141,14 @@ const commitsByHand = files.filter(f => f !== 'editor-core/edits.js' && f !== 'e
         .filter(({ line }) => /\b(?:markDirty|recordChange|recordUndoCheckpoint)\s*\(/.test(line) && !/\bfunction\s/.test(line)).map(({ at }) => at));
 check('edits are committed through editor-core/edits.js (commit, change) only', !commitsByHand.length, commitsByHand);
 
+// a commit draws what it is asked to (commit({ redraw })), not a redraw by hand right after it
+const drawnByHand = files.flatMap(f => {
+    const lines = readFileSync(join(REPO_DIR, f), 'utf-8').split('\n').map(l => l.replace(/\/\/.*$/, ''));
+    return lines.flatMap((line, i) => (/\bcommit(?:Edit)?\s*\(/.test(line) && !/\bfunction\s/.test(line)
+        && lines.slice(i + 1, i + 4).some(l => /\brender(?:Editor|Canvas)\s*\(|EVENT\.slideEdited/.test(l)) ? [`${f}:${i + 1}`] : []));
+});
+check('a commit is not followed by a redraw by hand (it asks: commit({ redraw }))', !drawnByHand.length, drawnByHand);
+
 // every element comes in parts: its language and its drawing (docs/developer.md)
 const elementDirs = readdirSync(join(REPO_DIR, 'elements')).filter(d => statSync(join(REPO_DIR, 'elements', d)).isDirectory());
 const incomplete = elementDirs.filter(d => ['lang', 'render'].some(part => !existsSync(join(REPO_DIR, 'elements', d, `${d}.${part}.js`))));

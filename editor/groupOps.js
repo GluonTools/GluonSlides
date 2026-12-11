@@ -49,7 +49,7 @@ export function groupSelection() {
     elements.splice(0, elements.length, ...remaining);
 
     setSelectedElementIndices([insertAt], insertAt);
-    commit();
+    commit({ redraw: 'all' });
     flashSaveIndicator(`Grouped ${picked.length} objects ✓`);
     return true;
 }
@@ -102,7 +102,7 @@ export function ungroupSelection() {
     elements.splice(0, elements.length, ...result);
 
     setSelectedElementIndices(newSelection);
-    commit();
+    commit({ redraw: 'all' });
     flashSaveIndicator('Ungrouped ✓');
     return true;
 }

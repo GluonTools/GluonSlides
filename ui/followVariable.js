@@ -222,9 +222,8 @@ function formulaStep(setting, at, withVar) {
         if (e.key === 'Enter') {
             e.preventDefault();
             apply();
-            commit();
             closeFollow();
-            import('../editor/editor.js').then(m => m.renderEditor());
+            commit({ redraw: 'all' });
         } else if (e.key === 'Escape') {
             e.preventDefault();
             setting.restore();

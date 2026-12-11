@@ -171,20 +171,18 @@ async function loadBibFromDisk() {
 export async function setMacros(text) {
     state.rawTexMacros = text;
     state.projectMacros = parseTexMacros(text);
-    commit();
+    commit({ redraw: 'all' });
     await saveMacrosFiles();
-    renderEditor();
 }
 
 /** Applies new BibTeX text and writes bibliography.bib. */
 export async function setBibliography(text) {
     setBibSource(text);
-    commit();
+    commit({ redraw: 'all' });
     const api = pyApi();
     if (api && state.projectFolder) {
         await api.save_text_file(state.projectFolder, 'bibliography.bib', state.rawBib);
     }
-    renderEditor();
 }
 
 // ---------- Lifecycle ----------

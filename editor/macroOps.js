@@ -70,7 +70,7 @@ export async function makeMacroFromSelection(name) {
     elements.splice(0, elements.length, ...remaining);
     setSelectedElementIndices([insertAt], insertAt);
 
-    commit();
+    commit({ redraw: 'all' });
     flashSaveIndicator(`Macro "${name}" created ✓`);
     return { success: true };
 }
@@ -87,7 +87,7 @@ export function resetSelectedInstances() {
         count++;
     });
     if (!count) return false;
-    commit();
+    commit({ redraw: 'all' });
     flashSaveIndicator('Reset to the macro definition ✓');
     return true;
 }
@@ -120,7 +120,7 @@ export function detachSelected() {
         count++;
     });
     if (!count) return false;
-    commit();
+    commit({ redraw: 'all' });
     flashSaveIndicator(count > 1 ? `${count} macros detached ✓` : 'Macro detached ✓');
     return true;
 }

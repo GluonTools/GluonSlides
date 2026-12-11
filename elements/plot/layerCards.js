@@ -430,9 +430,8 @@ function hint(ed, el, i) {
 function apply(el, code, { redrawPanel = true, openIndex = null } = {}) {
     el.code = code;
     if (openIndex !== null) openSet(el).add(openIndex);
-    commit();
-    if (redrawPanel) emit(EVENT.slideEdited);
-    else { hooks.redraw(); showErrors(); }
+    commit({ redraw: redrawPanel ? 'panel' : 'none' });
+    if (!redrawPanel) { hooks.redraw(); showErrors(); } // typing in a layer: the drawing only, the card kept
 }
 
 async function pickFile(el, i) {

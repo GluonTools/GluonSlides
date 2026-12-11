@@ -125,6 +125,42 @@ r = await app(async () => {
 check('redraw "canvas": the object drawn where it went, the properties panel kept', r.keptPanel && r.redrawnCanvas, r);
 check('redraw "all": the panel drawn again too', r.panelAgain && r.left.startsWith('344'), r);
 
+// an edit reaching more than the page edited (a master's object moved from the panel):
+// the other pages' thumbnails follow, the panel kept
+const MASTER = `.project {Masters} version:2 width:1920 height:1080 grid:0 nextid:80
+.master {Footer} id:50
+.element.shape id:51 x:100 y:900 width:600 height:100
+.slide {One} id:1
+.slide {Two} id:2
+.slide {Three} id:3
+`;
+r = await app(async (gl) => {
+    const { applyProjectData, parseProjectContent } = await import('/tests/e2e/page-api.js');
+    applyProjectData(parseProjectContent(gl));
+    const { EVENT, emit } = await import('/core/events.js');
+    emit(EVENT.projectShown, { reason: 'opened' });
+    const E = await import('/tests/e2e/editor-api.js');
+    E.selectSlide(0);
+    await new Promise(res => setTimeout(res, 300));
+    const { session, setSelectedElementIndices } = await import('/editor-core/session.js');
+    session.editingMasterIndex = 0;
+    setSelectedElementIndices([0], 0);
+    E.renderEditor();
+    await new Promise(res => setTimeout(res, 200));
+    const lefts = () => [...document.querySelectorAll('.thumb-container .thumb-canvas-scaler')].map(t => (t.innerHTML.match(/left:\s*([\d.]+)px/) || [])[1]);
+    const before = lefts();
+    const field = document.getElementById('prop-x');
+    const panel = document.querySelector('#properties-body')?.firstElementChild;
+    field.value = '700';
+    field.dispatchEvent(new Event('input', { bubbles: true })); // typed: applied as it goes
+    await new Promise(res => setTimeout(res, 300));
+    const kept = document.querySelector('#properties-body')?.firstElementChild === panel;
+    session.editingMasterIndex = null;
+    return { before, after: lefts(), kept };
+}, MASTER);
+check('a master\'s object moved from the panel: every slide\'s thumbnail follows', r.before.every(l => l === '100') && r.after.length === 3 && r.after.every(l => l === '700'), r);
+check('…the panel being typed in kept', r.kept, r);
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

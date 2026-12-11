@@ -81,8 +81,7 @@ export function saveAndExitTextEditing(domEl, el) {
     el.content = domEl.innerText;
     domEl.contentEditable = 'false';
     domEl.classList.remove('editing-mode');
-    commit();
-    notifyContentChanged();
+    commit({ redraw: 'panel' });
 }
 
 /** Double-click to type in the text on the canvas; Esc or a click outside: done. */

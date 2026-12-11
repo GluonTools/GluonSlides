@@ -210,8 +210,7 @@ export async function syncLinkedTables({ force = false } = {}) {
     try {
         const changed = await refreshLinkedTables(state, pyApi(), { force }); // core/linkedFiles.js
         if (changed) {
-            commit();
-            notifyContentChanged();
+            commit({ redraw: 'panel' });
         }
         return changed;
     } finally {
@@ -408,8 +407,7 @@ document.addEventListener('change', (e) => {
     } else {
         return;
     }
-    commit();
-    notifyContentChanged();
+    commit({ redraw: 'panel' });
 });
 
 // ---------- the element ----------
@@ -564,8 +562,7 @@ const TableElement = {
             delete el.widths;
             delete el.data;
             sizeToFit(el);
-            commit();
-            notifyContentChanged();
+            commit({ redraw: 'panel' });
             flashSaveIndicator(res.total > res.rows.length ? `The first ${res.rows.length} of ${res.total} rows imported ✓` : `${res.rows.length} rows imported ✓`);
         },
         async linkCsv(elIndex, arg, el) {
@@ -579,8 +576,7 @@ const TableElement = {
             el._total = res.total;
             delete el.widths;
             sizeToFit(el);
-            commit();
-            notifyContentChanged();
+            commit({ redraw: 'panel' });
             flashSaveIndicator(`Linked to ${res.relative_path} ✓`);
         },
         async refresh() {

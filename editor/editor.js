@@ -454,14 +454,11 @@ export async function makeMacroFromPanel() {
         if (err) err.textContent = res.error;
         return false;
     }
-    renderEditor();
     return true;
 }
 
 export function detachSelectedMacros() {
-    if (!detachSelected()) return false;
-    renderEditor();
-    return true;
+    return detachSelected();
 }
 
 // ---------- Properties panel events ----------
@@ -578,10 +575,7 @@ export function moveSelectedElementsByArrow(key, altKey = false) {
         el.y = nextY;
     });
 
-    commit();
-    renderCanvas();
-    renderPropertiesPanel();
-    pageHook('refreshCurrentPage');
+    commit({ redraw: 'panel' });
     return true;
 }
 
@@ -1014,11 +1008,8 @@ function renderInteractiveElements(container, elements) {
                 else finishGlueDrag([]);
                 // A connector moved on its own (not with its shapes) comes loose.
                 if (hasDragged && !isResizing && isConnector(el)) detachMovedConnector(el, elements);
-                if (hasDragged) commit();
-                renderPropertiesPanel();
-                if (hasDragged) {
-                    renderEditor();
-                }
+                if (hasDragged) commit({ redraw: 'all' });
+                else renderPropertiesPanel();
             },
         };
 
@@ -1247,10 +1238,7 @@ function arrangeSection(indices) {
 }
 
 function afterArrange(message) {
-    commit();
-    renderCanvas();
-    renderPropertiesPanel();
-    pageHook('refreshCurrentPage');
+    commit({ redraw: 'panel' });
     if (message) flashSaveIndicator(message);
 }
 
@@ -1452,16 +1440,12 @@ on(EVENT.enterGroup, (d) => {
 
 /** Ctrl+G / button: group the selection. */
 export function groupSelected() {
-    if (!groupSelection()) return false;
-    renderEditor();
-    return true;
+    return groupSelection();
 }
 
 /** Ctrl+Shift+G / button: ungroup selected groups. */
 export function ungroupSelected() {
-    if (!ungroupSelection()) return false;
-    renderEditor();
-    return true;
+    return ungroupSelection();
 }
 
 /** Enters the selected group (properties-panel button). */
@@ -1499,9 +1483,7 @@ export function resetSelectedOverride() {
 }
 
 export function resetSelectedInstance() {
-    if (!resetSelectedInstances()) return false;
-    renderEditor();
-    return true;
+    return resetSelectedInstances();
 }
 
 /** Opens the macro's definition in the .gl inspector. */
@@ -1565,11 +1547,32 @@ function syncToolbarSelectsNow() {
 
 onVersionChosen(() => renderEditor()); // another version shown: redrawn
 
-// an edit committed (editor-core/edits.js): drawn again as much as it asked
-on(EVENT.edited, ({ redraw }) => {
-    if (redraw === 'all') renderEditor();
-    else if (redraw === 'panel') drawPage();
+/** The page being edited as a part of the document (core/state.js snapshotParts); none for a master (drawn on other pages). */
+function editedPart() {
+    const m = session.editingMasterIndex;
+    if (m !== null && m !== undefined && state.masters[m]) return '';
+    const slide = state.slides[session.currentSlideIndex];
+    return slide ? `slide:${slide.id ?? `#${session.currentSlideIndex}`}` : '';
+}
+
+/** The other pages drawn again where what they show changed (the sidebar, in place; its thumbnails keyed). */
+function drawOtherPages() {
+    applyFormulas();
+    updateAllConnectors();
+    invalidateNumbering();
+    const sidebar = document.getElementById('slides-thumb-list');
+    if (sidebar && pageHook('keepsSidebar')) pageHook('renderSidebar', sidebar);
+}
+
+// an edit committed (editor-core/edits.js): drawn again as much as it asked, and,
+// when it reached more than the page edited (a master, a setting, another page),
+// the other pages too, the panel kept (what changed is compared, not said)
+on(EVENT.edited, ({ redraw, changed }) => {
+    if (redraw === 'all') { renderEditor(); return; }
+    if (redraw === 'panel') drawPage();
     else if (redraw === 'canvas') { renderCanvas(); pageHook('refreshCurrentPage'); }
+    const here = editedPart();
+    if ((changed || []).some(part => part !== here)) drawOtherPages();
 });
 
 export function renderEditor() {
