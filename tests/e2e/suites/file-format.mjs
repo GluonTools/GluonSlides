@@ -198,7 +198,7 @@ const nan = await page.evaluate(async () => {
     const read = { text: box(t), textDefault: [0, 0, d('text').width, d('text').height], columns: box(c), columnsDefault: [0, 0, d('columns').width, d('columns').height], hung: box(hung) };
     const written = m.serializeProject();
     // NaN made while editing: the next change repairs it
-    t.x = NaN; t.height = 'abc'; m.markDirty();
+    t.x = NaN; t.height = 'abc'; m.commit();
     return { ...read, written: written.includes('NaN'), edited: box(t), textH: d('text').height };
 });
 check('x:NaN read: at the top-left corner, the type\'s default size', JSON.stringify(nan.text) === JSON.stringify(nan.textDefault) && JSON.stringify(nan.columns) === JSON.stringify(nan.columnsDefault), JSON.stringify(nan));

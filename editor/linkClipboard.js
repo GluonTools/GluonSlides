@@ -17,7 +17,8 @@ import { state, pyApi } from '../core/state.js';
 import { relativePath } from '../core/links.js';
 import { getDocType } from '../core/gl/doctypes.js';
 import { objectNames } from '../core/links.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import { renderEditor, insertElement } from './editor.js';
 import { addCanvasMenuItems } from './inspector/contextMenu.js';
 
@@ -60,7 +61,7 @@ function nameFor(el) {
     let name = base;
     for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
     el.name = name;
-    markDirty();
+    commit();
     return name;
 }
 
@@ -69,8 +70,7 @@ function pasteOnto(el) {
     const target = pastedTarget();
     if (!target) return;
     el.link = target;
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     flashSaveIndicator(`Linked to ${target} ✓`);
 }
 

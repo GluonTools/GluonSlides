@@ -36,7 +36,8 @@ import {
     syncVarFiles, definitionErrors, asExpression,
 } from '../core/variables.js';
 import { formatValue, compileFormula } from '../core/liveEngine.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit as commitEdit } from '../editor-core/edits.js';
 
 const MODAL_ID = 'project-settings-modal';
 const TYPES = [
@@ -504,8 +505,7 @@ function render() {
 
 /** Applies a change to the project and redraws the slides. */
 function commit({ redrawDialog = true } = {}) {
-    markDirty();
-    renderEditor();
+    commitEdit({ redraw: 'all' });
     if (redrawDialog) render();
 }
 

@@ -25,7 +25,8 @@ import {
     toggleLockSelected,
 } from './editor.js';
 import { pageHook } from './docEditor.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import {
     getSelectedElementIndices, setSelectedElementIndices, activeElements, currentSlide,
 } from '../editor-core/session.js';
@@ -269,8 +270,7 @@ async function pasteInternal(slide) {
             pastedIndices.push(activeElements().length - 1);
         });
         setSelectedElementIndices(pastedIndices, pastedIndices[pastedIndices.length - 1]);
-        markDirty();
-        renderEditor();
+        commit({ redraw: 'all' });
         flashSaveIndicator(missing.length ? `Pasted; not found in the other project: ${missing.join(', ')}`
             : pastedIndices.length > 1 ? `${pastedIndices.length} objects pasted ✓` : 'Object pasted ✓');
         return;
@@ -285,8 +285,7 @@ async function pasteInternal(slide) {
         }
         const n = pageHook('pastePages', copies, { otherProject: Boolean(otherProject) }) || 0;
         if (!n) return;
-        markDirty();
-        renderEditor();
+        commit({ redraw: 'all' });
         flashSaveIndicator(`${counted(n, clipboard.pages.noun)} pasted ✓`);
     }
 }

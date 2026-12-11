@@ -69,7 +69,7 @@ check('child text body preserved', rt.text === 'Line one\n.starts with dot\n\n# 
 await page.evaluate(async () => {
     const m = await import('/tests/e2e/page-api.js');
     const grp = m.state.slides[0].elements[0];
-    grp.width = 1000; m.markDirty();
+    grp.width = 1000; m.commit();
     (await import('/editor/editor.js')).renderEditor();
 });
 const ratio = await page.evaluate(() => {

@@ -51,7 +51,8 @@ import { goToVariable } from '../ui/goToVariable.js';
 import { attachFormulaInput } from '../ui/formulaField.js';
 import { askAndDownload } from '../ui/extraDownload.js';
 import { markOutdated } from '../core/translations.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import {
     session, getSelectedElementIndices, setSelectedElementIndices, setSelectedSlideIndices,
     activeElements, activeGroup, activeGroupPath, currentSlide,
@@ -224,8 +225,7 @@ function insertNewElement(def, variantId, props, { layout = false, centre = null
     elements.splice(at, 0, el);
     setSelectedElementIndices([at], at);
     setSelectedSlideIndices([session.currentSlideIndex]);
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
 }
 
 /** What the Link field suggests: the places in this file (#name: its named objects). */
@@ -248,9 +248,7 @@ function updateProp(propName, value) {
     const text = typeof value === 'string' ? value.trim() : '';
     if (text.startsWith('=') || propName === 'visible') {
         indices.forEach(idx => { if (elements[idx]) setFormula(elements[idx], propName, text.replace(/^=\s*/, '') || null); });
-        markDirty();
-        renderCanvas();
-        pageHook('refreshCurrentPage');
+        commit({ redraw: 'canvas' });
         return;
     }
     // a position typed for an element placed by a layout: it becomes free (placed by hand)
@@ -260,17 +258,13 @@ function updateProp(propName, value) {
     if (propName === 'link') { // core/links.js: empty, none
         const target = String(value ?? '').trim();
         indices.forEach(idx => { const e = elements[idx]; if (!e) return; if (target) e.link = target; else delete e.link; });
-        markDirty();
-        renderCanvas();
-        pageHook('refreshCurrentPage');
+        commit({ redraw: 'canvas' });
         return;
     }
     if (propName === 'opacity') {
         const o = Math.max(0, Math.min(1, Number(value)));
         indices.forEach(idx => { const e = elements[idx]; if (!e) return; if (value === '' || !(o < 1)) delete e.opacity; else e.opacity = o; });
-        markDirty();
-        renderCanvas();
-        pageHook('refreshCurrentPage');
+        commit({ redraw: 'canvas' });
         return;
     }
 
@@ -328,9 +322,7 @@ function updateProp(propName, value) {
         });
     }
 
-    markDirty();
-    renderCanvas();
-    pageHook('refreshCurrentPage');
+    commit({ redraw: 'canvas' });
 }
 
 /**
@@ -379,8 +371,7 @@ function resetToDefault(key) {
     getSelectedElementIndices().forEach(i => {
         if (elements[i]) delete elements[i][key];
     });
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
 }
 
 /** Style picker for elements that have style properties. */
@@ -426,8 +417,7 @@ export function styleFromSelected() {
     if (previous) Object.entries(previous).forEach(([k, v]) => { if (values[k] === undefined) values[k] = v; });
     createStyle(el.type, name, values);
     el.style = name;
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     emit(EVENT.openProjectSettings, { tab: 'styles', styleType: el.type, style: name });
     return true;
 }
@@ -525,15 +515,14 @@ propertiesPanel.addEventListener('change', onPropertyControl);
     if (type === 'click' && e.target.tagName === 'SELECT') return;
     const el = session.selectedElementIndex !== null ? activeElements()[session.selectedElementIndex] : null;
     if (onLayoutPanel(e, el) || pageHook('panelEvent', e, el)) {
-        markDirty();
-        renderEditor();
+        commit({ redraw: 'all' });
     }
 }));
 
 propertiesPanel.addEventListener('click', (e) => {
     // 🌐 / ↺ on a field: its value for the version shown only, or shared again (editor/versionsUi.js)
     const vEl = session.selectedElementIndex !== null ? activeElements()[session.selectedElementIndex] : null;
-    if (vEl && versionFieldClick(e, vEl)) { markDirty(); renderEditor(); return; }
+    if (vEl && versionFieldClick(e, vEl)) { commit({ redraw: 'all' }); return; }
     const follow = e.target.closest('[data-follow-link]');
     if (follow) {
         const target = propertiesPanel.querySelector('[data-prop="link"]')?.value;
@@ -553,8 +542,7 @@ propertiesPanel.addEventListener('click', (e) => {
     const result = ElementRegistry.callAction(el.type, btn.dataset.elementAction, elIndex, btn.dataset.arg, el);
     // Synchronous actions edit `el` directly; async ones save themselves.
     if (!(result instanceof Promise)) {
-        markDirty();
-        renderEditor();
+        commit({ redraw: 'all' });
     }
 });
 
@@ -590,7 +578,7 @@ export function moveSelectedElementsByArrow(key, altKey = false) {
         el.y = nextY;
     });
 
-    markDirty();
+    commit();
     renderCanvas();
     renderPropertiesPanel();
     pageHook('refreshCurrentPage');
@@ -607,8 +595,7 @@ export function deleteSelectedElements(showFlash = false) {
     const kept = elements.filter((_, idx) => !toRemove.has(idx));
     elements.splice(0, elements.length, ...kept);
     setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     if (showFlash) {
         flashSaveIndicator(indices.length > 1 ? `${indices.length} objects removed ✓` : 'Object removed ✓');
     }
@@ -732,8 +719,7 @@ function appendHandles(container, domEl, el, def, elIndex) {
                 node.addEventListener('dblclick', (e) => {
                     e.stopPropagation();
                     if (def.removePoint(el, Number(h.id.slice(1)))) {
-                        markDirty();
-                        renderEditor();
+                        commit({ redraw: 'all' });
                     }
                 });
             }
@@ -787,8 +773,7 @@ function appendHandles(container, domEl, el, def, elIndex) {
                 if (!el.from && !el.to) delete el.route;
             }
             if (moved) {
-                markDirty();
-                renderEditor();
+                commit({ redraw: 'all' });
             }
         };
         window.addEventListener('mousemove', onMove);
@@ -864,8 +849,7 @@ function startRotate(e, el, domEl, container) {
         window.removeEventListener('mouseup', onUp);
         if (!moved) return;
         if (!isPath && !el.rotate) delete el.rotate;
-        markDirty();
-        renderEditor();
+        commit({ redraw: 'all' });
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
@@ -1030,7 +1014,7 @@ function renderInteractiveElements(container, elements) {
                 else finishGlueDrag([]);
                 // A connector moved on its own (not with its shapes) comes loose.
                 if (hasDragged && !isResizing && isConnector(el)) detachMovedConnector(el, elements);
-                if (hasDragged) markDirty();
+                if (hasDragged) commit();
                 renderPropertiesPanel();
                 if (hasDragged) {
                     renderEditor();
@@ -1139,12 +1123,14 @@ window.addEventListener('click', (e) => {
 });
 
 // ---------- Element-module notifications (no import cycles) ----------
-on(EVENT.slideEdited, () => {
+/** The page edited drawn again: the canvas, the properties panel, its thumbnail. */
+function drawPage() {
     beginCitationPass();   // content may have gained/lost \cite markers
     renderCanvas();
     renderPropertiesPanel();
     pageHook('refreshCurrentPage');
-});
+}
+on(EVENT.slideEdited, drawPage);
 on(EVENT.thumbnailStale, () => {
     pageHook('refreshCurrentPage');
 });
@@ -1261,7 +1247,7 @@ function arrangeSection(indices) {
 }
 
 function afterArrange(message) {
-    markDirty();
+    commit();
     renderCanvas();
     renderPropertiesPanel();
     pageHook('refreshCurrentPage');
@@ -1494,7 +1480,7 @@ export function editSelectedDefinition() {
     const builtin = !(state.macros && state.macros[el.ref]) && builtinMacro(el.ref);
     if (builtin) { // the app's own: changed in a copy kept in this project
         ownMacro(el.ref);
-        markDirty();
+        commit();
         flashSaveIndicator(`${el.ref} comes with the app: your changes go to a copy in this project`);
     }
     enterGroup(el.id, 'definition');
@@ -1508,8 +1494,7 @@ export function resetSelectedOverride() {
     const el = activeElements()[session.selectedElementIndex];
     if (!group || group.type !== 'macro' || !el || !el._origin) return false;
     resetWorkingElement(group, el._origin);
-    markDirty(); // the sync drops the override
-    renderEditor();
+    commit({ redraw: 'all' }); // the sync drops the override
     return true;
 }
 
@@ -1579,6 +1564,13 @@ function syncToolbarSelectsNow() {
 }
 
 onVersionChosen(() => renderEditor()); // another version shown: redrawn
+
+// an edit committed (editor-core/edits.js): drawn again as much as it asked
+on(EVENT.edited, ({ redraw }) => {
+    if (redraw === 'all') renderEditor();
+    else if (redraw === 'panel') drawPage();
+    else if (redraw === 'canvas') { renderCanvas(); pageHook('refreshCurrentPage'); }
+});
 
 export function renderEditor() {
     applyFormulas(); // glues and formulas place objects before the thumbnails are drawn (core/bindings.js)

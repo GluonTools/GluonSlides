@@ -34,7 +34,8 @@ import { PathRender, pathData, filePoints as filePointsIn, pointsOf as pointsOfI
 import { escapeHtml } from '../../core/render.js';
 import { colorField } from '../host.js';
 import { parseEnd } from '../../core/connectors.js';
-import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { session } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -157,8 +158,7 @@ const PathElement = {
             const px = el.x + (e.clientX - r.left) / (r.width / (el.width || 1));
             const py = el.y + (e.clientY - r.top) / (r.height / (el.height || 1));
             PathElement.insertPoint(el, px, py);
-            markDirty();
-            emit(EVENT.slideEdited);
+            commit({ redraw: 'panel' });
         };
     },
 
@@ -355,8 +355,7 @@ function initPathPanel() {
                 if (ratio > 0 && Number.isFinite(ratio)) el.height = Math.max(1, Math.round(el.width * Math.min(4, ratio)));
             }
         }
-        markDirty();
-        emit(EVENT.slideEdited);
+        commit({ redraw: 'panel' });
     });
 }
 

@@ -180,7 +180,7 @@ const edited = await app(async () => {
     cols.columns[0].content = 'Gauche';   // as the canvas edits a column
     const table = forDrawing(els[1]);
     table.rows[1][1] = 'dé';             // as a cell is edited
-    m.markDirty();
+    m.commit();
     (await import('/editor/editor.js')).renderEditor();
     return { file: m.serializeProject(), shared: els[0].columns[0].content, sharedCell: els[1].rows[1][1] };
 });

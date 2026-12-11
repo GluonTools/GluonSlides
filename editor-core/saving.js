@@ -1,6 +1,6 @@
 // ============================================================
 // editor-core/saving.js — Changes to the open document and its saving:
-// markDirty() after every edit (formulas follow, open macro sessions
+// recordChange() at every edit's commit (editor-core/edits.js) (formulas follow, open macro sessions
 // sync, an undo checkpoint, an autosave soon), autosave, the save
 // indicator. Whether it changed since saved: session.isDirty.
 // ============================================================
@@ -12,11 +12,13 @@ import { session, currentSlide } from './session.js';
 import { flushVersionEdits } from '../core/versionView.js';
 import { markOutdated } from '../core/translations.js';
 import { recordUndoCheckpoint } from './history.js';
+import { commit } from './edits.js';
 
 export const AUTOSAVE_INTERVAL_MS = 5000;   // safety-net interval
 export const AUTOSAVE_DEBOUNCE_MS = 800;    // save this long after the last change
 
-export function markDirty() {
+/** What every committed change does (editor-core/edits.js). */
+export function recordChange() {
     flushVersionEdits(); // columns' / tables' words edited in a version: into it (core/versionView.js)
     session.isDirty = true;
     const slide = currentSlide();
@@ -93,7 +95,7 @@ export async function flushPendingSave() {
 
 export async function renameProject(value) {
     state.projectName = (value || '').trim() || 'Untitled Project';
-    markDirty();
+    commit();
     // The name is not part of the snapshot, so force the write.
     await saveIfChanged({ flash: 'Saved ✓', force: true });
 }

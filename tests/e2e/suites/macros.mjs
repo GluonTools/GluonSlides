@@ -28,7 +28,7 @@ const S = () => page.evaluate(async () => {
     return { els: JSON.parse(JSON.stringify(m.state.slides[0].elements)), macros: JSON.parse(JSON.stringify(m.state.macros)), imports: [...m.state.imports], sel: m.getSelectedElementIndices(), gl: m.serializeProject() };
 });
 const save = () => page.evaluate(async () => {
-    const m = await import('/tests/e2e/page-api.js'); m.markDirty(); await m.flushPendingSave();
+    const m = await import('/tests/e2e/page-api.js'); m.commit(); await m.flushPendingSave();
 });
 const files = () => page.evaluate(() => ({ ...window.__files }));
 
@@ -79,7 +79,7 @@ st = await S();
 check('second instance inserted', st.els.length === 2 && st.els[1].ref === 'card' && st.els[1].width === 400);
 await page.evaluate(async () => {
     const m = await import('/tests/e2e/page-api.js'); const e = m.state.slides[0].elements[1];
-    e.x = 700; e.y = 100; e.width = 800; e.height = 600; m.markDirty(); (await import('/editor/editor.js')).renderEditor();
+    e.x = 700; e.y = 100; e.width = 800; e.height = 600; m.commit(); (await import('/editor/editor.js')).renderEditor();
 });
 const sizes = await page.$$eval('#slide-canvas .element-macro .shape-fill', ns => ns.map(n => Math.round(n.getBoundingClientRect().width)));
 check('resized instance scales contents', sizes.length === 2 && Math.abs(sizes[1] - sizes[0] * 2) <= 2, JSON.stringify(sizes));
@@ -135,7 +135,7 @@ await page.evaluate(async () => {
     const m = await import('/tests/e2e/page-api.js'); const e = m.state.slides[0].elements[0];
     e.overrides = [{ target: 'shape1', props: { hidden: 'yes' } }];
     e.extras = [{ type: 'shape', x: 0, y: 0, width: 50, height: 50, bg: '#000', borderCol: '#000', borderWidth: 0, borderStyle: 'solid' }];
-    m.markDirty(); (await import('/editor/editor.js')).renderEditor();
+    m.commit(); (await import('/editor/editor.js')).renderEditor();
 });
 const kids = await page.$$eval('#slide-canvas .element-macro >> nth=0', ns => ns[0].querySelectorAll('.group-child').length);
 check('hidden:yes removes, extras add', kids === 2, kids);

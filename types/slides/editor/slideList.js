@@ -7,7 +7,8 @@
 
 import { escapeHtml } from '../../../core/render.js';
 import { allocateSlideId, state } from '../../../core/state.js';
-import { flashSaveIndicator, markDirty } from '../../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../../editor-core/saving.js';
+import { commit } from '../../../editor-core/edits.js';
 import { getSelectedElementIndices, getSelectedSlideIndices, isEditingMaster, session, setEditingGroup, setSelectedElementIndices, setSelectedSlideIndices } from '../../../editor-core/session.js';
 import { renderEditor } from '../../../editor/editor.js';
 import { layoutForNewSlide } from './layouts.js';
@@ -58,7 +59,7 @@ export function renameCurrentSlide(value) {
     const slide = state.slides[session.currentSlideIndex];
     if (!slide) return;
     setSlideTitle(slide, value); // the version shown's (core/versionTexts.js)
-    markDirty();
+    commit();
     updateThumbLabels();
 }
 
@@ -153,8 +154,7 @@ function reorderSlides(movingIndices, targetIndex, placeAfter) {
     setSelectedSlideIndices(newSelectedIndices);
     setSelectedElementIndices([], null);
 
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     flashSaveIndicator(movingSlides.length > 1 ? `${movingSlides.length} slides reordered ✓` : 'Slide reordered ✓');
     return true;
 }
@@ -322,8 +322,7 @@ export function addSlide(after = state.slides.length - 1) {
     session.currentSlideIndex = newIdx;
     setSelectedSlideIndices([newIdx]);
     setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
 }
 
 
@@ -418,8 +417,7 @@ export function deleteSelectedSlides(showFlash = true) {
     }
 
     setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     if (showFlash) {
         flashSaveIndicator(toDelete.length > 1 ? `${toDelete.length} slides deleted ✓` : 'Slide deleted ✓');
     }

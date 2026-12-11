@@ -73,7 +73,7 @@ const kept = await app(async () => {
     const m = await import('/tests/e2e/page-api.js');
     const h = await import('/editor-core/history.js');
     m.state.slides[0].elements[0].x = 300;
-    (await import('/editor-core/saving.js')).markDirty();
+    (await import('/editor-core/edits.js')).commit();
     if (h.undo) h.undo();
     return { versions: m.state.versions.length, blocks: m.state.slides[0].elements[0].versions.length };
 });

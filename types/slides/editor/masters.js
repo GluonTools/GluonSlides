@@ -8,7 +8,8 @@
 import { createMaster, deleteMaster, masterFor, masters, renameMaster, setSlideMaster, slidesUsing } from '../../../core/masters.js';
 import { buildStaticElement, escapeHtml } from '../../../core/render.js';
 import { state } from '../../../core/state.js';
-import { flashSaveIndicator, markDirty } from '../../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../../editor-core/saving.js';
+import { commit } from '../../../editor-core/edits.js';
 import { currentSlide, editedMaster, isEditingMaster, session, setEditingGroup, setSelectedElementIndices } from '../../../editor-core/session.js';
 import { renderEditor } from '../../../editor/editor.js';
 import { masterLayoutsField } from './layouts.js';
@@ -73,8 +74,7 @@ export function editMaster() {
     setEditingGroup(null);
     session.editingMasterIndex = masters().indexOf(m);
     setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     return true;
 }
 
@@ -86,8 +86,7 @@ export function newMaster() {
     setEditingGroup(null);
     session.editingMasterIndex = idx;
     setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     return true;
 }
 
@@ -106,8 +105,7 @@ export function deleteEditedMaster() {
     deleteMaster(session.editingMasterIndex);
     session.editingMasterIndex = null;
     setSelectedElementIndices([], null);
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     flashSaveIndicator('Master deleted ✓');
     return true;
 }
@@ -117,8 +115,7 @@ export function deleteEditedMaster() {
 propertiesPanel.addEventListener('change', (e) => {
     if (e.target.dataset && e.target.dataset.masterProp === 'name') {
         if (renameMaster(session.editingMasterIndex, e.target.value)) {
-            markDirty();
-            renderEditor();
+            commit({ redraw: 'all' });
         } else {
             const err = document.getElementById('master-error');
             if (err) err.textContent = 'Master names must be unique (and not "none").';
@@ -126,8 +123,7 @@ propertiesPanel.addEventListener('change', (e) => {
     }
     if (e.target.dataset && e.target.dataset.slideProp === 'master') {
         setSlideMaster(state.slides[session.currentSlideIndex], e.target.value);
-        markDirty();
-        renderEditor();
+        commit({ redraw: 'all' });
     }
 });
 

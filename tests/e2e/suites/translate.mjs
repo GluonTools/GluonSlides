@@ -257,10 +257,10 @@ check('a column\'s width changed in French: the object\'s own (shared), its word
 await choose('en');
 await app(async () => {
     const { state } = await import('/core/state.js');
-    const { markDirty } = await import('/editor-core/saving.js');
+    const { commit } = await import('/editor-core/edits.js');
     const el = state.slides[1].elements.find(e => e.id === 7);
     el.content = 'Thank you';
-    markDirty();
+    commit();
 });
 gl = await file();
 check('the default\'s words changed: their translation marked to review (it says the old words)', gl.includes('\tThank you\n\t::lang:fr review:content\n\t\t[fr] Thanks'), gl.split('id:7')[1]);

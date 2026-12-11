@@ -10,7 +10,8 @@ import {
     nameElements, stripIds, loadImportedLibraries, stripSessionKeys, closeSession,
 } from '../core/macros.js';
 import { activeElements, getSelectedElementIndices, setSelectedElementIndices } from '../editor-core/session.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 
 /**
  * Turns the selection into macro `name`, stored in macros.gl (imported
@@ -69,7 +70,7 @@ export async function makeMacroFromSelection(name) {
     elements.splice(0, elements.length, ...remaining);
     setSelectedElementIndices([insertAt], insertAt);
 
-    markDirty();
+    commit();
     flashSaveIndicator(`Macro "${name}" created ✓`);
     return { success: true };
 }
@@ -86,7 +87,7 @@ export function resetSelectedInstances() {
         count++;
     });
     if (!count) return false;
-    markDirty();
+    commit();
     flashSaveIndicator('Reset to the macro definition ✓');
     return true;
 }
@@ -119,7 +120,7 @@ export function detachSelected() {
         count++;
     });
     if (!count) return false;
-    markDirty();
+    commit();
     flashSaveIndicator(count > 1 ? `${count} macros detached ✓` : 'Macro detached ✓');
     return true;
 }

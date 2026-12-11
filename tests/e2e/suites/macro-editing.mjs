@@ -35,7 +35,7 @@ await page.evaluate(async () => {
     const els = m.state.slides[0].elements;
     els.push({ type: 'macro', id: m.allocateElementId(), ref: 'card', x: 100, y: 100, width: 400, height: 300, overrides: [], extras: [] },
              { type: 'macro', id: m.allocateElementId(), ref: 'card', x: 700, y: 100, width: 800, height: 600, overrides: [], extras: [] });
-    m.markDirty();
+    m.commit();
     (await import('/editor/editor.js')).renderEditor();
 });
 const S = () => page.evaluate(async () => {

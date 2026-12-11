@@ -2,12 +2,13 @@
 // editor-core/history.js — Undo / redo of the open document: snapshots
 // of it (core/state.js currentSnapshot) with where the editor was. A
 // checkpoint is recorded on each change (editor-core/saving.js
-// markDirty); the stacks are the session's (editor-core/session.js).
+// recordChange, at each commit: editor-core/edits.js); the stacks are the session's (editor-core/session.js).
 // ============================================================
 
 import { state, currentSnapshot, applyProjectData, parseTexMacros } from '../core/state.js';
 import { session, activeGroup, activeElements, getSelectedSlideIndices, getSelectedElementIndices } from './session.js';
 import { flashSaveIndicator } from './saving.js';
+import { rebaseEdits } from './edits.js';
 
 export const MAX_HISTORY_ENTRIES = 100;
 
@@ -86,6 +87,7 @@ function applyHistoryEntry(entry) {
         }
 
         session._historyAnchorSnapshot = entry.snapshot;
+        rebaseEdits(); // undone: not an edit to tell
         session.isDirty = currentSnapshot() !== session.lastSnapshot;
         return true;
     } finally {

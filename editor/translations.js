@@ -19,7 +19,8 @@ import { busy } from '../ui/busy.js';
 import { translationEntries, languages, translationsCsv, applyTranslationsCsv } from '../core/translations.js';
 import { escapeHtml } from '../core/render.js';
 import { languageName } from '../core/languages.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import { setSelectedElementIndices, activeElements, session } from '../editor-core/session.js';
 import { pageHook } from './docEditor.js';
 import { renderEditor } from './editor.js';
@@ -129,7 +130,7 @@ function onChange(e) {
     const entry = entries[Number(cell.dataset.trEntry)];
     if (!entry) return;
     entry.write(cell.dataset.trLang, cell.value.replace(/\s+$/, ''));
-    markDirty();
+    commit();
     showCell(cell, entry);
     showCounts();
 }
@@ -154,7 +155,7 @@ function onClick(e) {
         const entry = entries[Number(accept.dataset.trAccept)];
         if (!entry) return;
         entry.setReview(accept.dataset.trLang, false);
-        markDirty();
+        commit();
         const cell = accept.parentElement.querySelector('[data-tr-entry]');
         if (cell) showCell(cell, entry);
         showCounts();
@@ -230,7 +231,7 @@ export async function translateEntries(lang, todo, button = null) {
         e.setReview(lang, true);
         n++;
     });
-    if (n) markDirty();
+    if (n) commit();
     renderRows();
     flashSaveIndicator(n ? `${n} translated into ${languageName(lang)}: marked to review ✓` : 'Nothing could be translated');
 }
@@ -268,7 +269,7 @@ async function importCsv(file) {
     const text = await file.text();
     const res = applyTranslationsCsv(state, text);
     if (res.error) { flashSaveIndicator(res.error); return; }
-    if (res.changed) markDirty();
+    if (res.changed) commit();
     entries = translationEntries(state);
     renderRows();
     flashSaveIndicator(`${res.changed} translation${res.changed === 1 ? '' : 's'} imported${res.unknown ? ` (${res.unknown} row${res.unknown === 1 ? '' : 's'} not found: changed since the export?)` : ''} ✓`);

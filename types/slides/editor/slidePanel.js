@@ -9,7 +9,7 @@ import { masterFor } from '../../../core/masters.js';
 import { escapeHtml } from '../../../core/render.js';
 import { state } from '../../../core/state.js';
 import { slideStepCount } from '../../../core/steps.js';
-import { markDirty } from '../../../editor-core/saving.js';
+import { commit } from '../../../editor-core/edits.js';
 import { isEditingMaster, session } from '../../../editor-core/session.js';
 import { slideLayoutField } from './layouts.js';
 import { masterSection, slideMasterField } from './masters.js';
@@ -51,24 +51,24 @@ propertiesPanel.addEventListener('input', (e) => {
     if (key === 'section' && nonDefault(state).length && slide.section) {
         // another version shown: the section's name in it (core/versionTexts.js)
         setSectionTitle(session.currentSlideIndex, e.target.value.trim());
-        markDirty();
+        commit();
         renderThumbnailSectionHeaders();
         return;
     }
     if (key === 'notes') {
         setSlideNotes(slide, e.target.value); // the version shown's
-        markDirty();
+        commit();
         return;
     }
     if (key === 'section') {
         setSectionFrom(session.currentSlideIndex, e.target.value.trim());
-        markDirty();
+        commit();
         renderThumbnailSectionHeaders();
         return;
     }
     if (e.target.value.trim() === '') delete slide[key];
     else slide[key] = e.target.value;
-    markDirty();
+    commit();
 });
 
 /**

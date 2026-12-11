@@ -6,7 +6,7 @@
 // ============================================================
 
 import { state } from '../core/state.js';
-import { markDirty } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 
 export function getGridSvgDataUri(width, height, gridSize, isDarkMode) {
     if (!gridSize || gridSize <= 0) return 'none';
@@ -97,12 +97,12 @@ export function changeSlideSizePreset(val) {
         }
     }
     updateDimensionsCSS();
-    markDirty();
+    commit();
     _renderAfterSettingsChange();
 }
 
 export function changeGridSize(val) {
     state.gridSize = parseInt(val, 10);
-    markDirty();
+    commit();
     _renderAfterSettingsChange();
 }

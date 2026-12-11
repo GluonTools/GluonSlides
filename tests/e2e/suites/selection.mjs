@@ -59,7 +59,7 @@ const [cx, cy] = await toClient(900, 500);
 await page.mouse.click(cx, cy);
 await selIs('a plain click clears the selection', '[]');
 const before = await page.evaluate(() => window.__saves.length);
-await page.evaluate(async () => { const { state, markDirty } = await import('/tests/e2e/page-api.js'); state.slides[0].title = 'x'; markDirty(); });
+await page.evaluate(async () => { const { state, commit } = await import('/tests/e2e/page-api.js'); state.slides[0].title = 'x'; commit(); });
 await page.waitForTimeout(1200);
 check('autosave runs within ~1s of a change', (await page.evaluate(() => window.__saves.length)) > before);
 check('no selection box left behind', (await page.$$eval('.marquee-rect', n => n.length)) === 0);

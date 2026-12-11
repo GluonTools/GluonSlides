@@ -133,6 +133,14 @@ const byHand = files.filter(f => f !== 'core/events.js')
         .filter(({ line }) => EVENT_NAMES.some(n => new RegExp(`(?:CustomEvent|new Event|addEventListener|removeEventListener)\\(\\s*['"]${n}['"]`).test(line))).map(({ at }) => at));
 check('the editor\'s events are sent and listened to through core/events.js (emit, on), by their names there', EVENT_NAMES.length >= 8 && !byHand.length, byHand.length ? byHand : EVENT_NAMES.length);
 
+// an edit is committed one way: editor-core/edits.js commit / change (what it records,
+// recordChange, called only from there; the old markDirty gone)
+const commitsByHand = files.filter(f => f !== 'editor-core/edits.js' && f !== 'editor-core/saving.js')
+    .flatMap(f => readFileSync(join(REPO_DIR, f), 'utf-8').split('\n')
+        .map((line, i) => ({ line: line.replace(/\/\/.*$/, ''), at: `${f}:${i + 1}` }))
+        .filter(({ line }) => /\b(?:markDirty|recordChange|recordUndoCheckpoint)\s*\(/.test(line) && !/\bfunction\s/.test(line)).map(({ at }) => at));
+check('edits are committed through editor-core/edits.js (commit, change) only', !commitsByHand.length, commitsByHand);
+
 // every element comes in parts: its language and its drawing (docs/developer.md)
 const elementDirs = readdirSync(join(REPO_DIR, 'elements')).filter(d => statSync(join(REPO_DIR, 'elements', d)).isDirectory());
 const incomplete = elementDirs.filter(d => ['lang', 'render'].some(part => !existsSync(join(REPO_DIR, 'elements', d, `${d}.${part}.js`))));

@@ -17,7 +17,8 @@ import { PALETTE, LANGUAGES, plotErrors, formulaNames, expandPlot } from '../../
 import { matplotlibNames } from '../../core/mplEngine.js';
 import { allVariables } from '../../core/variables.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
-import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { session, activeElements } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -268,7 +269,7 @@ function mountScriptEditor(el, host) {
             const plot = selectedPlot();
             if (!plot || plot.id !== el.id) return;
             plot.code = cm.getValue();
-            markDirty();
+            commit();
             hooks.redraw();
             showScriptErrors(plot, cm);
         }, 300);
@@ -381,7 +382,7 @@ export function mountFormulaEditors(el) {
                 if (!plot || plot.id !== el.id) return;
                 plot.code = L.setBody(plot.code, i, cm.getValue());
                 cm.setOption('mode', modeFor(plot, L.blocks(plot.code)[i] || b, cm.getValue()));
-                markDirty();
+                commit();
                 hooks.redraw();
                 showErrors();
             }, 250);
@@ -429,7 +430,7 @@ function hint(ed, el, i) {
 function apply(el, code, { redrawPanel = true, openIndex = null } = {}) {
     el.code = code;
     if (openIndex !== null) openSet(el).add(openIndex);
-    markDirty();
+    commit();
     if (redrawPanel) emit(EVENT.slideEdited);
     else { hooks.redraw(); showErrors(); }
 }

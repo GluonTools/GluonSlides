@@ -25,7 +25,7 @@ import { resolveColor } from '../core/colors.js';
 import { LAYERS } from '../core/plotSchema.js';
 import * as L from '../core/plotLayers.js';
 import { attachFormulaInput } from './formulaField.js';
-import { markDirty } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import { session, currentSlide, activeElements as currentElements } from '../editor-core/session.js';
 
 const LABELS = {
@@ -222,7 +222,7 @@ function formulaStep(setting, at, withVar) {
         if (e.key === 'Enter') {
             e.preventDefault();
             apply();
-            markDirty();
+            commit();
             closeFollow();
             import('../editor/editor.js').then(m => m.renderEditor());
         } else if (e.key === 'Escape') {
@@ -440,8 +440,7 @@ document.addEventListener('contextmenu', (e) => {
         if (op.dataset.fieldOp === 'follow') followSetting(setting, at);
         else {
             setting.stop();
-            markDirty();
-            import('../editor/editor.js').then(m => m.renderEditor());
+            commit({ redraw: 'all' });
         }
     });
 }, true);

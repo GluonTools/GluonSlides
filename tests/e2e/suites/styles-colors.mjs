@@ -125,8 +125,8 @@ check('deleting a style clears its uses', st.els[1].style === undefined);
 // Undo a palette change
 await page.evaluate(async () => {
     const m = await import('/tests/e2e/page-api.js'); const c = await import('/core/colors.js');
-    m.markDirty();
-    c.setPalette(c.palette().map(p => p.name === 'primary' ? { ...p, color: '#000000' } : p)); m.markDirty();
+    m.commit();
+    c.setPalette(c.palette().map(p => p.name === 'primary' ? { ...p, color: '#000000' } : p)); m.commit();
 });
 await page.evaluate(() => document.activeElement && document.activeElement.blur());
 await page.keyboard.press('Control+z');

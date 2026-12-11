@@ -74,7 +74,7 @@ await page.evaluate(async () => {
     const D = await import('/core/defaults.js');
     D.setStyleValue('text', 'title', 'fontSize', 70);
     const m = await import('/tests/e2e/page-api.js');
-    m.markDirty();
+    m.commit();
     await m.flushPendingSave();
 });
 const files = await page.evaluate(() => ({ ...window.__files }));

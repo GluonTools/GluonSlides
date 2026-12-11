@@ -25,7 +25,8 @@ import { matches as shortcutMatches } from '../core/shortcuts.js';
 import { revealElement, revealSlide } from '../editor/navigate.js';
 import { showGlLine, isGlInspectorOpen, openGlInspector, applyProjectText, glDraftPending } from '../editor/inspector/index.js';
 import { renderEditor } from '../editor/editor.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import { session } from '../editor-core/session.js';
 
 let bar = null;
@@ -203,8 +204,7 @@ async function replaceOne() {
         const m = matchAt(words, { index: hit.index });
         if (!m) { run(); return; }
         hit.piece.set(words.slice(0, hit.index) + replacementFor(m, replacement) + words.slice(hit.index + m[0].length));
-        markDirty();
-        renderEditor();
+        commit({ redraw: 'all' });
     } else {
         if (!(await replaceInGl((line, i, ch) => i === hit.line && ch === hit.ch, replacement))) return;
     }
@@ -234,7 +234,7 @@ async function replaceAll() {
             });
             if (n && next !== words) { piece.set(next); count += n; }
         });
-        if (count) { markDirty(); renderEditor(); } // one undo step
+        if (count) { commit({ redraw: 'all' }); } // one undo step
     } else {
         search(query);
         count = found.length;

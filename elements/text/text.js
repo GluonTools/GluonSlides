@@ -12,7 +12,8 @@ import { ElementRegistry } from '../../core/registry.js';
 import { TextLang } from './text.lang.js';
 import { TextRender } from './text.render.js';
 import { escapeHtml } from '../../core/render.js';
-import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { session } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -71,7 +72,7 @@ function notifyContentChanged() {
 
 function scheduleLiveUpdate(el, text) {
     el.content = text;
-    markDirty();
+    commit();
     clearTimeout(liveUpdateTimer);
     liveUpdateTimer = setTimeout(notifyContentChanged, 250);
 }
@@ -80,7 +81,7 @@ export function saveAndExitTextEditing(domEl, el) {
     el.content = domEl.innerText;
     domEl.contentEditable = 'false';
     domEl.classList.remove('editing-mode');
-    markDirty();
+    commit();
     notifyContentChanged();
 }
 
@@ -99,7 +100,7 @@ function bindEditing(domEl, el) {
     };
     domEl.oninput = (e) => {
         el.content = e.target.innerText;
-        markDirty();
+        commit();
     };
     domEl.onblur = () => {
         if (domEl.classList.contains('editing-mode')) saveAndExitTextEditing(domEl, el);

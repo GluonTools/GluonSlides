@@ -26,7 +26,7 @@ import { escapeHtml } from '../../core/render.js';
 import { parseTracks, animationAt, animationPlayer, liveUpdate, formatValue, EASINGS } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue } from '../../core/variables.js';
 import { liveApplyToCanvas } from '../../core/bindings.js';
-import { markDirty } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { session, activeElements } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -95,8 +95,7 @@ function initPanel() {
         if (!rows[i]) return;
         rows[i][f.dataset.animField] = f.value.trim();
         writeTracks(el, rows);
-        markDirty();
-        emit(EVENT.slideEdited);
+        commit({ redraw: 'panel' });
     });
     panel.addEventListener('input', (e) => {
         const scrub = e.target.closest('[data-anim-scrub]');
@@ -127,8 +126,7 @@ function initPanel() {
                 return;
             default: return;
         }
-        markDirty();
-        emit(EVENT.slideEdited);
+        commit({ redraw: 'panel' });
     });
 }
 

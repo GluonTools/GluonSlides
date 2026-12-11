@@ -35,7 +35,8 @@ import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
 import { busy } from '../host.js';
-import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
 // A big CSV shows its first rows (header included): a slide can't show
@@ -91,7 +92,7 @@ function commitCell(domEl, el) {
     }
     domEl.classList.remove('editing-mode');
     delete domEl.dataset.editingCell;
-    markDirty();
+    commit();
 }
 
 function editCell(domEl, el, r, c, word = null) {
@@ -124,7 +125,7 @@ function editCell(domEl, el, r, c, word = null) {
     };
     cell.addEventListener('input', () => {
         rows[r - 1][c - 1] = cell.innerText;
-        markDirty();
+        commit();
     });
     cell.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -209,7 +210,7 @@ export async function syncLinkedTables({ force = false } = {}) {
     try {
         const changed = await refreshLinkedTables(state, pyApi(), { force }); // core/linkedFiles.js
         if (changed) {
-            markDirty();
+            commit();
             notifyContentChanged();
         }
         return changed;
@@ -396,7 +397,7 @@ document.addEventListener('change', (e) => {
         const n = Math.max(1, Math.round(Number(t.value) || 0));
         if (!el.data) return;
         el.data.rows = n;
-        markDirty();
+        commit();
         syncLinkedTables({ force: true }).then(() => notifyContentChanged());
         return;
     } else if (t.dataset.tableFormat !== undefined) {
@@ -407,7 +408,7 @@ document.addEventListener('change', (e) => {
     } else {
         return;
     }
-    markDirty();
+    commit();
     notifyContentChanged();
 });
 
@@ -563,7 +564,7 @@ const TableElement = {
             delete el.widths;
             delete el.data;
             sizeToFit(el);
-            markDirty();
+            commit();
             notifyContentChanged();
             flashSaveIndicator(res.total > res.rows.length ? `The first ${res.rows.length} of ${res.total} rows imported ✓` : `${res.rows.length} rows imported ✓`);
         },
@@ -578,7 +579,7 @@ const TableElement = {
             el._total = res.total;
             delete el.widths;
             sizeToFit(el);
-            markDirty();
+            commit();
             notifyContentChanged();
             flashSaveIndicator(`Linked to ${res.relative_path} ✓`);
         },

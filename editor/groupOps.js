@@ -12,7 +12,8 @@ import {
     session, activeElements, activeGroup, currentSlide, getSelectedElementIndices,
     setSelectedElementIndices, setEditingGroup,
 } from '../editor-core/session.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 
 const round = (v) => Math.round(v * 100) / 100;
 
@@ -48,7 +49,7 @@ export function groupSelection() {
     elements.splice(0, elements.length, ...remaining);
 
     setSelectedElementIndices([insertAt], insertAt);
-    markDirty();
+    commit();
     flashSaveIndicator(`Grouped ${picked.length} objects ✓`);
     return true;
 }
@@ -101,7 +102,7 @@ export function ungroupSelection() {
     elements.splice(0, elements.length, ...result);
 
     setSelectedElementIndices(newSelection);
-    markDirty();
+    commit();
     flashSaveIndicator('Ungrouped ✓');
     return true;
 }
