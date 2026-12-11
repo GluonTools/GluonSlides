@@ -93,7 +93,7 @@ check('on again: the blob: address back, the switch forgotten', l.src.startsWith
 // a plot's drawing kept (core/liveEngine.js): the same SVG for the same
 // settings and values; another one when any of them, or a theme colour, changed
 const plots = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const { syncThemeColors } = await import('/core/bindings.js');
     const { setPalette, palette } = await import('/core/colors.js');
     const spec = { width: 400, height: 300, lang: 'python', layers: [{ kind: 'curve', code: 'y = a*x**2', lang: 'python', color: '=palette(0)' }] };

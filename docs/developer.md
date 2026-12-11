@@ -52,10 +52,11 @@ core/               the model and what works on it (no editor UI)
   connectors.js     lines attached to shapes (from / to / route)
   variables.js      variables: .vars values and files, \var{…} in text, slider values
   liveEngine.js     no imports (inlined into exports): formula readers (python, latex),
-                    the safe calculator, plot layers and their SVG, live updates and sliders
-  mplEngine.js      lang:matplotlib: reads a matplotlib / numpy script (a part of Python,
-                    numpy-style arrays) into plot layers; no imports but liveEngine's
-                    (inlined after it into exports that need it)
+                    the safe calculator, colours and colour maps, results kept, live
+                    updates (liveUpdate: an element adds its part with registerLive),
+                    sliders and inputs, connectors in a page, animations
+                    (the plots: elements/plot/plot.live.js; the matplotlib reader:
+                    elements/plot/plot.mpl.js)
   (ui/followVariable.js: right-click "Follow a variable…" / "Make something follow this…")
   bindings.js       settings given by formulas of the variables ("=…"): values, the
                     constant moved by a drag, live updates while a slider moves
@@ -197,7 +198,7 @@ The second type is the **page** (`type:page`): `types/page/lang.js` (one `.page`
 - `export/` uses `core/` only; `present/` (the viewer) imports nothing of the app;
 - the code editor (`code-editor/`) imports nothing outside its folder, even through other modules: what it knows of a document comes from providers;
 - an element's language (`*.lang.js`) uses `core/gl/` only, and its drawing (`*.render.js`) no editor, interface or global state;
-- the pure modules (`liveEngine.js`, `mplEngine.js`, `glformat.js`, `tokenizer.js`…, listed in the suite) don't reach `core/state.js`, even through other modules.
+- the pure modules (`liveEngine.js`, `plot.live.js`, `plot.mpl.js`, `glformat.js`, `tokenizer.js`…, listed in the suite) don't reach `core/state.js`, even through other modules.
 
 There are no breaches today: `tests/e2e/architecture-known.txt` is empty, and must stay so. An element's editing that needs something of the editor or the interface asks `elements/host.js` for it (and the editor provides it), as a colour field kind is registered with `elements/fields.js`.
 
@@ -311,3 +312,7 @@ Entries that depend on where the click was, not on one element, come from `addCa
 ## The Ctrl+K box
 
 `ui/palette.js` is the box (the field at the top right and the list); `core/fuzzy.js` ranks (the title, then keywords, then letters in order; what is picked often comes first); `ui/paletteSources.js` says what it finds: the toolbar's entries (`editor/toolbar.js` `toolbarEntries`, with `KEYWORDS`: what else each is called), the tours, the shortcuts' commands (run by pressing their keys, so a changed shortcut still works), the window's buttons (main.js's actions), Project settings' tabs, the file's slides, named objects, a page's headings and variables. Each source returns only what applies now. Another source: `addPaletteSource(fn)`. `openPalette(query, { only, pick, placeholder })` opens it for one purpose: only the entries `only(entry)` keeps, and the one chosen given to `pick(entry)` instead of run (right-click → Add here → Search…: only what can be added, `entry.add` = `{ type, variant }`, added at the click).
+
+### Live files
+
+What an exported page runs is `core/liveEngine.js` and, after it, the elements' live files (`elements/<type>/<type>.live.js`; today the plots': layers, evaluation, drawing, kept results, following the sliders), listed in `export/html.js` `LIVE_FILES`. The export inlines them in one function with their `import` lines removed, so a live file imports from the engine only, and no two of them may declare the same top-level name (`tests/unit/live-files.test.mjs` checks it and runs them together as the page does). A live file adds what it redraws when values change with `registerLive((root, vars) => …)`. The matplotlib reader (`elements/plot/plot.mpl.js`) is inlined after them in a block of its own, only when a plot uses it. What the core itself needs stays in the engine (the colour maps for `cmap()`, animations for the scroll steppers): `core/` never imports an element.

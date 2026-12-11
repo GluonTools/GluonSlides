@@ -51,7 +51,7 @@ const results = await page.evaluate(async (blocks) => {
             // plots draw without an error, with the example's sliders and values
             const plots = p.slides.flatMap(sl => sl.elements.filter(e => e.type === 'plot'));
             if (plots.length) {
-                const E = await import('/core/liveEngine.js');
+                const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
                 const vars = { ...(p.vars || {}) };
                 p.slides.forEach(sl => sl.elements.filter(e => e.type === 'slider').forEach(e => { vars[e.var] = Number(e.value ?? e.min ?? 0); }));
                 for (const el of plots) {

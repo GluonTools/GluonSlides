@@ -18,7 +18,7 @@ await page.waitForTimeout(300);
 
 // ---------- the engine ----------
 const engine = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const at = (code, lang, vars, x) => {
         const f = E.compileFormula(code, lang);
         return f.error ? `ERR ${f.error}` : f.evaluate(vars)(x);

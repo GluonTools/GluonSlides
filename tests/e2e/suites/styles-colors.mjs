@@ -149,7 +149,7 @@ check('autocomplete offers theme colors', h.includes('@primary') && h.includes('
 const colorParam = await page.evaluate(async () => {
     const { registerElementLang, COLOR_PARAMS } = await import('/core/gl/elements.js');
     const colors = await import('/core/colors.js');
-    const live = await import('/core/liveEngine.js');
+    const live = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const { fieldControl } = await import('/elements/fields.js');
     const lang = registerElementLang({ type: 'colortest', params: { x: { kind: 'number' }, y: { kind: 'number' }, glow: { kind: 'color', label: 'Glow' } }, defaults: () => ({}) });
     const m = await import('/tests/e2e/page-api.js');

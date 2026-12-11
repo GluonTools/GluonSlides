@@ -19,7 +19,7 @@ await page.waitForTimeout(300);
 
 // ---------- a connector's own visible condition ----------
 const conn = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const root = document.createElement('div');
     const box = (id, left) => `<div class="el" data-glid="${id}" data-glbind='{"visible":"k < 5"}' style="position:absolute; left:${left}px; top:0px; width:10px; height:10px"></div>`;
     root.innerHTML = box(1, 0) + box(2, 100)
@@ -37,7 +37,7 @@ check('connector: hidden when its ends are', conn.endHidden === true, JSON.strin
 
 // ---------- a script plot's title follows the variables ----------
 const title = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const spec = { type: 'plot', width: 400, height: 300, lang: 'matplotlib', script: "import matplotlib.pyplot as plt\nplt.plot([0, 1], [0, n])\nplt.title(f'n = {n}')" };
     const box = document.createElement('div');
     box.setAttribute('data-gl-plot', JSON.stringify(spec));
@@ -54,7 +54,7 @@ check('plot title: keeps its paragraph', title.p, JSON.stringify(title));
 
 // ---------- limits the wrong way round ----------
 const lim = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const svg = E.plotSvg({ type: 'plot', width: 600, height: 400, lang: 'matplotlib', script: 'import matplotlib.pyplot as plt\nplt.plot([0, 1], [500, 700])\nplt.ylim(800, 240)' }, {});
     const layers = E.plotSvg({ type: 'plot', width: 600, height: 400, lang: 'python', xmin: 2, xmax: -2, ymin: -1, ymax: 1, layers: E.parseLayers('.curve\ny = x', 'python') }, {});
     return { svg, layers };

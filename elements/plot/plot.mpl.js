@@ -1,11 +1,11 @@
 // ============================================================
-// core/mplEngine.js — Plots written with matplotlib and numpy (lang:
+// elements/plot/plot.mpl.js — Plots written with matplotlib and numpy (lang:
 // matplotlib). The script is read by this small reader of a part of
 // Python, with numpy-style arrays, and each plt.… / ax.… call becomes one
-// of the layers core/liveEngine.js draws. Nothing runs as Python or as
+// of the layers elements/plot/plot.live.js draws. Nothing runs as Python or as
 // JavaScript code: a shared file or an exported presentation can only
-// compute numbers. The export inlines this file after liveEngine.js
-// (its imports are then names already there).
+// compute numbers. The export inlines this file after the engine and
+// plot.live.js (its imports are then names already there).
 //
 //   x = np.linspace(-5, 5, 400)
 //   plt.hist(np.random.normal(mu, 1, 2000), bins=40, density=True, alpha=0.4, label='samples')
@@ -22,7 +22,8 @@
 // axis('off' / 'equal')…). Anything else is said, with its line.
 // ============================================================
 
-import { FUNCTIONS, reseed, seeded, registerScriptLanguage, COLORMAP_NAMES, withoutComment, expNotation } from './liveEngine.js';
+import { FUNCTIONS, reseed, seeded, COLORMAP_NAMES, withoutComment, expNotation } from '../../core/liveEngine.js';
+import { registerScriptLanguage } from './plot.live.js';
 
 class ScriptError extends Error {
     constructor(message, line) {

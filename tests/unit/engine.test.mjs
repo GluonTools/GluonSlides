@@ -1,9 +1,10 @@
-// The live engine without a browser (core/liveEngine.js): formulas,
+// The live engine without a browser (core/liveEngine.js, elements/plot/plot.live.js): formulas,
 // variables, numbers, plots and the plot results kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const E = await import('../../core/liveEngine.js');
+// the engine and the plots' live part, as an exported page has them
+const E = { ...await import('../../core/liveEngine.js'), ...await import('../../elements/plot/plot.live.js') };
 
 // ---------- formulas ----------
 

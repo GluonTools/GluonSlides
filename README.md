@@ -196,7 +196,7 @@ What comes next, roughly in order:
   - *only local files*: the files already inside the project folder kept relative, the ones outside it left pointing to their original place (not copied).
 - **Infinite canvas**: a new kind of document, a board without pages.
 - **Dashboards**: `gluon serve` to publish a file read-only, then buttons that set variables and run actions.
-- **The live engine split by element.** `core/liveEngine.js` (over 2,500 lines) holds what every exported page runs: animations, sliders and inputs, plots, connectors, formulas. Each element would get a small *live* file next to it (`elements/animation/animation.live.js`…) that the export copies too, the engine keeping only what they share.
+- **The live engine split by element** (started: the plots have their own live file, `elements/plot/plot.live.js`, half of what was `core/liveEngine.js`). Next, as elements need it: animations, inputs and connectors each in their own live file, the engine keeping only what they share (formulas, variables, colours); an exported page could then carry only the live files of the elements it has.
 - Smaller:
   - Ctrl+click on a `link:` in the source view opens its target;
   - right-click in the source view: *Open containing folder* in the system's file manager (on a file path, a figure or a data file, the folder holding it; elsewhere, the `.gl` file's folder);

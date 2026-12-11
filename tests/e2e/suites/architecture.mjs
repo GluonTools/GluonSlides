@@ -15,7 +15,7 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 // ---------- the rules ----------
 // A module matching `from` may not import a module matching any of `not`.
 const PURE = [ // no global state, no DOM: they will move into packages as they are
-    'core/liveEngine.js', 'core/mplEngine.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
+    'core/liveEngine.js', 'elements/plot/plot.live.js', 'elements/plot/plot.mpl.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
     'core/arrange.js', 'core/steps.js', 'core/registry.js', 'core/shortcuts.js', 'core/gl/glformat.js',
     'code-editor/tokenizer.js', 'code-editor/params.js', 'code-editor/providers.js', 'editor/inspector/glNavigation.js',
     'core/gl/doctypes.js', 'core/gl/glue.js', 'core/gl/elements.js', 'core/draw.js', 'types/slides/lang.js', 'elements/lang.js',
@@ -41,7 +41,7 @@ const RULES = [
     // the build's page (compile.html): the model, the elements' drawing and the export, no editor
     { name: 'compiling (compile.js, elements/drawing.js) reaches no editor or interface', from: /^(compile\.js|elements\/drawing\.js)$/, not: [/^(editor|editor-core|ui)\//], transitive: true },
     // also through what they import: glformat.js -> layouts.js -> state.js counts
-    { name: 'pure modules use no global state, not even through what they import', from: new RegExp(`^(${PURE.map(p => p.replace(/[./]/g, '\\$&')).join('|')})$|${LANG.source}`), not: [/^core\/state\.js$/, /^(editor|editor-core|ui|export)\//, /^elements\/(?!lang\.js$|[^/]+\/[^/]+\.lang\.js$)/], transitive: true },
+    { name: 'pure modules use no global state, not even through what they import', from: new RegExp(`^(${PURE.map(p => p.replace(/[./]/g, '\\$&')).join('|')})$|${LANG.source}`), not: [/^core\/state\.js$/, /^(editor|editor-core|ui|export)\//, /^elements\/(?!lang\.js$|[^/]+\/[^/]+\.(?:lang|live)\.js$)/], transitive: true },
 ];
 
 // Breaches there are today, "importer -> imported", in tests/e2e/architecture-known.txt.

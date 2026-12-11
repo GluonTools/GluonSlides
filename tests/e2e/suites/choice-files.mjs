@@ -59,7 +59,7 @@ await page.waitForTimeout(400);
 
 // ---------- names picked by others ----------
 const formulas = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const v = { 'results.adam.acc': 0.91, 'results.sgd.acc': 0.85, opt: 'sgd', opts: ['a', 'b'] };
     const run = (f) => { const c = E.compileFormula(f); try { return c.error || c.exec(v); } catch (e) { return `ERR ${e.message}`; } };
     return { pick: run('results[opt].acc'), quoted: run("results['adam'].acc * 100"), first: run('opts[0]'), last: run('opts[-1]'), missing: run('results[opt]'), names: E.compileFormula('results[opt].acc').names };

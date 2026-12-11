@@ -1,4 +1,4 @@
-// Plots written with matplotlib and numpy (core/mplEngine.js, lang:matplotlib):
+// Plots written with matplotlib and numpy (elements/plot/plot.mpl.js, lang:matplotlib):
 // the calls become layers, numpy arrays compute element-wise, the draws are
 // the same each time, unsupported things and unsafe names are said with their
 // line; the plot draws on the canvas (title, legend), follows a slider, has a
@@ -33,7 +33,7 @@ ax.set_xlabel('$x$'); ax.set_xlim(-5, 5)
 ax.legend()
 plt.title(f"mu = {mu:.2f}")`;
 const reader = await app(async (script) => {
-    const M = await import('/core/mplEngine.js');
+    const M = await import('/elements/plot/plot.mpl.js');
     const run = (code, vars = {}) => { try { const r = M.runMatplotlib(code, vars); return { kinds: r.layers.map(l => l.kind), settings: r.settings, layers: r.layers }; } catch (e) { return { error: `line ${e.line}: ${e.message}` }; } };
     const a = run(script, { mu: 0.5 });
     const b = run(script, { mu: 0.5 });
@@ -71,8 +71,8 @@ check('a wrong keyword argument, and while (not supported)', e9.includes('nums= 
 
 // ---------- Python details found by a scan ----------
 const py = await app(async () => {
-    const M = await import('/core/mplEngine.js');
-    const L = await import('/core/liveEngine.js');
+    const M = await import('/elements/plot/plot.mpl.js');
+    const L = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const title = (expr) => { try { return M.runMatplotlib(`plt.title(${expr})`).settings.title; } catch (e) { return 'ERR ' + e.message; } };
     const run = (code) => { try { return M.runMatplotlib(code); } catch (e) { return { error: e.message }; } };
     const cases = {
