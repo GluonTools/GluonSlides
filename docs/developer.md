@@ -80,9 +80,14 @@ editor-core/        the editing session of the open document, for any document t
   edits.js          commit() / change(): the one way an edit is committed (what changed, by comparison; the redraw asked)
   saving.js         what each commit records (formulas, undo, autosave), the save indicator
 editor/             the editing UI
-  editor.js         the canvas (the page being edited), handles, groups, attached lines, the
-                    properties panel, adding and arranging objects; for any document type;
-                    provides elements' editing with its services (elements/host.js)
+  editor.js         the canvas (the page being edited), groups, adding objects, drawing
+                    after a commit (renderEditor); for any document type; provides
+                    elements' editing with its services (elements/host.js); re-exports
+                    what moved to its two parts below
+  propertiesPanel.js  the properties panel: what it shows, a value typed (updateProp),
+                    styles, the macro and arrange sections
+  canvasHandles.js  the mouse on the canvas: handles, rotating, lines attached to shapes,
+                    select / drag / resize / double-click (renderInteractiveElements)
                     new objects: addElement(type, variant, { at }) (no at: the middle of
                     the view, free; at: its top-left there, hung from the glue there)
   docEditor.js      what a document type adds to the editor (the contract at its top)
