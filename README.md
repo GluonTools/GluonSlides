@@ -190,11 +190,16 @@ What comes next, roughly in order:
 - **Speed on large talks** (done in 0.6.2: thumbnails drawn only in view and only when changed, plots computed once, typeset texts kept, pictures read in the background). Still to watch: the first visit of a slide with a large heatmap or contour (~0.2 s), and opening a talk with many pictures in the desktop app (they pass through the Python bridge).
 - **TODO: a talk split into files.** As in Slidev (`src:` pages), a section or even a single slide could live in its own `.gl` file that the talk includes (`.import` today only brings macros and layouts). Each part stays self-consistent (its macros, citations, data and figures next to it), can be reused in another talk as it is, and is small enough to read, diff and review on its own. The editor would still show and edit the whole talk as one, and write each change back to the file it came from.
 - **TODO: styles inside a text.** Today the font, size and colour are properties of the whole box. The box should only hold what is the box's (its size, background, border, padding), and the text inside it its own styles, run by run, as in Google Slides: a word in another font, a line larger, a phrase in a colour, in any element that holds text (text, shapes with text, table cells, columns, plot labels). Written in the `.gl` as inline marks that stay readable, the box's settings becoming the default its text starts from.
+- **TODO: a project exported to share.** One `.zip` holding the `.gl` files and every figure, data file, bibliography and macro file they use, so that the same talk opens and builds on another machine with Gluon installed. Its paths are chosen at export:
+  - *as it is*: the paths kept as they are written (files outside the project folder still pointed to where they were);
+  - *relative paths*: every file the project uses copied into the zip, next to the `.gl`, and the paths rewritten relative to it;
+  - *only local files*: the files already inside the project folder kept relative, the ones outside it left pointing to their original place (not copied).
 - **Infinite canvas**: a new kind of document, a board without pages.
 - **Dashboards**: `gluon serve` to publish a file read-only, then buttons that set variables and run actions.
 - **The live engine split by element.** `core/liveEngine.js` (over 2,500 lines) holds what every exported page runs: animations, sliders and inputs, plots, connectors, formulas. Each element would get a small *live* file next to it (`elements/animation/animation.live.js`…) that the export copies too, the engine keeping only what they share.
 - Smaller:
   - Ctrl+click on a `link:` in the source view opens its target;
+  - right-click in the source view: *Open containing folder* in the system's file manager (on a file path, a figure or a data file, the folder holding it; elsewhere, the `.gl` file's folder);
   - site pages in the recent files;
   - a page's PDF split into A4 sheets without cutting objects;
   - a second look at how pages reflow on narrow screens.
