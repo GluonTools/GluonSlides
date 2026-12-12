@@ -9,8 +9,10 @@
 // core/textCommands.js (\underline{…}, \textcolor{@accent}{…}, …), sizes
 // a style on words (.style fontSize:120% {…}: relative to the box's own
 // size), a text style or a function its call (.important {…}:
-// core/inlineCalls.js). It is typed into the text like any edit (Ctrl+Z
-// undoes it).
+// core/inlineCalls.js), a font a style on words (.style fontFamily:"…"
+// {…}). It edits the text's source (editor-core/liveText.js: the box
+// shows its look) like any edit (Ctrl+Z undoes it); pressed again on words
+// that have it (B on bold words), it takes it off.
 // ============================================================
 
 import { palette } from '../core/colors.js';
@@ -18,6 +20,9 @@ import { escapeHtml } from '../core/render.js';
 import { allVariables } from '../core/variables.js';
 import { styleNames, functionNames } from '../core/defaults.js';
 import { inlineCallAt } from '../core/inlineCalls.js';
+import { fontGroups, fontStack } from '../core/fonts.js';
+import { liveSelection, liveReplace, liveSource, liveParts } from '../editor-core/liveText.js';
+import { wholeParts } from '../editor-core/liveTokens.js';
 
 const EXTRA_COLORS = ['red', 'blue', 'ForestGreen', 'orange', 'gray'];
 const HIGHLIGHTS = ['yellow', 'lime!40', 'cyan!30', 'pink'];
@@ -34,17 +39,35 @@ function wholeCall(text) {
 /** The selection one size step larger (+1) or smaller (−1): its .style's size changed, or a new .style. */
 function resized(text, dir) {
     const c = wholeCall(text);
+    const was = c && c.name === 'style' ? /^(\d*\.?\d+)%$/.exec(c.params.fontSize || '') : null;
+    const pct = Math.round((was ? Number(was[1]) : 100) * (dir > 0 ? SIZE_STEP : 1 / SIZE_STEP));
+    return restyled(text, 'fontSize', pct === 100 ? '' : `${pct}%`);
+}
+
+/** The selection with setting `key` of its .style set to `value` ('' removes it), or wrapped in a new .style. */
+function restyled(text, key, value) {
+    const c = wholeCall(text);
     if (c && c.name === 'style') {
-        const was = /^(\d*\.?\d+)%$/.exec(c.params.fontSize || '');
-        const pct = Math.round((was ? Number(was[1]) : 100) * (dir > 0 ? SIZE_STEP : 1 / SIZE_STEP));
         const params = { ...c.params };
-        if (pct === 100) delete params.fontSize; else params.fontSize = `${pct}%`;
+        if (value) params[key] = value; else delete params[key];
         const rest = Object.entries(params).map(([k, v]) => ` ${k}:${/[\s{}"]/.test(v) ? `"${v.replace(/"/g, '\\"')}"` : v}`).join('');
         const lead = text.match(/^\s*/)[0];
         const trail = text.match(/\s*$/)[0];
         return rest ? `${lead}.style${rest} {${c.inner}}${trail}` : `${lead}${c.inner}${trail}`;
     }
-    return wrapLines(text, `.style fontSize:${dir > 0 ? Math.round(100 * SIZE_STEP) : Math.round(100 / SIZE_STEP)}% {`);
+    if (!value) return text;
+    return wrapLines(text, `.style ${key}:${/[\s{}"]/.test(value) ? `"${value.replace(/"/g, '\\"')}"` : value} {`);
+}
+
+/** The selection with `open`…`close` taken off when it is wrapped in them (B on bold words), else null. */
+function unwrapped(text, open, close) {
+    const t = text.trim();
+    if (t.length > open.length + close.length && t.startsWith(open) && t.endsWith(close)) {
+        const lead = text.match(/^\s*/)[0];
+        const trail = text.match(/\s*$/)[0];
+        return `${lead}${t.slice(open.length, t.length - close.length)}${trail}`;
+    }
+    return null;
 }
 // Markdown marks for the buttons that have one.
 const MARKDOWN = { bold: '**', italic: '*' };
@@ -63,6 +86,11 @@ function selection() {
     if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
     const box = editableOf(sel.anchorNode);
     if (!box || editableOf(sel.focusNode) !== box) return null;
+    if (box.dataset.live) {
+        // in its source; words that are all a part's (a bold word): the part, marks and all
+        const [a, b] = wholeParts(liveParts(box), ...liveSelection(box));
+        return { sel, box, text: liveSource(box).slice(a, b), at: [a, b] };
+    }
     return { sel, box, text: sel.toString() };
 }
 
@@ -78,6 +106,12 @@ function build() {
     bar.addEventListener('mousedown', (e) => e.preventDefault());
     bar.addEventListener('click', onClick);
     document.body.appendChild(bar);
+}
+
+/** The fonts menu (Font ▾): the same fonts as the box's, each shown in itself (✕ takes the words' own font off with the rest). */
+function fontButtons() {
+    return fontGroups().map(g => `<span class="format-font-group">${escapeHtml(g.label)}</span>${g.fonts.slice(0, 40).map(f =>
+        `<button type="button" data-font="${escapeHtml(f.family)}" style="font-family:${escapeHtml(fontStack(f.family))}">${escapeHtml(f.label)}</button>`).join('')}`).join('');
 }
 
 /** The colour keys' colours (elements/colorkey): [{ name, keys: [{ key, color }] }]. */
@@ -110,6 +144,8 @@ function fill() {
         <span class="format-sep"></span>
         <button type="button" data-size="1" title="Larger: .style fontSize:120% {…}">A+</button>
         <button type="button" data-size="-1" title="Smaller: .style fontSize:83% {…}">A−</button>
+        <button type="button" data-fonts title="Font: .style fontFamily:… {…}">Font ▾</button>
+        <span class="format-fonts">${fontButtons()}</span>
         <span class="format-sep"></span>
         <button type="button" data-cmd="plain" title="Remove the formatting around the selection">✕</button>
         ${named.length ? `<span class="format-break"></span><span class="format-row-label" title="The project's text styles and functions">Aa</span>${named.join('')}` : ''}
@@ -161,16 +197,31 @@ function onClick(e) {
         }
     } else if (b.dataset.size) {
         text = resized(text, Number(b.dataset.size));
+    } else if (b.dataset.fonts !== undefined) {
+        bar.classList.toggle('fonts-open');
+        return;
+    } else if (b.dataset.font !== undefined) {
+        bar.classList.remove('fonts-open');
+        text = restyled(text, 'fontFamily', b.dataset.font);
     } else if (b.dataset.call) {
-        text = wrapLines(text, `.${b.dataset.call} {`);
+        const c = wholeCall(text);
+        text = c && c.name === b.dataset.call && c.args.length === 1 ? c.inner : wrapLines(text, `.${b.dataset.call} {`);
     } else if (b.dataset.md) {
-        text = wrapLines(text, MARKDOWN[b.dataset.md], MARKDOWN[b.dataset.md]);
+        const mark = MARKDOWN[b.dataset.md];
+        text = unwrapped(text, mark, mark) ?? wrapLines(text, mark, mark);
     } else if (b.dataset.cmd) {
-        text = wrapLines(text, `\\${b.dataset.cmd}{`);
+        text = unwrapped(text, `\\${b.dataset.cmd}{`, '}') ?? wrapLines(text, `\\${b.dataset.cmd}{`);
     } else if (b.dataset.color) {
         text = wrapLines(text, `\\textcolor{${b.dataset.color}}{`);
     } else if (b.dataset.highlight) {
         text = wrapLines(text, `\\highlight{${b.dataset.highlight}}{`);
+    }
+    if (cur.at) {
+        // the source edited (the box keeps its undo); what was selected stays selected, to go on with
+        const [a, b2] = cur.at;
+        liveReplace(cur.box, a, b2, text, [a, a + text.length]);
+        hide();
+        return;
     }
     // As typed: the text box's own undo and input handling apply.
     const range = cur.sel.getRangeAt(0).cloneRange();

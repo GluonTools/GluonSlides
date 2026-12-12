@@ -82,6 +82,18 @@ function renderRecents(message = null) {
             + `<span class="project-item-path">${escapeHtml(r.path)}</span>`;
         li.addEventListener('click', () => openProjectByPath(r.path));
         ul.appendChild(li);
+        // a site: the pages and talks it lists, under it
+        (Array.isArray(r.pages) ? r.pages : []).forEach(pg => {
+            if (!pg || !pg.path) return;
+            const ptype = pg.type || DEFAULT_DOC_TYPE;
+            const sub = document.createElement('li');
+            sub.className = 'project-item project-item-page';
+            sub.dataset.type = ptype;
+            sub.innerHTML = `<span><span class="doc-type-icon" title="${escapeHtml(typeOf(ptype).kind || ptype)}">${escapeHtml(typeOf(ptype).icon || '◇')}</span> <span class="project-item-name">${escapeHtml(pg.name || 'Untitled')}</span>${pg.home ? ' <span class="project-item-home">home</span>' : ''}</span>`
+                + `<span class="project-item-path">${escapeHtml(pg.path)}</span>`;
+            sub.addEventListener('click', () => openProjectByPath(pg.path));
+            ul.appendChild(sub);
+        });
     });
     if (recents.length === 0) {
         const none = all.length && recentFilter !== 'all' ? `No recent ${typeOf(recentFilter).kind || recentFilter}s` : 'No recent projects found';

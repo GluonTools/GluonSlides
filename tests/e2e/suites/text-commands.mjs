@@ -78,10 +78,19 @@ await page.waitForTimeout(150);
 check('selecting words while editing shows the format bar', await page.isVisible('.format-bar'));
 await page.click('.format-bar [data-color="red"]');
 await page.waitForTimeout(100);
-const typed = await app(() => document.querySelector('#slide-canvas .element-text').innerText);
-check('the format bar goes away after use', await app(() => getComputedStyle(document.querySelector('.format-bar')).display === 'none'));
+const typed = await app(async () => (await import('/editor-core/liveText.js')).liveSource(document.querySelector('#slide-canvas .element-text')));
+check('after use, the words stay selected (to go on: A+ again), their marks in the source', await app(async () => { const box = document.querySelector('#slide-canvas .element-text'); const L = await import('/editor-core/liveText.js'); const [a, b] = L.liveSelection(box); return L.liveSource(box).slice(a, b) === '\\textcolor{red}{word}'; }));
 check('a colour wraps the selection, still editing', typed.includes('Make this \\textcolor{red}{word} red')
     && await app(() => document.querySelector('#slide-canvas .element-text').classList.contains('editing-mode')), typed);
+// Ctrl+Z right after: the mark the format bar wrote goes, as if typed
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(150);
+const undone = await app(async () => ({ shown: (await import('/editor-core/liveText.js')).liveSource(document.querySelector('#slide-canvas .element-text')), saved: (await import('/core/state.js')).state.slides[0].elements.find(e => e.type === 'text').content }));
+check('Ctrl+Z undoes the format bar\'s mark (in the box and in the project)', !undone.shown.includes('textcolor') && !undone.saved.includes('textcolor') && undone.shown.includes('Make this word red'), JSON.stringify(undone));
+await page.keyboard.press('Control+Shift+z');
+await page.waitForTimeout(150);
+const redone = await app(async () => (await import('/editor-core/liveText.js')).liveSource(document.querySelector('#slide-canvas .element-text')));
+check('…and Ctrl+Shift+Z puts it back', redone.includes('\\textcolor{red}{word}'), redone);
 await page.keyboard.press('Escape');
 await page.waitForTimeout(200);
 const content = await app(async () => (await import('/core/state.js')).state.slides[0].elements[0].content);
@@ -104,7 +113,7 @@ const wordAt = (word) => app((w) => {
     return null;
 }, word);
 const selected = () => app(() => window.getSelection().toString());
-const shown = () => app(() => document.querySelector('#slide-canvas .element-text').innerText);
+const shown = () => app(async () => (await import('/editor-core/liveText.js')).liveSource(document.querySelector('#slide-canvas .element-text')));
 
 let p = await wordAt('Make');
 await page.mouse.dblclick(p.x, p.y);
@@ -115,6 +124,12 @@ check('…with the format bar', await page.isVisible('.format-bar'));
 await page.click('.format-bar [data-md="bold"]', { timeout: 1500 }).catch(() => {});
 await page.waitForTimeout(100);
 check('bold is Markdown: **…**', (await shown()).startsWith('**Make** this'), await shown());
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(150);
+check('Ctrl+Z right after B: the ** go', (await shown()).startsWith('Make this'), await shown());
+await page.keyboard.press('Control+Shift+z');
+await page.waitForTimeout(150);
+check('…Ctrl+Shift+Z: back', (await shown()).startsWith('**Make** this'), await shown());
 
 p = await wordAt('this');
 await page.mouse.dblclick(p.x, p.y);
@@ -126,14 +141,7 @@ await page.waitForTimeout(100);
 check('italic is Markdown: *…*', (await shown()).startsWith('**Make** *this*'), await shown());
 
 // ✕ takes the Markdown marks off too
-await app(() => {
-    const el = document.querySelector('#slide-canvas .element-text');
-    const n = [...el.childNodes].find(x => x.nodeType === 3);
-    const r = document.createRange();
-    r.setStart(n, 0); r.setEnd(n, '**Make**'.length);
-    window.getSelection().removeAllRanges();
-    window.getSelection().addRange(r);
-});
+await app(async () => (await import('/editor-core/liveText.js')).liveSelect(document.querySelector('#slide-canvas .element-text'), 0, '**Make**'.length));
 await page.waitForTimeout(150);
 await page.click('.format-bar [data-cmd="plain"]');
 await page.waitForTimeout(100);

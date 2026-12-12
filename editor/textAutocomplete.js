@@ -14,6 +14,7 @@
 
 import { completionsAt, contextAt } from '../code-editor/providers.js';
 import { escapeHtml } from '../core/render.js';
+import { liveSelection, liveSource, liveReplace } from '../editor-core/liveText.js';
 
 const MAX_ITEMS = 8;
 
@@ -27,11 +28,26 @@ function editingBox(node) {
     return node && node.closest ? node.closest('.canvas-element.editing-mode') : null;
 }
 
-/** Text of `box` from its start (or end) to the cursor. */
+/** The box being typed in that shows its text's look (editor-core/liveText.js), if it is one. */
+const liveBox = (box) => {
+    const sel = window.getSelection();
+    const node = sel && sel.anchorNode;
+    const el = node && (node.nodeType === 1 ? node : node.parentElement);
+    const live = el && el.closest('[data-live]');
+    return live && box.contains(live) ? live : null;
+};
+
+/** Text of `box` from its start (or end) to the cursor (in its source). */
 function textAround(box) {
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || !box.contains(sel.anchorNode)) return null;
     const caret = sel.getRangeAt(0);
+    const live = liveBox(box);
+    if (live) {
+        const [a, b] = liveSelection(live);
+        const src = liveSource(live);
+        return { before: src.slice(0, a), after: src.slice(b), caret };
+    }
     const before = document.createRange();
     before.setStart(box, 0);
     before.setEnd(caret.startContainer, caret.startOffset);
@@ -109,6 +125,14 @@ function accept(index) {
     const item = items[index];
     const box = editing;
     if (!item || !box) return;
+    const live = liveBox(box);
+    if (live) {
+        const [a, b] = liveSelection(live);
+        close();
+        liveReplace(live, a - typed.length, b, item.insert);
+        update(box); // after "\cite{": the keys
+        return;
+    }
     const sel = window.getSelection();
     for (let i = 0; i < typed.length; i++) sel.modify('extend', 'backward', 'character');
     close();
@@ -117,12 +141,13 @@ function accept(index) {
     document.execCommand('insertText', false, item.insert);
 }
 
+// after the box's own handling of what was typed (a live box has drawn it again)
 document.addEventListener('input', (e) => {
     const box = editingBox(e.target);
     if (!box) { close(); return; }
     activeIndex = 0;
     update(box);
-}, true);
+});
 
 // Captured before the text box's own keys (Esc would end editing).
 document.addEventListener('keydown', (e) => {

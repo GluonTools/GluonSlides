@@ -86,6 +86,41 @@ def project_type(project_path):
     return {"slide": "slides"}.get(m.group(1), m.group(1)) if m else "slides"
 
 
+_PROJECT_NAME = re.compile(r"^\.project\s*\{([^}]*)\}", re.M)
+_SITE_ENTRY = re.compile(r"^\.(home|entry)\s*\{([^}]*)\}(.*)$", re.M)
+_ENTRY_TITLE = re.compile(r"(?:^|\s)title:(?:\"([^\"]*)\"|(\S+))")
+
+
+def site_pages(site_path):
+    """The pages and talks a site lists (.home, then its .entry lines in order) that
+    exist: [{name, path, type}], named by their title in the site, else their own name."""
+    try:
+        with open(site_path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return []
+    folder = os.path.dirname(os.path.abspath(site_path))
+    found = sorted(_SITE_ENTRY.finditer(text), key=lambda m: m.group(1) != "home")
+    pages, seen = [], set()
+    for m in found:
+        path = os.path.normpath(os.path.join(folder, m.group(2).strip()))
+        if path in seen or not os.path.isfile(path):
+            continue
+        seen.add(path)
+        t = _ENTRY_TITLE.search(m.group(3))
+        name = (t.group(1) or t.group(2)) if t else None
+        if not name:
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    own = _PROJECT_NAME.search(f.read(8192))
+                name = own.group(1).strip() if own else None
+            except OSError:
+                name = None
+        pages.append({"name": name or os.path.splitext(os.path.basename(path))[0],
+                      "path": path, "type": project_type(path), "home": m.group(1) == "home"})
+    return pages
+
+
 def get_recent_projects():
     """Recent projects whose files still exist; prunes the file only if needed."""
     path = settings_path(RECENTS_FILE)
@@ -102,7 +137,14 @@ def get_recent_projects():
         if len(valid) != len(projects):
             _write_json(path, valid)
         # what kind each is, read from the file (it can change: the list keeps name and path only)
-        return {"success": True, "projects": [dict(p, type=project_type(p["path"])) for p in valid]}
+        out = []
+        for p in valid:
+            kind = project_type(p["path"])
+            entry = dict(p, type=kind)
+            if kind == "site":  # its pages under it
+                entry["pages"] = site_pages(p["path"])
+            out.append(entry)
+        return {"success": True, "projects": out}
     except Exception as e:
         return {"success": False, "error": str(e), "projects": []}
 

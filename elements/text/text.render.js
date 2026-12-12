@@ -31,7 +31,8 @@ export const TextRender = {
         }
         if (editing) {
             domEl.contentEditable = 'true';
-            if (domEl.innerText !== el.content) domEl.innerText = el.content;
+            // typed in with its look shown (editor-core/liveText.js keeps it): left as it is
+            if (!domEl.dataset.live && domEl.innerText !== el.content) domEl.innerText = el.content;
             return;
         }
         domEl.contentEditable = 'false';

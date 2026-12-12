@@ -157,7 +157,7 @@ check('a table row with style:label (its own italic over it)', parts.cell && par
 check('a plot\'s labelStyle: its labels take the style, in the export too', parts.label && parts.label[0] === 'rgb(0, 170, 0)' && /gl-plot-label[^>]*color:#00aa00/.test(parts.exported), [parts.label, parts.exported.slice(0, 200)]);
 
 // the format bar: larger / smaller words (one .style, its size changed), the text styles and functions, ✕
-const barText = () => app(() => document.querySelector('#slide-canvas .element-text').innerText);
+const barText = () => app(async () => (await import('/editor-core/liveText.js')).liveSource(document.querySelector('#slide-canvas .element-text')));
 const selectAll = async (content) => {
     await app(async (content) => {
         const { state } = await import('/core/state.js');

@@ -582,6 +582,16 @@ class UserSettingsTest(TempDirTest):
         Path(page).write_text("# a comment\n.project {P} type:page width:1200\n.page {P} id:1\n")
         user_settings.add_recent_project("P", page)
         self.assertEqual({r["name"]: r["type"] for r in user_settings.get_recent_projects()["projects"]}, {"P": "page", "A": "slides"})
+        # a site: its pages under it (home first, the site's title, else the page's own name; missing files left out)
+        os.makedirs(os.path.join(self.tmp, "talks"))
+        Path(self.tmp, "talks", "T.gl").write_text(".project {My talk}\n")
+        site = os.path.join(self.tmp, "S.gl")
+        Path(site).write_text('.project {S} type:site\n.section {Results}\n.entry {talks/T.gl}\n.entry {P.gl} title:"The page"\n.entry {gone.gl}\n.home {A.gl}\n')
+        user_settings.add_recent_project("S", site)
+        s = next(r for r in user_settings.get_recent_projects()["projects"] if r["name"] == "S")
+        self.assertEqual(s["type"], "site")
+        self.assertEqual([(p["name"], p["type"], p["home"]) for p in s["pages"]], [("A", "slides", True), ("My talk", "slides", False), ("The page", "page", False)])
+        self.assertEqual(s["pages"][1]["path"], os.path.join(self.tmp, "talks", "T.gl"))
 
     def test_inspector_settings(self):
         self.assertTrue(user_settings.save_inspector_settings('{"tabSize": 4}')["success"])

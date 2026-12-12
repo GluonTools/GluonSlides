@@ -209,7 +209,7 @@ export function applyInlineCalls(text, p = state) {
 }
 
 /** What core/inlineCalls.js needs of project p: its calls, functions, text styles, colours and fonts. */
-function inlineContext(p) {
+export function inlineContext(p) {
     const names = new Set([...styleNames('text', p), ...functionNames(p)]);
     return {
         isCall: (name) => name === 'style' || names.has(name),

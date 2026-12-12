@@ -14,6 +14,7 @@ import { TextRender } from './text.render.js';
 import { escapeHtml } from '../../core/render.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
+import { liveEdit, liveSource, liveStop } from '../../editor-core/liveText.js';
 import { session } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -78,9 +79,12 @@ function scheduleLiveUpdate(el, text) {
 }
 
 export function saveAndExitTextEditing(domEl, el) {
-    el.content = domEl.innerText;
-    domEl.contentEditable = 'false';
+    if (!domEl.classList.contains('editing-mode')) return;
+    el.content = liveSource(domEl);
+    // out of editing first: turning it off blurs it, and its blur saves (once)
     domEl.classList.remove('editing-mode');
+    liveStop(domEl);
+    domEl.contentEditable = 'false';
     commit({ redraw: 'panel' });
 }
 
@@ -92,14 +96,10 @@ function bindEditing(domEl, el) {
         if (domEl.classList.contains('editing-mode')) return;
         const word = clickedWord(domEl, e);
         domEl.classList.add('editing-mode');
-        domEl.contentEditable = 'true';
-        domEl.innerText = el.content;
+        // its source, shown as it looks (editor-core/liveText.js)
+        liveEdit(domEl, el.content, (source) => { el.content = source; commit(); });
         domEl.focus();
         selectWord(domEl, word);
-    };
-    domEl.oninput = (e) => {
-        el.content = e.target.innerText;
-        commit();
     };
     domEl.onblur = () => {
         if (domEl.classList.contains('editing-mode')) saveAndExitTextEditing(domEl, el);
