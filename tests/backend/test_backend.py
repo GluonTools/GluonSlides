@@ -165,6 +165,50 @@ class ProjectFilesTest(TempDirTest):
         self.assertFalse(os.path.exists(os.path.join(self.project, ".trash")))
 
 
+class ShareZipTest(TempDirTest):
+    """backend/share_zip.py: the zip a project is shared in; originals written relative to the project followed."""
+
+    def test_zip_written(self):
+        from backend import share_zip
+        Path(self.tmp, "a.png").write_bytes(b"png")
+        os.makedirs(os.path.join(self.tmp, "fonts"))
+        Path(self.tmp, "fonts", "F.ttf").write_bytes(b"ttf")
+        Path(self.tmp, "fonts", ".hidden").write_bytes(b"x")
+        out = os.path.join(self.tmp, "talk.zip")
+        res = share_zip.write_share_zip(out, [
+            {"zip": "talk/figures/a.png", "from": os.path.join(self.tmp, "a.png")},
+            {"zip": "talk/figures/gone.png", "from": os.path.join(self.tmp, "gone.png")},
+            {"zip": "talk/talk.gl", "from": os.path.join(self.tmp, "old.gl")},  # the text wins
+        ], {"talk/talk.gl": ".project {T}\n"}, [{"zip": "talk/fonts", "from": os.path.join(self.tmp, "fonts")}, {"zip": "talk/none", "from": os.path.join(self.tmp, "none")}])
+        self.assertTrue(res["success"], res)
+        self.assertEqual(res["missing"], ["talk/figures/gone.png"])
+        with zipfile.ZipFile(out) as z:
+            self.assertEqual(sorted(z.namelist()), ["talk/figures/a.png", "talk/fonts/F.ttf", "talk/talk.gl"])
+            self.assertEqual(z.read("talk/talk.gl").decode(), ".project {T}\n")
+        self.assertFalse(os.path.exists(out + ".part"))
+
+    def test_no_path_outside_the_zip(self):
+        from backend import share_zip
+        for bad in ["../x.gl", "/etc/x", "a/../../x", "C:/x", ""]:
+            res = share_zip.write_share_zip(os.path.join(self.tmp, "x.zip"), [], {bad: "x"})
+            self.assertFalse(res["success"], bad)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "x.zip")))
+
+    def test_relative_originals_followed(self):
+        project = os.path.join(self.tmp, "talks", "demo")
+        results = os.path.join(self.tmp, "results")
+        os.makedirs(os.path.join(project, "figures"))
+        os.makedirs(os.path.join(project, "data"))
+        os.makedirs(results)
+        Image.new("RGB", (4, 4), "red").save(os.path.join(results, "plot.png"))
+        Path(results, "run.csv").write_text("a,b\n1,2\n")
+        res = figures.refresh_linked_figures(project, [{"filePath": "figures/plot.png", "originalPath": "../../results/plot.png"}])
+        self.assertEqual([u["filePath"] for u in res["updated"]], ["figures/plot.png"])
+        self.assertTrue(os.path.isfile(os.path.join(project, "figures", "plot.png")))
+        tables.refresh_tables(project, [{"src": "data/run.csv", "original": "../../results/run.csv", "mtime": 0}])
+        self.assertEqual(Path(project, "data", "run.csv").read_text(), "a,b\n1,2\n")
+
+
 class ContainingFolderTest(TempDirTest):
     """Api.open_containing_folder: the folder of a path the source view shows, only ever a folder."""
 

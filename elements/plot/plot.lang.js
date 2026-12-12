@@ -57,6 +57,8 @@ export const PlotLang = registerElementLang({
     parseBody(text, el) {
         el.code = text.split('\n').map(l => l.replace(/^\\(?=\.)/, '')).join('\n');
     },
+    // its layers' data files (.points data:{data/run.csv})
+    files: (el) => [...String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))/gm)].map(m => m[1] || m[2] || m[3]),
 
     defaults: ({ scale, dark }) => ({
         x: 0, y: 0,

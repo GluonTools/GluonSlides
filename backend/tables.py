@@ -75,7 +75,7 @@ def refresh_tables(project_folder, items):
     updated = []
     try:
         for item in items or []:
-            src, original = item.get("src") or "", item.get("original") or ""
+            src, original = item.get("src") or "", projectfiles.original_path(project_folder, item.get("original") or "")
             local = _resolve(project_folder, src)
             if original and os.path.isfile(original) and os.path.abspath(original) != os.path.abspath(local):
                 o, l = os.stat(original), (os.stat(local) if os.path.isfile(local) else None)
@@ -155,7 +155,7 @@ def refresh_plot_data(project_folder, items):
     of every file newer than `mtime` (what the page has)."""
     updated = []
     for item in items or []:
-        src, original = item.get("src") or "", item.get("original") or ""
+        src, original = item.get("src") or "", projectfiles.original_path(project_folder, item.get("original") or "")
         local = _resolve(project_folder, src)
         try:
             if original and os.path.isfile(original) and os.path.abspath(original) != os.path.abspath(local):

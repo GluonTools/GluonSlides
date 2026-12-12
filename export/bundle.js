@@ -40,7 +40,7 @@ function commonFolder(paths) {
  * The files of the bundle, read: [{ abs, p, siteFile }] (entry first) and warnings.
  *   load(path)   a project from its .gl (throws when it isn't there)
  */
-async function collect(entry, load) {
+export async function collect(entry, load) {
     const warnings = [];
     const docs = new Map(); // abs path -> { abs, p, siteFile }
     const missing = new Set();

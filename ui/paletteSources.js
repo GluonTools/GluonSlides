@@ -126,6 +126,7 @@ function actionEntries() {
         ...a(open && can('preview'), '▶', 'Preview', 'preview', null, ['phone', 'tablet', 'mobile', 'see', 'browser']),
         ...a(open, '⟨⟩', 'Export HTML', 'export-html', null, ['html', 'web', 'share', 'publish', 'save as']),
         ...a(open && can('pdf'), '📄', 'Export PDF', 'export-pdf', null, ['pdf', 'print', 'share', 'save as']),
+        ...a(open, '📦', 'Share as a zip', 'share-zip', null, ['zip', 'share', 'send', 'archive', 'colleague', 'another computer']),
         ...a(open, '🌙', 'Night mode (dark / light)', 'toggle-dark-mode', null, ['dark', 'light', 'theme']),
         ...a(open && selected() > 0, '🧩', 'Make a macro of the selection', 'make-macro', null, ['macro', 'reuse', 'component']),
         ...a(open && hasLang, '🌐', 'Translations', 'open-translations', null, ['language', 'translate', 'missing', 'csv'], ''),

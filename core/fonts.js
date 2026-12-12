@@ -286,6 +286,12 @@ export function fontExportReport() {
     return exportReport;
 }
 
+/** The fonts the project uses that are installed on this computer only (not built in, not in its fonts/): another computer may lack them. */
+export function computerFonts(p = state) {
+    const own = new Set(facesOf(p).map(f => f.family));
+    return usedFamilies(p).filter(f => !BUILTIN_FONTS.some(b => b.family === f) && !own.has(f));
+}
+
 /** Text for an export warning, or '' when every font is fine. */
 export function fontExportWarning() {
     const { skipped, notOpen } = exportReport;

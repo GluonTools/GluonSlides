@@ -129,9 +129,9 @@ def refresh_linked_figures(project_folder, figures):
     updated = []
     try:
         for item in figures or []:
-            original = (item or {}).get("originalPath") or ""
+            original = projectfiles.original_path(project_folder, (item or {}).get("originalPath") or "")
             local_rel = (item or {}).get("filePath") or ""
-            if not original or not local_rel or not os.path.isabs(original) or not os.path.isfile(original):
+            if not original or not local_rel or not os.path.isfile(original):
                 continue
             local = os.path.join(project_folder or "", local_rel)
             if os.path.abspath(local) == os.path.abspath(original):
