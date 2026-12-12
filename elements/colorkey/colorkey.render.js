@@ -6,6 +6,7 @@
 
 import { escapeHtml } from '../../core/draw.js';
 import { compileFormula, variableValue } from '../../core/liveEngine.js';
+import './colorkey.live.js'; // its part of liveUpdate (only:"=pick")
 
 /** The keys on now (the variable while presenting, else all). */
 function shownNow(el, entries, vars) {

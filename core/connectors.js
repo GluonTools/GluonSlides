@@ -15,10 +15,10 @@
 // ============================================================
 
 import { state } from './state.js';
+import { connectorAnchor as anchor, connectorFacing as facingSide, connectorRoute as route } from './connectors.live.js';
 
 export const SIDES = ['auto', 'top', 'right', 'bottom', 'left', 'center'];
 export const ROUTES = ['straight', 'curved', 'elbow'];
-const NORMALS = { top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0], center: [0, 0] };
 
 /** "12@right" / "{Model}@left" / "12" -> { id | name, side } or null. */
 export function parseEnd(spec) {
@@ -65,66 +65,8 @@ export function findTarget(elements, end, self = null) {
     return walk(elements, 0, 0, 1, 1);
 }
 
-/** A point of a box's side and the direction leaving it (rotated with the box). */
-export function anchor(box, side) {
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-    const local = {
-        top: [0, -box.height / 2], right: [box.width / 2, 0], bottom: [0, box.height / 2],
-        left: [-box.width / 2, 0], center: [0, 0],
-    }[side] || [0, 0];
-    const a = (box.rotate || 0) * Math.PI / 180;
-    const turn = ([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-    const [dx, dy] = turn(local);
-    return { point: [cx + dx, cy + dy], normal: turn(NORMALS[side] || [0, 0]) };
-}
-
-/** The side of `box` facing `toward` (a point). */
-export function facingSide(box, toward) {
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
-    const a = -(box.rotate || 0) * Math.PI / 180;
-    const vx = toward[0] - cx;
-    const vy = toward[1] - cy;
-    const lx = vx * Math.cos(a) - vy * Math.sin(a);
-    const ly = vx * Math.sin(a) + vy * Math.cos(a);
-    // compared in the box's proportions, so a wide box is left / right more often
-    return Math.abs(lx) / (box.width || 1) >= Math.abs(ly) / (box.height || 1)
-        ? (lx >= 0 ? 'right' : 'left') : (ly >= 0 ? 'bottom' : 'top');
-}
-
-/** Points (and curve mode) of a route from a to b leaving along na, arriving along nb. */
-export function route(a, na, b, nb, kind) {
-    const dist = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    if (kind === 'curved') {
-        const k = Math.max(30, dist * 0.4);
-        const dir = (n, from, to) => (n[0] || n[1] ? n : [(to[0] - from[0]) / dist, (to[1] - from[1]) / dist]);
-        const da = dir(na, a, b);
-        const db = dir(nb, b, a);
-        return { points: [a, [a[0] + da[0] * k, a[1] + da[1] * k], [b[0] + db[0] * k, b[1] + db[1] * k], b], curve: 'bezier' };
-    }
-    if (kind === 'elbow') {
-        const horizontal = (n) => Math.abs(n[0]) >= Math.abs(n[1]) && (n[0] || n[1]);
-        const ha = na[0] || na[1] ? horizontal(na) : Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]);
-        const hb = nb[0] || nb[1] ? horizontal(nb) : ha;
-        let pts;
-        if (ha && hb) {
-            const mx = (a[0] + b[0]) / 2;
-            pts = [a, [mx, a[1]], [mx, b[1]], b];
-        } else if (!ha && !hb) {
-            const my = (a[1] + b[1]) / 2;
-            pts = [a, [a[0], my], [b[0], my], b];
-        } else if (ha) {
-            pts = [a, [b[0], a[1]], b];
-        } else {
-            pts = [a, [a[0], b[1]], b];
-        }
-        // no zero-length steps
-        pts = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.01);
-        return { points: pts, curve: 'straight' };
-    }
-    return { points: [a, b], curve: 'straight' };
-}
+// where a side is, the side facing a point, the route: shared with the export (core/connectors.live.js)
+export { anchor, facingSide, route };
 
 /** Whether a path element is attached at either end. */
 export function isConnector(el) {

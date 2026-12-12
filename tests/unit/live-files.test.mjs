@@ -32,9 +32,10 @@ test('no top-level name declared in two of them', () => {
     assert.deepEqual(twice, []);
 });
 
-test('together they run as the exported page runs them, a plot drawn', () => {
-    const run = new Function(`${texts.join('\n')}\nreturn { plotSvg, liveUpdate, compileFormula };`);
-    const { plotSvg, compileFormula } = run();
+test('together they run as the exported page runs them, a plot drawn, a connector routed', () => {
+    const run = new Function(`${texts.join('\n')}\nreturn { plotSvg, liveUpdate, compileFormula, connectorRoute };`);
+    const { plotSvg, compileFormula, connectorRoute } = run();
+    assert.deepEqual(connectorRoute([0, 0], [1, 0], [100, 50], [-1, 0], 'elbow').points, [[0, 0], [50, 0], [50, 50], [100, 50]]); // the lines attached to shapes, as in the editor
     assert.equal(compileFormula('1 + 1', 'python').exec({}), 2);
     assert.match(plotSvg({ width: 300, height: 200, lang: 'python', layers: [{ kind: 'curve', code: 'y = x', lang: 'python' }] }, {}), /^<svg/);
 });
