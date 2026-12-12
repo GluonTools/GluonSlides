@@ -165,6 +165,36 @@ class ProjectFilesTest(TempDirTest):
         self.assertFalse(os.path.exists(os.path.join(self.project, ".trash")))
 
 
+class ContainingFolderTest(TempDirTest):
+    """Api.open_containing_folder: the folder of a path the source view shows, only ever a folder."""
+
+    def opened(self, project, path):
+        from backend.api import Api
+        with mock.patch.object(project_io, "open_file_with_system", return_value={"success": True}) as opener:
+            res = Api().open_containing_folder(project, path)
+        return res, (opener.call_args[0][0] if opener.called else None)
+
+    def test_folders_opened(self):
+        project = os.path.join(self.tmp, "talk")
+        outside = os.path.join(self.tmp, "results")
+        os.makedirs(os.path.join(project, "figures"))
+        os.makedirs(outside)
+        Path(project, "figures", "a.png").write_bytes(b"x")
+        Path(outside, "b.png").write_bytes(b"x")
+        # a file of the project: its folder, not the file
+        self.assertEqual(self.opened(project, "figures/a.png")[1], os.path.join(project, "figures"))
+        # an original outside it, relative or absolute: its folder too
+        self.assertEqual(self.opened(project, "../results/b.png")[1], outside)
+        self.assertEqual(self.opened(project, os.path.join(outside, "b.png"))[1], outside)
+        # a file that is gone, in a folder that is there: the folder
+        self.assertEqual(self.opened(project, "figures/gone.png")[1], os.path.join(project, "figures"))
+
+    def test_nothing_opened_without_a_folder(self):
+        res, opened = self.opened(self.tmp, "no/such/folder/a.png")
+        self.assertFalse(res["success"])
+        self.assertIsNone(opened)
+
+
 class ProjectFileListTest(TempDirTest):
     """Project files: every file of figures/ and data/, named or not, duplicates found."""
 

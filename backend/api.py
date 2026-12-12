@@ -280,6 +280,19 @@ class Api:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
+    def open_containing_folder(self, project_folder, path):
+        """Opens the folder holding `path` (relative to the project folder, or absolute) in the
+        system's file manager. Only a folder is ever opened: a path written in a shared file
+        may name anything, and opening a folder runs nothing."""
+        try:
+            full = os.path.abspath(path if os.path.isabs(path) else os.path.join(project_folder or "", path))
+            folder = full if os.path.isdir(full) else os.path.dirname(full)
+            if not os.path.isdir(folder):
+                return {"success": False, "error": f"{path}: its folder was not found"}
+            return project_io.open_file_with_system(folder)
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
     def delete_project_files(self, project_folder, paths, note=None):
         """Moves files of data/ and figures/ into the project's .trash/ (they can be restored)."""
         return {"success": True, **projectfiles.delete_files(project_folder, paths, note=note)}

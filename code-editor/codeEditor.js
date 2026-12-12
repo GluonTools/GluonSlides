@@ -130,10 +130,12 @@ const HINT_KEYS = {
  * the editor's own history (its text is set again after each apply,
  * which starts it afresh): the host's history goes on from there;
  * `onDefinition(ref)` gets what a Ctrl+click is on (a provider's
- * { kind, name }) and returns true when it goes there. Suggestions and
- * the variables' colour come from the providers.
+ * { kind, name }) and returns true when it goes there; `onContextMenu(
+ * { line, ch, text }, event)` gets a right-click (where, and that line's
+ * text) and calls event.preventDefault() when it shows a menu of its own.
+ * Suggestions and the variables' colour come from the providers.
  */
-export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, onHistoryEnd = null, onDefinition = null, hint = glHints } = {}) {
+export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, onHistoryEnd = null, onDefinition = null, onContextMenu = null, hint = glHints } = {}) {
     const CodeMirror = window.CodeMirror;
     if (!CodeMirror) throw new Error('CodeMirror is not loaded (libs/codemirror/codemirror.min.js).');
     defineGluonMode(CodeMirror);
@@ -182,6 +184,14 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
             const word = ed.getRange(range.anchor, range.head);
             const ref = definitionAt(contextAt(ed, pos.line, pos.ch, { word: /^[A-Za-z_]\w*$/.test(word) ? word : '' }));
             if (ref && onDefinition(ref)) e.preventDefault();
+        });
+    }
+
+    // a right-click: where it is, for the host's menu (none: the browser's)
+    if (onContextMenu) {
+        cm.on('contextmenu', (ed, e) => {
+            const pos = ed.coordsChar({ left: e.clientX, top: e.clientY });
+            onContextMenu({ line: pos.line, ch: pos.ch, text: ed.getLine(pos.line) || '' }, e);
         });
     }
 
