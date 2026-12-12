@@ -11,6 +11,8 @@ A report lists what was removed or rewritten, files not found, and fonts install
 - **Right-click in the source view** opens the folder of the file path under the pointer (a figure, a data file, an import), the file itself when it is in the project, or the folder of the `.gl` file.
 - Figures and data linked with a relative path (`../results/plot.png`) now follow their original too.
 - When a master slide is edited from the properties panel, every slide's thumbnail shows the change at once (they could stay stale).
+- Elements can be written shorter in a `.gl` file: `.text …` for `.element.text …`, `.shape …`, `.plot …` and so on. This version reads both; the next one will write the short form (so it is worth updating: older versions can't read it).
+- A file written by a newer GluonSlides is refused with a message saying to update, instead of being opened half-read (and damaged if saved).
 - Under the hood, the editor was reorganised so that every change goes through one path and the screen redraws what the change touched; this makes the next features safer to build.
 
 ## What's new in 0.6.3

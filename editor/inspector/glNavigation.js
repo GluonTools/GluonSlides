@@ -6,6 +6,7 @@
 // ============================================================
 
 import { docTypes, docTypeContainers } from '../../core/gl/doctypes.js';
+import { shortElementTypes } from '../../core/gl/glformat.js';
 
 /** A page's directive line (.slide, .page: each type's `container`)? */
 function isPageLine(trimmed) {
@@ -18,9 +19,11 @@ function isContainerLine(line) {
     return docTypeContainers().some(w => new RegExp(`^\\s*\\.${w}\\b`).test(line));
 }
 
-/** `.element.*` or `.macro.*` directive line (already trimmed). */
+/** `.element.*` (or `.text`, `.shape`…: core/gl/glformat.js shortElementTypes) or `.macro.*` directive line (already trimmed). */
 function isElementLine(trimmed) {
-    return trimmed.startsWith('.element.') || trimmed.startsWith('.macro.');
+    if (trimmed.startsWith('.element.') || trimmed.startsWith('.macro.')) return true;
+    const m = /^\.([\w-]+)(?=\s|$)/.exec(trimmed);
+    return Boolean(m) && shortElementTypes().includes(m[1]);
 }
 
 export function parseIdValue(raw) {

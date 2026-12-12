@@ -75,7 +75,7 @@ function formulaLine(ctx) {
 export const plotProvider = {
     name: 'plot',
     complete(ctx) {
-        if (!ctx.indent.length || !/^\.element\.plot(?![\w-])/.test(enclosingDirective(ctx))) return undefined;
+        if (!ctx.indent.length || !/^\.(?:element\.)?plot(?![\w-])/.test(enclosingDirective(ctx))) return undefined;
         // a layer line being started
         if (/^\.[a-z]*$/.test(ctx.text)) {
             const list = Object.entries(LAYERS).filter(([k]) => `.${k}`.startsWith(ctx.text) && `.${k}` !== ctx.text)

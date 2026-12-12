@@ -9,11 +9,13 @@
 // colour settings that may be a formula of the variables (core/liveEngine.js COLOR_KEYS)
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
 import { parseLayouts, serializeLayout, sizedByGlue } from './glue.js';
-import { elementLang, glSpecOf } from './elements.js';
+import { elementLang, elementLangs, glSpecOf } from './elements.js';
 import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, DEFAULT_DOC_TYPE } from './doctypes.js';
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, readVersionLine, versionLines, checkVersions } from './versions.js';
 
 export const GL_FORMAT_VERSION = 2;
+// the newest edition this version reads: 3 writes elements by their type alone (.text …), read already
+export const GL_FORMAT_READS = 3;
 
 const BODY_INDENT = '\t';
 const PROJECT_PARAMS = ['type', 'glversion', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid'];
@@ -29,13 +31,37 @@ const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\
 const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'vars', 'layout', 'version'];
 let directiveRe = null;
 let directiveWords = '';
+/**
+ * Elements written by their type alone: `.text …` as `.element.text …`
+ * (every registered type but those that are directives already: .macro).
+ */
+export function shortElementTypes() {
+    const taken = new Set([...LANGUAGE_DIRECTIVES, ...docTypeDirectives()]);
+    return elementLangs().map(l => l.type).filter(t => t && !taken.has(t));
+}
 function DIRECTIVE_RE() {
-    const words = [...LANGUAGE_DIRECTIVES, ...docTypeDirectives()].join('|');
+    const words = [...LANGUAGE_DIRECTIVES, ...docTypeDirectives(), ...shortElementTypes()].join('|');
     if (words !== directiveWords) {
         directiveWords = words;
         directiveRe = new RegExp(`^\\.(${words})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
     }
     return directiveRe;
+}
+
+/**
+ * A file of an edition newer than this version reads (.project … glversion:4)
+ * is refused, before anything is read: half read, then saved, it would be
+ * damaged. Its message says to update.
+ */
+function refuseNewerEdition(rawLines) {
+    const line = rawLines.find(l => /^\.project(?=\s|$|\{)/.test(l));
+    const m = line && line.match(/\s(?:glversion|version):("?)(\d+)\1(?=\s|$)/);
+    const edition = m ? Number(m[2]) : 0;
+    if (edition > GL_FORMAT_READS) {
+        const err = new Error(`This file was written by a newer GluonSlides (format ${edition}; this version reads up to ${GL_FORMAT_READS}). Please update GluonSlides to open it.`);
+        err.newerFormat = edition;
+        throw err;
+    }
 }
 
 /** The document type a .gl text declares (.project … type:slides), before reading it. */
@@ -455,6 +481,7 @@ export function parseGl(text) {
         nextId: 1,
     };
     const rawLines = normalizeGlText(text).split('\n');
+    refuseNewerEdition(rawLines);
     const docType = declaredDocType(rawLines);
     project.docType = docType.name;
     docType.start(project);
@@ -783,7 +810,14 @@ function parseBlock(rawLines, lineOffset, onDirective) {
             const rest = line.replace(/^\p{Cf}+/u, '').slice(dirMatch[0].length);
             const braceArg = extractBraceArg(rest);
             const params = parseParams(rest.slice(braceArg.rawLength));
-            currentElement = onDirective({ kind: dirMatch[1], subtype: dirMatch[2], braceArg, params, lineNo });
+            let [, kind, subtype] = dirMatch;
+            // .text …: an element written by its type alone, read as .element.text …
+            if (!LANGUAGE_DIRECTIVES.includes(kind) && shortElementTypes().includes(kind)) {
+                if (subtype) throw new Error(`Line ${lineNo}: .${kind}.${subtype}: an element is .${kind} (or .element.${kind}), with nothing after it`);
+                subtype = kind;
+                kind = 'element';
+            }
+            currentElement = onDirective({ kind, subtype, braceArg, params, lineNo });
             bodyLines = currentElement ? [] : null;
             bodyStartLine = lineNo; // body lines start after this one
             continue;

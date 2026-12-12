@@ -63,7 +63,7 @@ export function valuesFor(ctx, key, type = '') {
 /** The parameters of a format line (and its element type), or null when the line isn't one of the format's. */
 function lineParams(text) {
     let m;
-    if ((m = text.match(/^\.element\.([\w-]+)/))) {
+    if ((m = text.match(/^\.element\.([\w-]+)/) || text.match(/^\.([\w-]+)(?=\s|$)/)) && ElementRegistry.types().some(d => d.type === m[1] && d.type !== 'macro')) {
         return { type: m[1], params: ['id', 'name', ...(STYLE_KEYS[m[1]] ? ['style'] : []), 'step', 'locked', ...elementProps(m[1])] };
     }
     if (text.startsWith('.project')) return { params: PROJECT_PARAMS };
