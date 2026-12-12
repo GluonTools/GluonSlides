@@ -128,7 +128,7 @@ function showReport(m, r) {
     m.querySelector('.modal').innerHTML = `
         <h2>📦 Shared</h2>
         <p>${code(r.path)}: ${r.written} file${r.written === 1 ? '' : 's'}${r.files > 1 ? `, ${r.files} .gl files` : ''}.</p>
-        ${list('Links to originals removed', r.removed.map(x => `${code(x.path)} <span class="prop-hint">${escapeHtml(x.file)}</span>`), r.removed.some(x => x.why) ? 'Only their copies are in the zip: no relative path reaches them (another drive, or only from the top of the disk).' : 'Only their copies are in the zip.')}
+        ${list('Links to originals removed', r.removed.map(x => `${code(x.path)} <span class="prop-hint">${escapeHtml(x.file)}</span>`), r.removed.some(x => x.why) ? 'Only their copies are in the zip: they are on another drive, which no relative path reaches.' : 'Only their copies are in the zip.')}
         ${list('Links to originals made relative', r.relinked.map(x => `${code(x.to)} <span class="prop-hint">${escapeHtml(x.file)}</span>`), 'They follow their originals on a computer laid out the same.')}
         ${list('Not found, left out', r.missing.map(code))}
         ${list('Fonts installed on this computer only', r.fonts.map(escapeHtml), 'Not in the zip: another computer shows them in another font unless it has them (a text’s font menu → Add font files… copies one into the project).')}

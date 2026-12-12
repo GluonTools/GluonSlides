@@ -111,9 +111,9 @@ test('Windows paths: another drive cannot be relative, so it is removed', () => 
     assert.equal(plan.removed.length, 1);
 });
 
-test('relative paths: a link only reachable from the top of the disk is removed (it would be the whole path)', () => {
+test('relative paths in every case: even far from the project', () => {
     const text = '.project {T} version:2 width:1920 height:1080 grid:20 nextid:9\n.slide {A} id:1\n.element.figure id:2 x:0 y:0 width:4 height:3 filePath:figures/a.png originalPath:/data/exp/a.png\n';
     const plan = planShare([{ abs: '/home/me/t/t.gl', text, p: projectFromText(text) }], { mode: 'relative' });
-    assert.doesNotMatch(plan.texts['t/t.gl'], /originalPath/);
-    assert.deepEqual(plan.removed.map(r => r.why), ['no relative path']);
+    assert.match(plan.texts['t/t.gl'], /originalPath:\.\.\/\.\.\/\.\.\/data\/exp\/a\.png/);
+    assert.equal(plan.removed.length, 0);
 });

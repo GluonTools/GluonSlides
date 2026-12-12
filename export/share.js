@@ -16,8 +16,8 @@
 //                     the copies kept; mode 'relative': rewritten
 //                     relative to the .gl (../../results/plot.png), so
 //                     they still follow on a computer laid out the same
-//                     (one only reachable from the top of the disk, or
-//                     on another drive: removed)
+//                     (one on another drive, which no relative path
+//                     reaches: removed)
 //
 // Pure: planShare works on what was read (ui/shareZip.js reads, and
 // backend/share_zip.py writes the zip).
@@ -59,13 +59,6 @@ const inside = (root, abs) => abs === root || abs.startsWith(root.endsWith('/') 
 const drive = (path) => (/^([A-Za-z]):/.exec(path) || [])[1]?.toLowerCase() || '';
 const notAFile = (path) => !path || /^(data:|blob:|gluon:|[a-z][\w+.-]*:\/\/|mailto:|#)/i.test(path);
 const IMAGE = /\.(png|jpe?g|gif|svg|webp|bmp|tiff?|avif|pdf)$/i;
-
-/** A relative path from `folder` that climbs to the top of the disk: the whole path again (it would tell everything, and follow nothing elsewhere). */
-function toTheTop(folder, rel) {
-    const ups = (rel.match(/^(\.\.\/)*/)[0].length) / 3;
-    const depth = folder.split('/').filter(part => part && !/^[A-Za-z]:$/.test(part)).length;
-    return ups > 0 && ups >= depth;
-}
 
 /** The folder holding all the folders given. */
 function commonFolder(folders) {
@@ -185,7 +178,7 @@ export function planShare(docs, { mode = 'local', name = '' } = {}) {
                 // a link to a file elsewhere (an original, a link: outside)
                 const abs = absOf(folder, key === 'link' ? parseLink(value).file : value);
                 const rel0 = relativePath(folder, abs);
-                if (mode === 'relative' && !value.startsWith('~') && drive(abs) === drive(folder) && !toTheTop(folder, rel0)) {
+                if (mode === 'relative' && !value.startsWith('~') && drive(abs) === drive(folder)) {
                     const rel = rel0 + (key === 'link' && parseLink(value).anchor !== null ? `#${encodeURIComponent(parseLink(value).anchor)}` : '');
                     relinked.push({ file, key, from: value, to: rel });
                     return `${sp}${param(key, rel)}`;

@@ -465,7 +465,7 @@ The exported HTML has the presenter view too: open it in a browser and press **S
 **📦 Zip** (next to HTML and PDF, or *Share as a zip* in Ctrl+K) puts the project in one `.zip` to send to someone who has Gluon: the `.gl` file, the files it links to (a site's pages), and every figure, data file, imported library, font (`fonts/`), `macros.tex` and `bibliography.bib` they use, so that the same talk opens and builds on their computer. A file the talk uses from elsewhere on your computer (a library imported by its full path, a figure not copied into the project) is copied in (`shared/`, `figures/`, `data/`) and its path rewritten. What you choose is what happens to the copies that follow a file elsewhere (a figure kept in sync with a script's output, a linked table or data file):
 
 - **Only local files** (the default): only the copies go; they stop following their originals, and nothing in the zip tells where your files are.
-- **Relative paths**: they keep following, their originals written relative to the project (`../../results/plot.png`), so on a computer laid out the same they still update. One on another drive, or only reachable from the top of the disk, is removed (its path would be the whole path).
+- **Relative paths**: they keep following, their originals written relative to the project (`../../results/plot.png`), so on a computer laid out the same they still update. (On Windows, one on another drive can't be written relative to the project: it is removed.)
 
 The report lists what was removed or rewritten, the files not found, and the fonts installed on your computer only (not in the zip).
 
