@@ -19,7 +19,8 @@ import { loadImportedLibraries } from '../core/macros.js';
 import { undeclaredInMacros } from '../core/gl/versions.js';
 import { loadProjectFonts } from '../core/fonts.js';
 import { tourOnFirstUse } from './tour.js';
-import { markDirty, markSaved, flushPendingSave, flashSaveIndicator } from '../editor-core/saving.js';
+import { markSaved, flushPendingSave, flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import { resetHistory } from '../editor-core/history.js';
 import { syncProjectChrome, syncThemeToggle } from '../editor/projectChrome.js';
 import { resetSelection } from '../editor-core/session.js';
@@ -170,20 +171,18 @@ async function loadBibFromDisk() {
 export async function setMacros(text) {
     state.rawTexMacros = text;
     state.projectMacros = parseTexMacros(text);
-    markDirty();
+    commit({ redraw: 'all' });
     await saveMacrosFiles();
-    renderEditor();
 }
 
 /** Applies new BibTeX text and writes bibliography.bib. */
 export async function setBibliography(text) {
     setBibSource(text);
-    markDirty();
+    commit({ redraw: 'all' });
     const api = pyApi();
     if (api && state.projectFolder) {
         await api.save_text_file(state.projectFolder, 'bibliography.bib', state.rawBib);
     }
-    renderEditor();
 }
 
 // ---------- Lifecycle ----------
@@ -419,12 +418,10 @@ export async function goToHome() {
 export function toggleDarkMode() {
     state.isDarkMode = !state.isDarkMode;
     syncThemeToggle();
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
 }
 
 export function changeCitestyle(value) {
     state.citestyle = CITATION_STYLES.includes(value) ? value : 'numeric';
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
 }

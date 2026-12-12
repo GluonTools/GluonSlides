@@ -55,6 +55,12 @@ async function embedKatexFonts(css) {
         (m, q, name) => (katexFontCache[name] ? `url(${katexFontCache[name]})` : m));
 }
 
+/** What an exported page runs, in this order: the engine, then the elements' live parts. */
+export const LIVE_FILES = [
+    ['core/liveEngine.js', 'the live engine'],
+    ['elements/plot/plot.live.js', 'the plot engine'],
+];
+
 /**
  * Sliders, plots and values in text that follow them (core/liveEngine.js,
  * inlined: the file works offline), with the variables' starting values on
@@ -65,9 +71,11 @@ async function liveScript(needed, needsMatplotlib = false, p = state, startSlide
     if (!needed) return '';
     // the matplotlib reader after the engine: its imports are then names already there
     const strip = (js) => js.replace(/^import [^;]*;\s*$/gm, '').replace(/^export /gm, '');
-    const engine = strip(await fetchText('core/liveEngine.js', 'the plot engine'))
+    // the engine, then the elements' live files (in one scope: their names never collide,
+    // tests/unit/live-files.test.mjs), each importing from the engine only
+    const engine = (await Promise.all(LIVE_FILES.map(([path, what]) => fetchText(path, what)))).map(strip).join('\n')
         // in a block of its own: its names can't collide with the engine's
-        + (needsMatplotlib ? `\n{\n${strip(await fetchText('core/mplEngine.js', 'the matplotlib reader'))}\n}` : '');
+        + (needsMatplotlib ? `\n{\n${strip(await fetchText('elements/plot/plot.mpl.js', 'the matplotlib reader'))}\n}` : '');
     const vars = JSON.stringify(startingVariables(p, startSlide)).replace(/</g, '\\u003c');
     // only the computed ones (a name used): constants are in vars already
     const computed = Object.fromEntries(Object.entries(p.vars || {}).filter(([, v]) => typeof v === 'string' && /[A-Za-z_]/.test(v.replace(/'[^']*'|"[^"]*"/g, ''))));

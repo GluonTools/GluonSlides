@@ -14,6 +14,10 @@ export const EVENT = Object.freeze({
     // files of the project read or changed on disk (plot data, figures,
     // variable files): any drawing may change (caches cleared, all redrawn)
     filesRead: 'project-files-read',
+    // an edit committed (editor-core/edits.js): { changed: the document's parts
+    // that differ ('slide:<id>', 'master:<id>', 'order', a setting's name),
+    // redraw: 'all' | 'panel' | 'canvas' | 'none' (what the editor draws again) }
+    edited: 'project-edited',
     // the current slide edited from a panel, not on the canvas (a table's
     // cell, a path's point, a layer card…): it and its thumbnail drawn again
     slideEdited: 'slide-content-changed',

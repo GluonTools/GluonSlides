@@ -18,7 +18,7 @@ import {
 import { createMaster, setSlideMaster } from '../../../core/masters.js';
 import { loadImportedLibraries, saveChangedLibraries, saveUserLayouts } from '../../../core/macros.js';
 import { session, currentSlide } from '../../../editor-core/session.js';
-import { markDirty } from '../../../editor-core/saving.js';
+import { commit } from '../../../editor-core/edits.js';
 import { freeElement } from '../../../editor/layoutEditing.js';
 
 const rerender = () => import('../../../editor/editor.js').then(m => m.renderEditor());
@@ -235,7 +235,7 @@ export async function saveAsLayout(slide, name, label = '', { where = 'project' 
     if (editing && editing.params) slide.layoutParams = editing.params; // the slide's values (same parameters)
     else delete slide.layoutParams;
     delete slide._editingLayout;
-    markDirty();
+    commit();
     await saveChangedLibraries();
     return '';
 }

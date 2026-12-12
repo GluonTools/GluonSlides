@@ -68,7 +68,7 @@ check('…showing Beta', (await st()).titles[0] === 'Beta one');
 await page.click('.project-tab[data-tab="0"]');
 await page.waitForTimeout(300);
 check('back to Alpha', (await st()).titles[0] === 'Alpha one' && (await tabs())[0].active);
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].title = 'Alpha edited'; m.markDirty(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].title = 'Alpha edited'; m.commit(); });
 await page.click('.project-tab[data-tab="1"]');
 await page.waitForTimeout(300);
 check('leaving a tab saves its project', (await app(() => window.__saved)).includes('/p/Alpha/Alpha.gl'));
@@ -113,7 +113,7 @@ check('Ctrl+Tab: the next tab', (await tabs())[1].active && (await st()).titles[
 
 // closing saves and shows the other
 const savedBefore = (await app(() => window.__saved)).length;
-await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].title = 'Beta edited'; m.markDirty(); });
+await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].title = 'Beta edited'; m.commit(); });
 await page.click('.project-tab[data-tab="1"] .project-tab-close');
 await page.waitForTimeout(300);
 t = await tabs();

@@ -136,7 +136,7 @@ check('…x range found from the data', r.texts.includes('1.0') || r.texts.inclu
 const hist = '.hist samples:4000 bins:40 density:yes from:-5 to:5 seed:7\ny = normal(mu, 1)';
 r = await draw(hist, { ymin: 0, ymax: 0.6 });
 const area = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const spec = { width: 1200, height: 800, xmin: -5, xmax: 5, ymin: 0, ymax: 0.6, layers: E.parseLayers('.hist samples:4000 bins:40 density:yes from:-5 to:5 seed:7\ny = normal(mu, 1)') };
     const svg = E.plotSvg(spec, { mu: 0 });
     return { same: svg.replace(/glc\w+/g, '') === E.plotSvg(spec, { mu: 0 }).replace(/glc\w+/g, ''), svg };
@@ -150,7 +150,7 @@ const h2 = await app(() => document.querySelector('#slide-canvas [data-element-i
 check('…moving mu moves it', h0 !== h2);
 await setMu(0);
 const densityArea = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const layers = E.parseLayers('.hist samples:4000 bins:40 density:yes from:-5 to:5\ny = normal(0, 1)');
     const spec = { width: 1000, height: 600, xmin: -5, xmax: 5, ymin: 0, ymax: 0.6, layers };
     const div = document.createElement('div');
@@ -181,7 +181,7 @@ check('heatmap: an image of the values, with a colour bar', r.images[0] === 'dat
 
 // contour lines of x² + y² at level 1 lie on the unit circle
 const contour = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const spec = { width: 1000, height: 1000, xmin: -2, xmax: 2, ymin: -2, ymax: 2, fontSize: 1, layers: E.parseLayers('.contour at:1\nz = x**2 + y**2') };
     const L = E.plotLayout(spec);
     const div = document.createElement('div');
@@ -262,7 +262,7 @@ check('…its old drawing kept until the new picture has loaded, then removed', 
 
 // a plot is drawn again only when a variable written in it changes
 const redrawn = await app(async () => {
-    const { liveUpdate } = await import('/core/liveEngine.js');
+    const { liveUpdate } = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const root = document.createElement('div');
     root.innerHTML = '<div data-gl-plot=\'{"width":300,"height":200,"xmin":-1,"xmax":1,"layers":[{"kind":"curve","code":"y = a * x"}]}\'></div>';
     document.body.appendChild(root);

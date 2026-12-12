@@ -19,13 +19,14 @@ import { state, findElementPath } from '../core/state.js';
 import { ElementRegistry } from '../core/registry.js';
 import { setFormula, BINDABLE_COMMON, COLOR_KEYS } from '../core/bindings.js';
 import { allVariables } from '../core/variables.js';
-import { parseTracks, formatValue, isScriptLanguage, PALETTE } from '../core/liveEngine.js';
+import { parseTracks, formatValue, PALETTE } from '../core/liveEngine.js';
+import { isScriptLanguage } from '../elements/plot/plot.live.js';
 import { escapeHtml } from '../core/render.js';
 import { resolveColor } from '../core/colors.js';
 import { LAYERS } from '../core/plotSchema.js';
 import * as L from '../core/plotLayers.js';
 import { attachFormulaInput } from './formulaField.js';
-import { markDirty } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import { session, currentSlide, activeElements as currentElements } from '../editor-core/session.js';
 
 const LABELS = {
@@ -222,9 +223,8 @@ function formulaStep(setting, at, withVar) {
         if (e.key === 'Enter') {
             e.preventDefault();
             apply();
-            markDirty();
             closeFollow();
-            import('../editor/editor.js').then(m => m.renderEditor());
+            commit({ redraw: 'all' });
         } else if (e.key === 'Escape') {
             e.preventDefault();
             setting.restore();
@@ -440,8 +440,7 @@ document.addEventListener('contextmenu', (e) => {
         if (op.dataset.fieldOp === 'follow') followSetting(setting, at);
         else {
             setting.stop();
-            markDirty();
-            import('../editor/editor.js').then(m => m.renderEditor());
+            commit({ redraw: 'all' });
         }
     });
 }, true);

@@ -19,7 +19,7 @@ await page.waitForTimeout(300);
 
 // ---------- the engine ----------
 const engine = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const base = { width: 800, height: 500, xmin: -5, xmax: 5, ymin: 0, ymax: 10, grid: 'no' };
     const hist = (bins, vars) => {
         const svg = E.plotSvg({ ...base, layers: E.parseLayers(`.hist samples:"=n" bins:${bins} from:0 to:10\ny = i + 0.5`) }, vars);
@@ -70,7 +70,7 @@ const legend = () => app(() => [...document.querySelectorAll('#slide-canvas [dat
 check('legend: the curve not shown (model is Laplace) has its row hidden', JSON.stringify(await legend()) === '["draws:flex","Gaussian:none"]', await legend());
 await app(async () => {
     const V = await import('/core/variables.js');
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     V.setLiveValue('model', 'Gaussian');
     E.liveUpdate(document.getElementById('slide-canvas'), V.allVariables());
 });

@@ -79,7 +79,7 @@ await page.waitForTimeout(150);
 await app(async () => {
     const V = await import('/core/variables.js');
     V.setLiveValue('err', 0.05);
-    (await import('/core/liveEngine.js')).liveUpdate(document.getElementById('slide-canvas'), V.allVariables());
+    ({ ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') }).liveUpdate(document.getElementById('slide-canvas'), V.allVariables());
 });
 await page.waitForTimeout(150);
 check('sgd picked, err 0.05: the text follows (live)', (await text(4)) === 'Accuracy 0.85 with Adam; error 5.0%, best 0.91', await text(4));

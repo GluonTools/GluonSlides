@@ -322,7 +322,7 @@ function translatedBases(p) {
 }
 
 /**
- * After an edit (editor-core/saving.js markDirty): a piece whose default
+ * After an edit (its commit: editor-core/edits.js): a piece whose default
  * words changed since the last call has its translations marked to
  * review (they say what the old words said). The first call (a project
  * just opened, an undo: p._baseWords cleared) only takes note. The

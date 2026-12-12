@@ -30,7 +30,8 @@ import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, choiceOptions, fileOptions } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 import { session, activeElements } from '../../editor-core/session.js';
-import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
 /**
@@ -188,8 +189,7 @@ function initChoicePanel() {
             el.original = res.original;
             delete el.use;
         }
-        markDirty();
-        emit(EVENT.slideEdited);
+        commit({ redraw: 'panel' });
     });
 }
 

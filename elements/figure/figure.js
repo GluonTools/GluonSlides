@@ -20,7 +20,7 @@ import { MD_IMAGE_RE, markdownTexts } from '../../core/draw.js';
 import { FigureRender } from './figure.render.js';
 import { busy, placeholder } from '../host.js';
 import { canReadEquation, convertFigureToLatex } from './toLatex.js';
-import { markDirty } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { activeElements } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -71,7 +71,7 @@ function assignFigureSource(elIndex, src, originalPath, storedPath) {
     el.filePath = storedPath || '';
     el.borderStyle = 'solid';
     if (src) figureSources.set(figureKey(el), src);
-    markDirty();
+    commit();
     notifyFullRender();
 }
 

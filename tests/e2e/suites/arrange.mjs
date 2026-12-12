@@ -34,7 +34,7 @@ const select = (indices) => app(async (ix) => {
 const setPos = (list) => app(async (l) => {
     const { state } = await import('/tests/e2e/page-api.js');
     l.forEach(([id, x, y]) => Object.assign(state.slides[0].elements.find(e => e.id === id), { x, y }));
-    (await import('/tests/e2e/page-api.js')).markDirty();
+    (await import('/tests/e2e/page-api.js')).commit();
     (await import('/tests/e2e/editor-api.js')).renderEditor();
 }, list);
 const toClient = (x, y) => app(([x, y]) => {

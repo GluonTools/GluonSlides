@@ -22,7 +22,7 @@
 import { state, forEachElementDeep } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
 import { declaredVersions, chosen, nonDefault, applyingBlocks, targetBlock, pruneBlocks, toReview, setReview } from '../core/gl/versions.js';
-import { markDirty } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import { versionView, versionKeyOwner, isWordsKey, bodySpec, WORDS_PARAMS } from '../core/versionView.js';
 import { withDefaults } from '../core/defaults.js';
 import { languageName } from '../core/languages.js';
@@ -203,7 +203,7 @@ addCanvasMenuItems(({ el, at }) => {
         label: 'Translation revised',
         run: () => {
             applyingBlocks(el, chosen(state)).forEach(b => { if (b.name === 'lang') setReview(b, null, false); });
-            markDirty();
+            commit();
             onChoose();
         },
     }] : [];

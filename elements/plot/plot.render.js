@@ -6,8 +6,9 @@
 // ============================================================
 
 import { escapeHtml } from '../../core/draw.js';
-import { parseLayers, plotSvg, plotLayout, autoRanges, legendStyle, expandPlot, shownLayers, LANGUAGES, PALETTE } from '../../core/liveEngine.js';
-import '../../core/mplEngine.js'; // lang:matplotlib (registers itself)
+import { LANGUAGES, PALETTE } from '../../core/liveEngine.js';
+import { parseLayers, plotSvg, plotLayout, autoRanges, legendStyle, expandPlot, shownLayers } from './plot.live.js';
+import './plot.mpl.js'; // lang:matplotlib (registers itself)
 
 const DATA_KINDS = new Set(['points', 'line', 'hist', 'bar']);
 const MAX_EMBEDDED_ROWS = 20000; // histograms and bars (their own columns only); lines and points are thinned per pixel

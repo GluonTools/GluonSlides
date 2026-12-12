@@ -22,7 +22,8 @@ import { escapeHtml } from '../../../core/render.js';
 import { resolveLinkPath } from '../../../core/links.js';
 import { siteRelative, moveItem, setHome, sectionAt, moveToSection, sectionNames, menuPlace } from '../site.js';
 import { newProjectText } from '../../../core/project.js';
-import { markDirty, flashSaveIndicator } from '../../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../../editor-core/saving.js';
+import { commit } from '../../../editor-core/edits.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
 import { source } from './source.js';
 import { SITE_TUTORIAL_FILES } from '../tutorial.js';
@@ -47,8 +48,7 @@ const view = () => {
 };
 
 function changed() {
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
 }
 
 // ---------- the files' kinds (page, talk), read from them ----------
@@ -399,7 +399,7 @@ pane?.addEventListener('input', (e) => {
     if (!field || !item) return;
     const value = field.value.trim();
     if (field.dataset.siteProp === 'name') { if (value) item.name = value; } else if (value) item.title = value; else delete item.title;
-    markDirty();
+    commit();
     const ws = document.getElementById('workspace-area');
     if (ws) beforeCanvas(); // the cards follow (the pane keeps its focus)
     const list = document.getElementById('slides-thumb-list');

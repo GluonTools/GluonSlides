@@ -221,7 +221,29 @@ export function resetMacros() {
 
 export function currentSnapshot() {
     // Internal-only representation (never user-facing): stays JSON.
-    return JSON.stringify({
+    return JSON.stringify(snapshotObject());
+}
+
+/**
+ * The document in parts, each as text, to compare (editor-core/edits.js):
+ * 'slide:<id>', 'master:<id>', 'order' (the slides' and masters' ids), and
+ * each setting by its name ('palette', 'macros', 'vars'…).
+ */
+export function snapshotParts() {
+    const o = snapshotObject();
+    const parts = new Map();
+    const idOf = (x, i) => (x && x.id !== undefined ? x.id : `#${i}`);
+    (o.slides || []).forEach((x, i) => parts.set(`slide:${idOf(x, i)}`, JSON.stringify(x)));
+    (o.masters || []).forEach((x, i) => parts.set(`master:${idOf(x, i)}`, JSON.stringify(x)));
+    parts.set('order', JSON.stringify([(o.slides || []).map(idOf), (o.masters || []).map(idOf)]));
+    delete o.slides;
+    delete o.masters;
+    Object.entries(o).forEach(([k, v]) => parts.set(k, JSON.stringify(v)));
+    return parts;
+}
+
+function snapshotObject() {
+    return {
         slideWidth: state.slideWidth,
         slideHeight: state.slideHeight,
         gridSize: state.gridSize,
@@ -248,7 +270,7 @@ export function currentSnapshot() {
         masters: state.masters,
         slides: state.slides,
         site: state.site,
-    });
+    };
 }
 
 /** User-facing serialization: the Gluon (.gl) text format. */
@@ -400,7 +422,7 @@ export function applyProjectData(data, p = state) {
     // Display equations: 'center' (as in LaTeX) or 'text' (follow the text's alignment).
     p.equations = data.equations === 'text' ? 'text' : 'center';
     p.poweredBy = !!data.poweredBy; // Powered by under the exported page (a page, a site)
-    if (p === state) document.documentElement.dataset.equations = p.equations;
+    if (p === state && typeof document !== 'undefined') document.documentElement.dataset.equations = p.equations; // (none: Node, tests/unit)
     const name = data.name || data.projectName;
     if (name) p.projectName = name;
     applyMacroData(data, p);

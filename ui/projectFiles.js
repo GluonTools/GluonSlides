@@ -14,7 +14,8 @@ import { escapeHtml } from '../core/render.js';
 import { linkedCopies } from '../core/projectLinks.js';
 import { moveBigDrawings, countBigDrawings, BIG_PATH_POINTS } from '../core/drawings.js';
 import { saveChangedLibraries, libraryFiles } from '../core/macros.js';
-import { markDirty, flashSaveIndicator } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 import { EVENT, emit, on } from '../core/events.js';
 
 const MODAL_ID = 'project-files-modal';
@@ -262,8 +263,7 @@ function wire(m) {
                 const res = await mergeOne(api, f);
                 if (res && res.deleted && res.deleted.length) n += 1;
             }
-            markDirty();
-            (await import('../editor/editor.js')).renderEditor();
+            commit({ redraw: 'all' });
             flashSaveIndicator(`${n} duplicate${n === 1 ? '' : 's'} merged ✓ (Restore below undoes one)`);
             refresh();
             return;
@@ -273,10 +273,9 @@ function wire(m) {
             const from = merge.dataset.pfMerge;
             const f = ui.files.find(x => x.path === from);
             if (!f || !f.same_as) return;
-            markDirty();
             // to the trash, with what changed: Restore puts it back
             const res = await mergeOne(api, f);
-            (await import('../editor/editor.js')).renderEditor();
+            commit({ redraw: 'all' }); // after it: what used the copy now uses the other
             flashSaveIndicator(res && res.deleted && res.deleted.length ? `${from} merged into ${f.same_as} ✓` : `Now using ${f.same_as}; ${from} could not be deleted`);
             refresh();
             return;
@@ -290,8 +289,7 @@ function wire(m) {
         }
         if (at('[data-pf-drawings]')) {
             const { moved, defined } = moveBigDrawings();
-            markDirty();
-            (await import('../editor/editor.js')).renderEditor();
+            commit({ redraw: 'all' });
             await saveChangedLibraries();
             flashSaveIndicator(`${moved} drawing${moved === 1 ? '' : 's'} moved to drawings.gl (${defined} definition${defined === 1 ? '' : 's'})`);
             render();
@@ -305,7 +303,7 @@ function wire(m) {
                 // a merged file: what used it uses it again
                 if (r.note && r.note.merged_into && Array.isArray(r.note.ids)) replaceReferences(r.note.merged_into, r.path, r.note.ids);
             });
-            if (back.some(r => r.note && r.note.merged_into)) { markDirty(); (await import('../editor/editor.js')).renderEditor(); }
+            if (back.some(r => r.note && r.note.merged_into)) { commit({ redraw: 'all' }); }
             flashSaveIndicator(back.length ? `${back[0].path} restored ✓` : `Could not restore it${res && res.errors && res.errors[0] ? `: ${res.errors[0]}` : ''}`);
             refresh();
             return;

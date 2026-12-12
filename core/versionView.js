@@ -13,7 +13,7 @@
 //   versionKeyOwner(el, key, p)  the block giving key in the version shown, or null
 //   isWordsKey(type, key)     what goes to the version shown when typed (its words)
 //   flushVersionEdits()       columns' and tables' words edited in place, into
-//                             their version (editor-core/saving.js markDirty)
+//                             their version (at its commit: editor-core/edits.js)
 //   wordsPiece(key) / changedPieces(type, before, after)
 //                             the pieces of words a key / an edit is (review marks)
 //

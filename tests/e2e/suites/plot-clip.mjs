@@ -14,7 +14,7 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(400);
 
 const mk = (code, extra = {}) => page.evaluate(async ([code, extra]) => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     return E.plotSvg({ type: 'plot', width: 1000, height: 600, lang: 'python', xmin: -5, xmax: 5, ymin: 0, ymax: 1, fontSize: 28, ...extra, layers: E.parseLayers(code, 'python') }, {});
 }, [code, extra]);
 

@@ -16,7 +16,7 @@ await page.waitForTimeout(300);
 
 // ---------- formulas with texts, true / false, lists ----------
 const f = await app(async () => {
-    const E = await import('/core/liveEngine.js');
+    const E = { ...await import('/core/liveEngine.js'), ...await import('/elements/plot/plot.live.js') };
     const ev = (code, vars) => { const c = E.compileFormula(code, 'python'); return c.error ? `ERR ${c.error}` : c.exec(Object.assign(Object.create(null), vars)); };
     const v = { show: true, method: 'Adam', opts: ['A', 'C'], n: 3 };
     return {

@@ -17,7 +17,8 @@
 import { builtinMacro } from '../../core/builtinMacros.js';
 import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady } from '../../core/state.js';
 import { looksLikeGl } from '../../core/gl/glformat.js';
-import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import {
     session, setSelectedElementIndices, setSelectedSlideIndices, setEditingGroup, activeElements,
     resetSelection,
@@ -349,9 +350,8 @@ export async function applyProjectText(raw, { silentOnError = true } = {}) {
         await loadImportedLibraries(); // a new .import line takes effect at once
         if (drawer) renderTabs();
         if (activeFile === 'project') { hasUnappliedDraft = false; syncedText = raw; }
-        markDirty(); // also records an undo checkpoint
         syncProjectChrome();
-        renderEditor();
+        commit({ redraw: 'all' }); // also records an undo checkpoint
         setBadge(isFocused ? 'listening' : 'synced', isFocused ? 'Editor Listening' : 'Synced');
         setStatus('Applied to editor');
         return true;
@@ -371,8 +371,7 @@ async function applyLibrary(raw, silentOnError) {
     try {
         hasUnappliedDraft = false;
         syncedText = raw;
-        markDirty();
-        renderEditor(); // every instance follows the new definitions
+        commit({ redraw: 'all' }); // every instance follows the new definitions
         setBadge(isFocused ? 'listening' : 'synced', isFocused ? 'Editor Listening' : 'Synced');
         setStatus(`Applied ${activeFile} — all instances updated`);
         return true;
@@ -475,7 +474,7 @@ export async function openLibraryFile(file) {
     else if (!(state.imports || []).includes(file)) {
         state.imports = [...(state.imports || []), file];
         await loadImportedLibraries();
-        markDirty();
+        commit();
     }
     if (!isOpen) openGlInspector({});
     hasUnappliedDraft = false;

@@ -28,7 +28,8 @@ import { allVariables, setLiveValue, colorKeyEntries, parseColorLines } from '..
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 import { colorField, redrawCanvas } from '../host.js';
 import { dataTable, linkDataFile } from '../../core/plotData.js';
-import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { session, activeElements } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -62,7 +63,7 @@ function initPanel() {
     const panel = document.getElementById('properties-body');
     if (!panel || panelReady) return;
     panelReady = true;
-    const changed = () => { markDirty(); emit(EVENT.slideEdited); };
+    const changed = () => { commit({ redraw: 'panel' }); };
     panel.addEventListener('click', async (e) => {
         const op = e.target.closest('[data-ck-op]');
         const el = selected();

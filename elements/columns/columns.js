@@ -24,7 +24,7 @@ import { ColumnsRender, buildColumns, shares } from './columns.render.js';
 import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
-import { markDirty } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
 const MIN_SHARE = 0.08;             // a column keeps at least 8% of the width
@@ -47,7 +47,7 @@ function commitColumn(domEl, el) {
     }
     domEl.classList.remove('editing-mode');
     delete domEl.dataset.editingColumn;
-    markDirty();
+    commit();
 }
 
 function startEditing(domEl, el, i, word = null) {
@@ -60,7 +60,7 @@ function startEditing(domEl, el, i, word = null) {
     selectWord(box, word); // the double-clicked word, else the caret at the end
     box.addEventListener('input', () => {
         columnsOf(el)[i].content = box.innerText;
-        markDirty();
+        commit();
     });
     box.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {

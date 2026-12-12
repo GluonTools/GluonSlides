@@ -80,7 +80,7 @@ const stroke = await page.$eval('#slide-canvas .element-path svg path', p => p.g
 check('line follows the stroke default', stroke === '#dc2626', stroke);
 
 // 5. Undo a defaults change made in the dialog
-await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.markDirty(); }); // checkpoint
+await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js'); m.commit(); }); // checkpoint
 await page.click('[data-action="open-project-settings"]');
 await page.evaluate(() => { const c = document.querySelector('#project-settings-modal [data-default="path.stroke"]'); c.value = '#16a34a'; c.dispatchEvent(new Event('change', { bubbles: true })); });
 await page.click('[data-settings-action="close"]');

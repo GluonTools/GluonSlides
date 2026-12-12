@@ -30,7 +30,8 @@ import { openDataDrop, describeData, guessPlot, plotFrom } from '../ui/dataDrop.
 import { linkDataFile } from '../core/plotData.js';
 import { addLayer } from '../core/plotLayers.js';
 import { activeElements } from '../editor-core/session.js';
-import { flashSaveIndicator, markDirty } from '../editor-core/saving.js';
+import { flashSaveIndicator } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 
 /** A step of a drop, printed in the terminal when the app runs with --debug. */
 function trace(message) {
@@ -248,8 +249,7 @@ async function importTables(tables, insert, target, at) {
             delete el.widths;
             if (props.data) el.data = props.data; else delete el.data;
             if (props._mtime) el._mtime = props._mtime;
-            markDirty();
-            renderEditor();
+            commit({ redraw: 'all' });
             continue;
         }
         // Centred on the drop point (kept on the slide), several fanned out.
@@ -278,8 +278,7 @@ async function addDataLayer(el, it) {
     if (!link || !link.success) { flashSaveIndicator((link && link.error) || 'Could not copy the file'); return; }
     const plot = plotFrom(info, { kind: 'line', format: g.format, group: g.group, x: g.x, y: g.y, ys: new Set(g.ys), barX: g.barX }, link.relative_path, link.original);
     el.code = addLayer(el.code, plot.code);
-    markDirty();
-    renderEditor();
+    commit({ redraw: 'all' });
     flashSaveIndicator(`${link.relative_path}: added to the plot ✓`);
 }
 

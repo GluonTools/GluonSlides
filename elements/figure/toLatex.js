@@ -11,7 +11,8 @@
 
 import { state, pyApi, findElementPath } from '../../core/state.js';
 import { busy, askAndDownload } from '../host.js';
-import { markDirty, flashSaveIndicator } from '../../editor-core/saving.js';
+import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { commit } from '../../editor-core/edits.js';
 import { currentSlide } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -57,8 +58,7 @@ export async function convertFigureToLatex(el) {
     });
     if (old.name) text.name = old.name;
     container[index] = text;
-    markDirty();
-    emit(EVENT.slideEdited);
+    commit({ redraw: 'panel' });
     flashSaveIndicator(res.unsure ? 'Converted to LaTeX: the model was unsure, check it' : 'Converted to LaTeX ✓');
     return true;
 }

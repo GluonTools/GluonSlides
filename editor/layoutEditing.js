@@ -23,7 +23,7 @@ import {
 } from '../core/layouts.js';
 import { isEditingGroup } from './groupOps.js';
 import { session, currentSlide, activeElements, getSelectedElementIndices, setSelectedElementIndices } from '../editor-core/session.js';
-import { markDirty } from '../editor-core/saving.js';
+import { commit } from '../editor-core/edits.js';
 
 let altHeld = false;
 window.addEventListener('keydown', (e) => { if (e.key === 'Alt') altHeld = true; }, true);
@@ -164,7 +164,7 @@ function finishDrag(els, { resized = false } = {}) {
         }
     });
     if (freed.length) noteFreed(freed, resized ? 'Resized by hand' : 'Dropped outside the glues');
-    if (changed) markDirty();
+    if (changed) commit();
     return changed;
 }
 
@@ -206,7 +206,7 @@ function noteFreed(els, why) {
     note.querySelector('[data-layout-back]').addEventListener('click', () => {
         els.forEach(hangAgain);
         note.remove();
-        markDirty();
+        commit();
         rerender();
     });
     clearTimeout(noteTimer);
@@ -338,7 +338,7 @@ export function glueMenuItems(el) {
     if (!list.includes(el)) return []; // inside a group being looked at, not edited
     const glues = gluesOf(slide).filter(g => g !== el && !(el.type === 'glue' && hangsUnder(slide, g, el)));
     const current = el.on ? findGlue(glues, el.on) : null;
-    const done = () => { markDirty(); rerender(); };
+    const done = () => { commit(); rerender(); };
     const items = glues.filter(g => g !== current).map(g => ({
         icon: '⫶', label: `Hang from ${glueLabel(g)}`,
         run: () => { keepingSelection(() => hangLast(slide, el, g)); done(); },
