@@ -26,7 +26,7 @@ export const STYLE_NAME_RE = /^[A-Za-z][\w-]*$/;
 
 /** Style properties that may be inherited, per element type. */
 export const STYLE_KEYS = {
-    text: ['fontFamily', 'fontSize', 'fontColor', 'textAlign', 'verticalAlign', 'bg', 'borderCol', 'borderWidth', 'borderStyle'],
+    text: ['fontFamily', 'fontSize', 'fontColor', 'bold', 'italic', 'underline', 'textAlign', 'verticalAlign', 'bg', 'borderCol', 'borderWidth', 'borderStyle'],
     columns: ['fontFamily', 'fontSize', 'fontColor', 'bg', 'borderCol', 'borderWidth', 'borderStyle'],
     table: ['fontFamily', 'fontSize', 'fontColor', 'bg', 'borderCol', 'borderWidth', 'borderStyle'],
     shape: ['bg', 'borderCol', 'borderWidth', 'borderStyle'],

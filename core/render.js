@@ -16,7 +16,7 @@ import { forDrawing, styleNames, getStyle, functionNames, getFunction } from './
 import { applyTextCommands, textColor } from './textCommands.js';
 import { expandInlineCalls } from './inlineCalls.js';
 import { protectCode } from './codeSpans.js';
-import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles } from './draw.js';
+import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles, textMarksCss } from './draw.js';
 import { renderContext } from './renderContext.js';
 import { cachesOn } from './caches.js';
 import { EVENT, emit, on } from './events.js';
@@ -293,7 +293,7 @@ export function renderMarkdownAndKatexToString(el, p = state) {
 // ---------- Alignment: single source of truth ----------
 
 export function textElementSharedStyle(el) {
-    return `font-size:${el.fontSize}px; font-family:${fontStack(el.fontFamily).replace(/"/g, "'")}; color:${el.fontColor};`
+    return `font-size:${el.fontSize}px; font-family:${fontStack(el.fontFamily).replace(/"/g, "'")}; color:${el.fontColor};${textMarksCss(el)}`
         + `display:flex; flex-direction:column;`
         + `justify-content:${getVJustify(el)};`
         + `text-align:${getHAlign(el)};`;

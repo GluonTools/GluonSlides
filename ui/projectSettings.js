@@ -104,6 +104,11 @@ function typeFields(t) {
                 ${field(t, 'fontColor', 'Color', color(t, 'fontColor', { allowNone: false }))}
             </div>
             <div class="prop-row">
+                ${field(t, 'bold', 'Bold', select(t, 'bold', [['no', 'No'], ['yes', 'Yes']]))}
+                ${field(t, 'italic', 'Italic', select(t, 'italic', [['no', 'No'], ['yes', 'Yes']]))}
+                ${field(t, 'underline', 'Underlined', select(t, 'underline', [['no', 'No'], ['yes', 'Yes']]))}
+            </div>
+            <div class="prop-row">
                 ${field(t, 'textAlign', 'Horizontal', select(t, 'textAlign', [['left', 'Left'], ['center', 'Center'], ['right', 'Right']]))}
                 ${field(t, 'verticalAlign', 'Vertical', select(t, 'verticalAlign', [['top', 'Top'], ['center', 'Center'], ['bottom', 'Bottom']]))}
             </div>

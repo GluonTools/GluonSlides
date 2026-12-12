@@ -193,7 +193,6 @@ What comes next, roughly in order:
   - functions whose body is elements, with parameters, taking the place of `.define` macros (`.card {Results} x:100 …`);
   - headings (`.markdown h1:…`) as the text styles `h1`…`h6`; table rows, columns and cells, and a plot's title and labels, taking a text style;
   - optional parameters with defaults (`color?:`), as in Quarkdown;
-  - `bold`, `italic`, `underline` of a text style on a whole box too (now on words only);
   - functions and text styles copied with the objects using them when pasting into another project;
   - the PowerPoint importer keeping a run's own font, size and colour as `.style … {…}`.
 - **Infinite canvas**: a new kind of document, a board without pages.

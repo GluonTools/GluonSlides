@@ -344,7 +344,7 @@ A named style (letters, digits, `-`, `_`; starting with a letter), used by eleme
 
 The order of precedence: the element's own value, then its style, then `.defaults`, then the built-in look.
 
-A text style is also used on words inside a text, called by its name: `.title {these words}` (see [What goes in text](#what-goes-in-text)). On words a style sets `fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic` and `underline` (`bold:yes`; these three act on words only, for now); the box settings (alignment, borders) stay the box's.
+A text style is also used on words inside a text, called by its name: `.title {these words}` (see [What goes in text](#what-goes-in-text)). On words a style sets `fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic` and `underline` (`bold:yes`); the box settings (alignment, borders) stay the box's.
 
 ### `.function`
 
@@ -608,6 +608,7 @@ A text box: Markdown, math, fields and text commands. The body is the text.
 | `fontSize` | pixels | `32` (at 1920 wide) | font size |
 | `fontFamily` | a font name (quoted if it has spaces), `sans-serif`, `serif`, `monospace` | `sans-serif` | font |
 | `fontColor` | colour | `#0f172a` (`#f8fafc` in dark mode) | text colour |
+| `bold`, `italic`, `underline` | `yes` / `no` | not set | the whole text bold, italic, underlined |
 | `textAlign` | `left` / `center` / `right` | `center` | horizontal alignment |
 | `verticalAlign` | `top` / `center` / `bottom` | `center` | vertical alignment |
 | `bg`, `borderCol`, `borderWidth`, `borderStyle` | | `transparent`, `transparent`, `0`, `solid` | box |

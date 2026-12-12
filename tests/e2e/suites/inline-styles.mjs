@@ -105,6 +105,25 @@ check('the source view colours a call\'s name (also at a line start, after its e
 check('"." in a text suggests .style and the text styles', src.dot.some(d => d.startsWith('.style ')) && src.dot.some(d => d.startsWith('.important {')), src.dot);
 check('after ".style fo": the settings (fontFamily:, fontSize:, fontColor:)', ['fontFamily:', 'fontSize:', 'fontColor:'].every(k => src.keys.includes(k)), src.keys);
 
+// bold / italic / underline on a whole box: a text style's (style:important), the box's own
+const boxes = await app(async () => {
+    const { state } = await import('/core/state.js');
+    const { setStyleValue } = await import('/core/defaults.js');
+    const { exportElementMarkup } = await import('/core/render.js');
+    setStyleValue('text', 'important', 'underline', 'yes');
+    state.slides[0].elements = [
+        { type: 'text', id: 11, x: 100, y: 100, width: 600, height: 100, content: 'styled box', style: 'important' },
+        { type: 'text', id: 12, x: 100, y: 300, width: 600, height: 100, content: 'own marks', italic: 'yes', bold: 'no', style: 'important' },
+    ];
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
+    await new Promise(res => setTimeout(res, 200));
+    const look = (id) => { const c = getComputedStyle(document.querySelector(`#slide-canvas [data-element-id="${id}"]`)); return [c.fontWeight, c.fontStyle, c.textDecorationLine]; };
+    return { a: look(11), b: look(12), html: exportElementMarkup(state.slides[0].elements[0]) };
+});
+check('a text style\'s bold and underline on a whole box', Number(boxes.a[0]) >= 700 && boxes.a[2] === 'underline', boxes.a);
+check('the box\'s own italic, and bold:no over its style', boxes.b[1] === 'italic' && Number(boxes.b[0]) < 700, boxes.b);
+check('…in the HTML export too', /font-weight:bold;[^"]*text-decoration:underline/.test(boxes.html), boxes.html.slice(0, 300));
+
 // the format bar: larger / smaller words (one .style, its size changed), the text styles and functions, ✕
 await app(async () => { const m = await import('/editor/inspector/index.js'); if (m.isGlInspectorOpen()) m.toggleGlInspector(); });
 const barText = () => app(() => document.querySelector('#slide-canvas .element-text').innerText);

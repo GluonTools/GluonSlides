@@ -222,6 +222,16 @@ const TextElement = {
                 </div>
             </div>
             <div class="prop-row">
+                ${['bold', 'italic', 'underline'].map(k => `
+                <div class="prop-group">
+                    <label>${{ bold: 'Bold', italic: 'Italic', underline: 'Underlined' }[k]}</label>
+                    <select class="prop-control" data-prop="${k}">
+                        <option value="no" ${el[k] !== 'yes' ? 'selected' : ''}>No</option>
+                        <option value="yes" ${el[k] === 'yes' ? 'selected' : ''}>Yes</option>
+                    </select>
+                </div>`).join('')}
+            </div>
+            <div class="prop-row">
                 <div class="prop-group">
                     <label>Horizontal</label>
                     <select class="prop-control" data-prop="textAlign">
