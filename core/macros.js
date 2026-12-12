@@ -2,15 +2,15 @@
 // core/macros.js — Macro library: reusable element combinations.
 //
 //   .define {card} width:600 height:400      (in the project file or
-//   	.element.shape name:frame ...          in an imported file such
-//   	.element.text name:title ...           as macros.gl)
+//   	.shape name:frame ...          in an imported file such
+//   	.text name:title ...           as macros.gl)
 //
 //   .macro.card id:20 x:100 y:100 width:900 height:600
 //   	::title                                override the text body
 //   		Results
 //   	::frame bg:#fee2e2                     override properties
 //   	::badge hidden:yes                     hide one element
-//   	.element.text x:10 y:10 ...            extra element, this instance only
+//   	.text x:10 y:10 ...            extra element, this instance only
 //
 // state.macros maps name -> { name, width, height, children, source },
 // where source is 'project' or the library file it came from.

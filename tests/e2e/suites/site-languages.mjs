@@ -31,7 +31,7 @@ const page = (name, title, fr, es, body) => `.project {${name}} type:page width:
 .page {${title}} id:1
 	::lang:fr {${fr}}
 	::lang:es {${es}}
-.element.text id:2 x:60 y:40 width:1000 height:100
+.text id:2 x:60 y:40 width:1000 height:100
 	${body}
 `;
 const dir = mkdtempSync(join(tmpdir(), 'gl-site-lang-'));

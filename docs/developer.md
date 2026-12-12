@@ -244,7 +244,7 @@ Elements are plugins: a folder under `elements/` and one import line in `element
 import { registerElementLang, BOX, BOX_STYLE } from '../../core/gl/elements.js';
 
 export const ShapeLang = registerElementLang({
-    type: 'shape',                       // written .element.shape
+    type: 'shape',                       // written .shape
     params: {                            // written key:value, in this order
         ...BOX,                          // x, y, width, height
         kind: { kind: 'choice', label: 'Shape', values: ['rect', 'ellipse', 'circle'], labels: ['Rectangle', 'Ellipse', 'Circle'] },

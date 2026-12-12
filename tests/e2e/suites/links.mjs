@@ -16,20 +16,20 @@ page.on('pageerror', e => errors.push('pageerror: ' + e.message));
 page.on('dialog', d => { errors.push('dialog: ' + d.message()); d.dismiss(); });
 const A = `.project {A} type:page width:1200
 .page {A} id:1
-.element.text id:2 name:intro x:60 y:40 width:1000 height:100
+.text id:2 name:intro x:60 y:40 width:1000 height:100
 	# Intro
-.element.text id:3 x:60 y:200 width:1000 height:100
+.text id:3 x:60 y:200 width:1000 height:100
 	Read [the method](#later), the [results](b.gl#results) or [the web](https://example.org).
-.element.shape id:4 x:60 y:400 width:300 height:200 link:b.gl#results
-.element.text id:5 name:later x:60 y:2400 width:1000 height:100
+.shape id:4 x:60 y:400 width:300 height:200 link:b.gl#results
+.text id:5 name:later x:60 y:2400 width:1000 height:100
 	Later
 `;
 const B = `.project {B}
 .slide {One} id:1
-.element.text id:2 x:100 y:100 width:600 height:100
+.text id:2 x:100 y:100 width:600 height:100
 	One
 .slide {Two} id:2
-.element.text id:3 name:results x:100 y:100 width:600 height:100
+.text id:3 name:results x:100 y:100 width:600 height:100
 	Results here
 `;
 await page.addInitScript(({ A, B }) => {
@@ -72,7 +72,7 @@ check('links in a text (not its images)', JSON.stringify(rules.text) === '["b.gl
 // ---------- the format ----------
 const fmt = await app(async () => {
     const { parseProjectContent, serializeProject, state } = await import('/tests/e2e/page-api.js');
-    const p = parseProjectContent('.project {F}\n.slide {S} id:1\n.element.shape id:2 x:0 y:0 width:10 height:10 link:"https://e.org/a?b=1#c"\n.element.group id:3 x:0 y:0 width:10 height:10 link:b.gl\n\t.element.shape x:0 y:0 width:10 height:10\n');
+    const p = parseProjectContent('.project {F}\n.slide {S} id:1\n.shape id:2 x:0 y:0 width:10 height:10 link:"https://e.org/a?b=1#c"\n.group id:3 x:0 y:0 width:10 height:10 link:b.gl\n\t.shape x:0 y:0 width:10 height:10\n');
     const els = p.slides[0].elements;
     const saved = { slides: state.slides };
     state.slides = p.slides;
@@ -140,10 +140,10 @@ const problems = await app(async () => {
     const { projectFromText } = await import('/core/project.js');
     const p = projectFromText(`.project {C} type:page
 .page {C} id:1
-.element.shape id:2 x:0 y:0 width:10 height:10 link:b.gl#results
-.element.shape id:3 x:0 y:0 width:10 height:10 link:b.gl#nothing
-.element.shape id:4 x:0 y:0 width:10 height:10 link:gone.gl
-.element.text id:5 x:0 y:0 width:10 height:10
+.shape id:2 x:0 y:0 width:10 height:10 link:b.gl#results
+.shape id:3 x:0 y:0 width:10 height:10 link:b.gl#nothing
+.shape id:4 x:0 y:0 width:10 height:10 link:gone.gl
+.text id:5 x:0 y:0 width:10 height:10
 	[x](#nobody) [y](https://e.org)
 `, { path: '/p/Site/c.gl' });
     return L.checkLinks(p, { readFile: async (f) => window.__files[f] ?? null, parse: (t, f) => projectFromText(t, { path: f }) });

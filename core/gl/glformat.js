@@ -13,8 +13,8 @@ import { elementLang, elementLangs, glSpecOf } from './elements.js';
 import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, DEFAULT_DOC_TYPE } from './doctypes.js';
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, readVersionLine, versionLines, checkVersions } from './versions.js';
 
-export const GL_FORMAT_VERSION = 2;
-// the newest edition this version reads: 3 writes elements by their type alone (.text …), read already
+export const GL_FORMAT_VERSION = 3; // 3: elements written by their type alone (.text …); 2 still read
+// the newest edition this version reads
 export const GL_FORMAT_READS = 3;
 
 const BODY_INDENT = '\t';
@@ -259,7 +259,7 @@ export function serializeGl(project) {
 
     const lines = [];
     lines.push('# Gluon slide project — saved by GluonSlides');
-    lines.push('# Indented lines after an .element.* directive form its body.');
+    lines.push('# Indented lines after an element (.text, .shape, .figure…) form its body.');
 
     const docType = getDocType(project.docType) || getDocType(DEFAULT_DOC_TYPE);
     if (!docType) throw new Error('No document type is registered (types/index.js)');
@@ -445,7 +445,8 @@ function serializeElementDirective(el) {
         if (typeof v === 'string' && v.startsWith('data:')) return;
         parts.push(`${key}:${encodeParamValue(v)}`);
     });
-    const directive = spec.directive ? spec.directive(el) : `element.${el.type}`;
+    // by its type alone (.text …) when the reader takes it so; an unknown type keeps .element.
+    const directive = spec.directive ? spec.directive(el) : shortElementTypes().includes(el.type) ? el.type : `element.${el.type}`;
     return `.${directive} ${parts.join(' ')}`.trimEnd();
 }
 
@@ -541,7 +542,7 @@ export function parseGl(text) {
             throw new Error(`Line ${lineNo}: .${kind} isn't part of a ${docType.label || docType.name} project`);
         }
         if (!ctx.container) {
-            throw new Error(`Line ${lineNo}: .${kind}.${subtype ?? '?'} appears before any .${docType.container || 'slide'}`);
+            throw new Error(`Line ${lineNo}: .${kind === 'element' ? subtype : `${kind}.${subtype ?? '?'}`} appears before any .${docType.container || 'slide'}`);
         }
         const el = buildElementFromDirective(kind, subtype, params, lineNo);
         ctx.container.elements.push(el);

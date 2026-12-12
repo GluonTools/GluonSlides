@@ -2,7 +2,7 @@
 // elements/path/path.lang.js — Lines, arrows, curves, polygons and
 // freehand strokes in the language. No state, no DOM.
 //
-//   .element.path id:9 x:200 y:200 width:500 height:300 curve:smooth end:arrow stroke:#0f172a strokeWidth:4
+//   .path id:9 x:200 y:200 width:500 height:300 curve:smooth end:arrow stroke:#0f172a strokeWidth:4
 //   	0 0.8
 //   	0.3 0.1
 //   	1 0.2

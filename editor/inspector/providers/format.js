@@ -91,7 +91,7 @@ export const formatProvider = {
         { text: '.vars {', displayText: '.vars {data/file.json} sync:yes  (variables from a file)' },
         { text: '.vars ', displayText: '.vars name:value ...  (variables)' },
         ...ElementRegistry.types().filter(def => def.type !== 'macro')
-            .map(def => ({ text: `.element.${def.type} `, displayText: `.element.${def.type}` })),
+            .map(def => ({ text: `.${def.type} `, displayText: `.${def.type}` })),
     ],
     complete(ctx) {
         const line = lineParams(ctx.lineText.trim());

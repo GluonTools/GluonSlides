@@ -1,8 +1,8 @@
 // ============================================================
 // elements/button/button.lang.js — The button in the language: what
-// `.element.button` holds. No state, no DOM.
+// `.button` holds. No state, no DOM.
 //
-//   .element.button id:8 x:100 y:600 width:420 height:110 link:method.gl
+//   .button id:8 x:100 y:600 width:420 height:110 link:method.gl
 //   	Read the method
 //
 // Its body is its label (Markdown and math, as a text's); `shape` is

@@ -2,7 +2,7 @@
 // elements/stepper/stepper.js — A scroll stepper (pages only): a stretch
 // of the page that counts steps as the reader scrolls through it.
 //
-//   .element.stepper id:30 x:60 y:1200 width:1080 height:1800 steps:3 pin:yes
+//   .stepper id:30 x:60 y:1200 width:1080 height:1800 steps:3 pin:yes
 //   	k: 0.5 -> 4
 //
 // The objects in it (their top left inside the band) with "Appears at

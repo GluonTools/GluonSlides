@@ -16,27 +16,27 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .style.text {hint} fontSize:30 fontColor:@muted textAlign:left verticalAlign:top
 
 .define {badge} width:400 height:160
-	.element.shape name:frame x:0 y:0 width:400 height:160 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
-	.element.text name:label x:0 y:0 width:400 height:160 fontSize:44 textAlign:center verticalAlign:center
+	.shape name:frame x:0 y:0 width:400 height:160 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
+	.text name:label x:0 y:0 width:400 height:160 fontSize:44 textAlign:center verticalAlign:center
 		Badge
 
 .master {Tutorial} id:1
-.element.shape id:2 x:0 y:1040 width:1920 height:40 bg:@light
-.element.text id:3 x:1500 y:1040 width:380 height:40 fontSize:22 fontColor:@muted textAlign:right verticalAlign:center
+.shape id:2 x:0 y:1040 width:1920 height:40 bg:@light
+.text id:3 x:1500 y:1040 width:380 height:40 fontSize:22 fontColor:@muted textAlign:right verticalAlign:center
 	\slidenumber / \totalslides
-.element.text id:4 x:40 y:1040 width:1000 height:40 fontSize:22 fontColor:@muted textAlign:left verticalAlign:center
+.text id:4 x:40 y:1040 width:1000 height:40 fontSize:22 fontColor:@muted textAlign:left verticalAlign:center
 	\presentationtitle · \slidetitle
 
 .slide {Welcome} id:10 master:none
 	::lang:fr {Bienvenue}
 	::lang:es {Bienvenida}
-.element.text id:11 x:160 y:300 width:1600 height:160 fontSize:96 fontColor:@primary textAlign:center verticalAlign:center
+.text id:11 x:160 y:300 width:1600 height:160 fontSize:96 fontColor:@primary textAlign:center verticalAlign:center
 	Welcome to **GluonSlides**
 	::lang:fr
 		Bienvenue dans **GluonSlides**
 	::lang:es
 		Bienvenido a **GluonSlides**
-.element.text id:12 x:260 y:500 width:1400 height:260 fontSize:36 fontColor:@dark textAlign:center verticalAlign:top
+.text id:12 x:260 y:500 width:1400 height:260 fontSize:36 fontColor:@dark textAlign:center verticalAlign:top
 	Each slide of this tutorial says what to try, on the slide itself.
 	Change anything: this presentation is not saved.
 
@@ -55,13 +55,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Text} id:20
 	::lang:fr {Texte}
 	::lang:es {Texto}
-.element.text id:21 style:title x:100 y:60 width:1700 height:120
+.text id:21 style:title x:100 y:60 width:1700 height:120
 	Text: Markdown, math and LaTeX
 	::lang:fr
 		Texte : Markdown, maths et LaTeX
 	::lang:es
 		Texto: Markdown, matemáticas y LaTeX
-.element.text id:22 x:100 y:220 width:1100 height:560 fontSize:36 textAlign:left verticalAlign:top bg:@light
+.text id:22 x:100 y:220 width:1100 height:560 fontSize:36 textAlign:left verticalAlign:top bg:@light
 	**Double-click this text** to write in it. Click outside (or Esc) when done.
 
 	- Markdown: **bold**, *italic*, lists
@@ -79,7 +79,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		- Markdown: **negrita**, *cursiva*, listas
 		- Matemáticas: $e^{i\pi} + 1 = 0$ y $$\int_0^1 x^2\,dx = \tfrac13$$
 		- Comandos LaTeX: \textcolor{@accent}{en color}, \highlight{yellow}{resaltado}, \underline{subrayado}
-.element.text id:23 style:hint x:1260 y:220 width:560 height:600
+.text id:23 style:hint x:1260 y:220 width:560 height:600
 	While writing, **double-click a word** (or select some): a small bar offers bold, italic, colours and highlights.
 
 	Typing \ suggests commands; your own macros go in *Edit LaTeX Macros…* (bottom left).
@@ -95,32 +95,32 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Objects} id:30
 	::lang:fr {Objets}
 	::lang:es {Objetos}
-.element.text id:31 style:title x:100 y:60 width:1700 height:120
+.text id:31 style:title x:100 y:60 width:1700 height:120
 	Shapes, lines and connectors
 	::lang:fr
 		Formes, lignes et connecteurs
 	::lang:es
 		Formas, líneas y conectores
-.element.group id:37 x:200 y:380 width:360 height:200 frameWidth:360 frameHeight:200
-	.element.shape id:32 name:Data x:0 y:0 width:360 height:200 bg:#dbeafe borderCol:@primary borderWidth:3 radius:20
-	.element.text id:33 x:0 y:0 width:360 height:200 fontSize:40 textAlign:center verticalAlign:center
+.group id:37 x:200 y:380 width:360 height:200 frameWidth:360 frameHeight:200
+	.shape id:32 name:Data x:0 y:0 width:360 height:200 bg:#dbeafe borderCol:@primary borderWidth:3 radius:20
+	.text id:33 x:0 y:0 width:360 height:200 fontSize:40 textAlign:center verticalAlign:center
 		Data
 		::lang:fr
 			Données
 		::lang:es
 			Datos
-.element.group id:38 x:1000 y:300 width:380 height:240 frameWidth:380 frameHeight:240
-	.element.shape id:34 name:Model kind:ellipse x:0 y:0 width:380 height:240 bg:#fef3c7 borderCol:@accent borderWidth:3
-	.element.text id:39 x:0 y:0 width:380 height:240 fontSize:40 textAlign:center verticalAlign:center
+.group id:38 x:1000 y:300 width:380 height:240 frameWidth:380 frameHeight:240
+	.shape id:34 name:Model kind:ellipse x:0 y:0 width:380 height:240 bg:#fef3c7 borderCol:@accent borderWidth:3
+	.text id:39 x:0 y:0 width:380 height:240 fontSize:40 textAlign:center verticalAlign:center
 		Model
 		::lang:fr
 			Modèle
 		::lang:es
 			Modelo
-.element.path id:35 from:{Data}@right to:{Model}@left route:curved end:arrow stroke:@dark strokeWidth:5 x:560 y:420 width:440 height:60
+.path id:35 from:{Data}@right to:{Model}@left route:curved end:arrow stroke:@dark strokeWidth:5 x:560 y:420 width:440 height:60
 	0 1
 	1 0
-.element.text id:36 style:hint x:200 y:680 width:1500 height:300
+.text id:36 style:hint x:200 y:680 width:1500 height:300
 	**Drag the shapes**: the arrow follows them. The round handle above a selected object turns it.
 	Draw lines and arrows from **Lines & curves**: start or end one on a shape and it attaches.
 	Select several (drag a box around them), then **Ctrl+G** groups them; the panel on the right aligns them.
@@ -145,37 +145,37 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 	::lang:es
 		Las notas del orador van aquí: sin nada seleccionado, el panel de la derecha las muestra.
 		La vista del presentador (🗒 en la barra de herramientas) las muestra con la siguiente diapositiva y un cronómetro.
-.element.text id:41 style:title x:100 y:60 width:1700 height:120
+.text id:41 style:title x:100 y:60 width:1700 height:120
 	Builds: one thing at a time
 	::lang:fr
 		Étape par étape : une chose à la fois
 	::lang:es
 		Paso a paso: una cosa a la vez
-.element.text id:42 x:100 y:240 width:1100 height:90 fontSize:40 textAlign:left
+.text id:42 x:100 y:240 width:1100 height:90 fontSize:40 textAlign:left
 	First this,
 	::lang:fr
 		D'abord ceci,
 	::lang:es
 		Primero esto,
-.element.text id:43 step:2 x:100 y:340 width:1100 height:90 fontSize:40 textAlign:left
+.text id:43 step:2 x:100 y:340 width:1100 height:90 fontSize:40 textAlign:left
 	then this, on the first click,
 	::lang:fr
 		puis ceci, au premier clic,
 	::lang:es
 		luego esto, con el primer clic,
-.element.text id:44 step:3 x:100 y:440 width:1100 height:90 fontSize:40 textAlign:left fontColor:@primary
+.text id:44 step:3 x:100 y:440 width:1100 height:90 fontSize:40 textAlign:left fontColor:@primary
 	and this on the second.
 	::lang:fr
 		et ceci au second.
 	::lang:es
 		y esto con el segundo.
-.element.text id:45 step:2 until:2 x:1300 y:300 width:500 height:200 fontSize:36 textAlign:center verticalAlign:center bg:#fee2e2
+.text id:45 step:2 until:2 x:1300 y:300 width:500 height:200 fontSize:36 textAlign:center verticalAlign:center bg:#fee2e2
 	Only at step 2
 	::lang:fr
 		Seulement à l'étape 2
 	::lang:es
 		Solo en el paso 2
-.element.text id:46 style:hint x:100 y:640 width:1700 height:360
+.text id:46 style:hint x:100 y:640 width:1700 height:360
 	Select a text: **Appears at step** in the panel sets its click; **Disappears after step** removes it again (the red box).
 	**Steps** in the toolbar shows the slide at one step. Press **▶ Present** (top right) and click through; Esc comes back.
 	::lang:fr
@@ -188,13 +188,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Columns and tables} id:50
 	::lang:fr {Colonnes et tableaux}
 	::lang:es {Columnas y tablas}
-.element.text id:51 style:title x:100 y:60 width:1700 height:120
+.text id:51 style:title x:100 y:60 width:1700 height:120
 	Columns and tables
 	::lang:fr
 		Colonnes et tableaux
 	::lang:es
 		Columnas y tablas
-.element.columns id:52 x:100 y:220 width:1720 height:300 fontSize:32 gap:60 divider:line
+.columns id:52 x:100 y:220 width:1720 height:300 fontSize:32 gap:60 divider:line
 	.column width:50
 	Text in **columns**: double-click one to edit it, **Tab** goes to the next. Drag the divider to change the widths.
 	.column width:50
@@ -209,7 +209,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		Texto en **columnas**: haz doble clic en una para editarla, **Tab** pasa a la siguiente. Arrastra el divisor para cambiar los anchos.
 		.column
 		Vienen del **▾** junto a **Text** en la barra de herramientas, con las tablas (dibujadas, desde un archivo CSV o pegadas desde una hoja de cálculo).
-.element.table id:53 x:100 y:580 width:1100 height:300 fontSize:30 header:yes borders:horizontal stripes:yes
+.table id:53 x:100 y:580 width:1100 height:300 fontSize:30 header:yes borders:horizontal stripes:yes
 	| Method | Steps | Error |
 	| Gradient | 120 | 0.012 |
 	| Natural gradient | 35 | 0.004 |
@@ -221,7 +221,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		| Método | Pasos | Error |
 		| Gradiente | 120 | 0,012 |
 		| Gradiente natural | 35 | 0,004 |
-.element.text id:54 style:hint x:1260 y:580 width:560 height:400
+.text id:54 style:hint x:1260 y:580 width:560 height:400
 	Click a cell, then style its row or column in the panel. Double-click to edit. **Drop a CSV** on the window: it asks for a table, a plot or a choice, linked to the file.
 	::lang:fr
 		Cliquez sur une cellule, puis mettez en forme sa ligne ou sa colonne dans le panneau. Double-cliquez pour modifier. **Déposez un CSV** sur la fenêtre : il propose un tableau, un graphique ou un choix, liés au fichier.
@@ -231,13 +231,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Interactive} id:100
 	::lang:fr {Interactif}
 	::lang:es {Interactivo}
-.element.text id:101 style:title x:100 y:60 width:1700 height:130
+.text id:101 style:title x:100 y:60 width:1700 height:130
 	Plots that move: $\mu = .mu[%.1f]$, $\sigma = .sigma[%.1f]$
 	::lang:fr
 		Des graphiques qui bougent : $\mu = .mu[%.1f]$, $\sigma = .sigma[%.1f]$
 	::lang:es
 		Gráficos que se mueven: $\mu = .mu[%.1f]$, $\sigma = .sigma[%.1f]$
-.element.plot id:102 x:80 y:190 width:1100 height:640 lang:python xmin:-6 xmax:6 ymin:0 ymax:0.85 xlabel:"$x$" fontSize:26
+.plot id:102 x:80 y:190 width:1100 height:640 lang:python xmin:-6 xmax:6 ymin:0 ymax:0.85 xlabel:"$x$" fontSize:26
 	.hist samples:2000 bins:48 density:yes from:-6 to:6 color:@muted opacity:0.35 label:"2000 samples"
 	y = normal(mu, sigma)
 	.curve color:@primary width:5 label:"$\mathcal{N}(\mu, \sigma^2)$"
@@ -245,9 +245,9 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 	.vline x:mu color:@primary label:"μ"
 	.curve color:@muted dash:dashed label:"$\mathcal{N}(0, 1)$" lang:latex
 	\frac{1}{\sqrt{2\pi}} e^{-x^2/2}
-.element.slider id:103 x:120 y:870 width:520 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$" format:%.1f fontSize:30
-.element.slider id:104 x:680 y:870 width:520 height:70 var:sigma min:0.5 max:3 increment:0.1 value:1 label:"$\sigma$" format:%.1f fontSize:30
-.element.text id:105 style:hint x:1260 y:200 width:580 height:760
+.slider id:103 x:120 y:870 width:520 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$" format:%.1f fontSize:30
+.slider id:104 x:680 y:870 width:520 height:70 var:sigma min:0.5 max:3 increment:0.1 value:1 label:"$\sigma$" format:%.1f fontSize:30
+.text id:105 style:hint x:1260 y:200 width:580 height:760
 	**Click a slider, then drag it**: the curve and the numbers in the title follow, here, while presenting and in the exported HTML. (A first click selects it; **Shift**+drag moves it.)
 
 	Select the plot: its layers (a histogram of samples, curves, a line at μ) are in the panel, in **Python** or **LaTeX**; **＋ Layer** adds areas, data, bars, heatmaps… ${'`'}.name${'`'} shows a variable in any text (typing a dot after a space lists them).
@@ -275,13 +275,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Your data} id:110
 	::lang:fr {Vos données}
 	::lang:es {Tus datos}
-.element.text id:111 style:title x:100 y:60 width:1700 height:120
+.text id:111 style:title x:100 y:60 width:1700 height:120
 	Your data, straight in
 	::lang:fr
 		Vos données, directement
 	::lang:es
 		Tus datos, directamente
-.element.plot id:112 x:80 y:190 width:1080 height:660 lang:python xlabel:step ylabel:loss legend:no fontSize:26
+.plot id:112 x:80 y:190 width:1080 height:660 lang:python xlabel:step ylabel:loss legend:no fontSize:26
 	.line group:run colors:runcol show:"=runcol.shown" width:4
 	run, step, loss
 	adam, 1, 0.755
@@ -314,10 +314,10 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 	ngd, 8, 0.066
 	ngd, 9, 0.060
 	ngd, 10, 0.056
-.element.colorkey id:113 var:runcol keys:"adam, sgd, ngd" label:Runs x:1200 y:200 width:300 height:200 fontSize:30
+.colorkey id:113 var:runcol keys:"adam, sgd, ngd" label:Runs x:1200 y:200 width:300 height:200 fontSize:30
 	::lang:fr label:Essais
 	::lang:es label:Ejecuciones
-.element.text id:114 style:hint x:1200 y:430 width:640 height:580
+.text id:114 style:hint x:1200 y:430 width:640 height:580
 	**Drop a CSV of results** on a slide: it asks for a table, a plot (one line per column, or one per run, like here) or a choice. It stays linked: rerun your script and the slide follows.
 
 	The legend is a **colour key**: click it, then click a run to hide it. Each run keeps its colour in every plot.
@@ -339,13 +339,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Try it: drop a file} id:115
 	::lang:fr {Essayez : déposez un fichier}
 	::lang:es {Pruébalo: suelta un archivo}
-.element.text id:116 style:title x:100 y:60 width:1700 height:120
+.text id:116 style:title x:100 y:60 width:1700 height:120
 	Try it: drop a CSV file here
 	::lang:fr
 		Essayez : déposez un fichier CSV ici
 	::lang:es
 		Pruébalo: suelta aquí un archivo CSV
-.element.text id:117 style:hint x:100 y:220 width:1600 height:400
+.text id:117 style:hint x:100 y:220 width:1600 height:400
 	Drag a **CSV** file onto this slide and see what it can become: a table, a plot, a choice.
 
 	No file at hand? The tutorial made one for you, **runs.csv** (the losses of three runs), in:
@@ -373,22 +373,22 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Things that follow} id:120
 	::lang:fr {Ce qui suit une variable}
 	::lang:es {Lo que sigue a una variable}
-.element.text id:121 style:title x:100 y:60 width:1700 height:120
+.text id:121 style:title x:100 y:60 width:1700 height:120
 	Things that follow a variable
 	::lang:fr
 		Des objets qui suivent une variable
 	::lang:es
 		Objetos que siguen a una variable
-.element.shape id:124 name:Mover x:"=150 + 650*t" y:260 width:240 height:160 radius:20 bg:"=cmap(t, 0, 1, 'viridis')" visible:"=show_box"
-.element.shape id:125 name:Target x:900 y:560 width:240 height:160 radius:20 bg:@light borderCol:@primary borderWidth:3
-.element.path id:126 from:{Mover}@auto to:{Target}@left route:curved end:arrow stroke:@dark strokeWidth:5 x:390 y:340 width:510 height:300
+.shape id:124 name:Mover x:"=150 + 650*t" y:260 width:240 height:160 radius:20 bg:"=cmap(t, 0, 1, 'viridis')" visible:"=show_box"
+.shape id:125 name:Target x:900 y:560 width:240 height:160 radius:20 bg:@light borderCol:@primary borderWidth:3
+.path id:126 from:{Mover}@auto to:{Target}@left route:curved end:arrow stroke:@dark strokeWidth:5 x:390 y:340 width:510 height:300
 	0 0
 	1 1
-.element.slider id:122 x:120 y:880 width:620 height:70 var:t min:0 max:1 increment:0.01 value:0.3 label:"$t$" format:%.2f fontSize:30
-.element.checkbox id:123 x:800 y:880 width:420 height:70 var:show_box value:yes label:"Show the box" fontSize:30
+.slider id:122 x:120 y:880 width:620 height:70 var:t min:0 max:1 increment:0.01 value:0.3 label:"$t$" format:%.2f fontSize:30
+.checkbox id:123 x:800 y:880 width:420 height:70 var:show_box value:yes label:"Show the box" fontSize:30
 	::lang:fr label:"Afficher la boîte"
 	::lang:es label:"Mostrar el recuadro"
-.element.text id:127 style:hint x:1300 y:200 width:540 height:800
+.text id:127 style:hint x:1300 y:200 width:540 height:800
 	**Click the slider, then drag it**: the box moves and changes colour (${'`'}x:"=150 + 650*t"${'`'}, ${'`'}bg:"=cmap(t, 0, 1)"${'`'}), and the arrow follows it. Untick the checkbox: the box hides, and its arrow.
 
 	**Right-click any object → Follow a variable…** to make one of its settings follow a variable: position, size, opacity, colour, visibility.
@@ -410,14 +410,14 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Pictures} id:60
 	::lang:fr {Images}
 	::lang:es {Imágenes}
-.element.text id:61 style:title x:100 y:60 width:1700 height:120
+.text id:61 style:title x:100 y:60 width:1700 height:120
 	Pictures
 	::lang:fr
 		Images
 	::lang:es
 		Imágenes
-.element.figure id:62 x:100 y:220 width:900 height:600 borderCol:@muted borderWidth:2 borderStyle:dashed
-.element.text id:63 style:hint x:1080 y:220 width:740 height:700
+.figure id:62 x:100 y:220 width:900 height:600 borderCol:@muted borderWidth:2 borderStyle:dashed
+.text id:63 style:hint x:1080 y:220 width:740 height:700
 	**Drop an image** (or a PDF figure) from your files onto the dashed box, or click it to choose one.
 
 	A screenshot? **Ctrl+V** pastes it as a picture.
@@ -445,13 +445,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Every slide} id:70
 	::lang:fr {Toutes les diapositives}
 	::lang:es {Todas las diapositivas}
-.element.text id:71 style:title x:100 y:60 width:1700 height:120
+.text id:71 style:title x:100 y:60 width:1700 height:120
 	Master slides and fields
 	::lang:fr
 		Diapositives maîtres et champs
 	::lang:es
 		Diapositivas maestras y campos
-.element.text id:72 x:100 y:240 width:1700 height:560 fontSize:34 textAlign:left verticalAlign:top
+.text id:72 x:100 y:240 width:1700 height:560 fontSize:34 textAlign:left verticalAlign:top
 	The bar at the bottom, with the slide number, is on a **master slide**: every slide shows it. With nothing selected, the panel on the right has **Master slide → ✎ Edit**.
 
 	The number is a **field**: a command replaced by its value, here \slidenumber of \totalslides (**double-click this paragraph** to see the commands). Others give the slide's title, its section, the presentation's title, the author, the date, a table of contents. **Fields** in the toolbar adds them where they usually go; typing \ in a text lists them.
@@ -473,19 +473,19 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Layouts} id:130 layout:text-figure split:45
 	::lang:fr {Mises en page}
 	::lang:es {Diseños}
-.element.text id:131 style:title x:100 y:60 width:1700 height:120
+.text id:131 style:title x:100 y:60 width:1700 height:120
 	Layouts: objects that place themselves
 	::lang:fr
 		Mises en page : des objets qui se placent tout seuls
 	::lang:es
 		Diseños: objetos que se colocan solos
-.element.text id:132 on:text fontSize:32 textAlign:left verticalAlign:top
+.text id:132 on:text fontSize:32 textAlign:left verticalAlign:top
 	This slide uses a **layout**, *Text, figure on the right*: two **glues** (the faint dashed boxes) place what hangs from them, so nothing here has a position of its own.
 	::lang:fr
 		Cette diapositive utilise une **mise en page**, *Text, figure on the right* : deux **glues** (les cadres en pointillés pâles) placent ce qui y est accroché, si bien que rien ici n'a de position propre.
 	::lang:es
 		Esta diapositiva usa un **diseño**, *Text, figure on the right*: dos **glues** (los recuadros discontinuos tenues) colocan lo que cuelga de ellos, así que nada aquí tiene posición propia.
-.element.text id:133 on:text fontSize:28 fontColor:@muted textAlign:left verticalAlign:top
+.text id:133 on:text fontSize:28 fontColor:@muted textAlign:left verticalAlign:top
 	- **Drag this text** under the plot: it hangs there. Dropped outside both glues it is free again (the note brings it back).
 	- With nothing selected, the panel on the right shows the **layouts**: pick another, or change *split* to widen the text.
 	- **＋ Text** in the toolbar adds a text just under the selected one.
@@ -497,24 +497,24 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		- **Arrastra este texto** bajo el gráfico: se cuelga allí. Soltado fuera de ambos glues, vuelve a quedar libre (la nota lo devuelve).
 		- Sin nada seleccionado, el panel de la derecha muestra los **diseños**: elige otro, o cambia *split* para ensanchar el texto.
 		- **＋ Text** en la barra de herramientas añade un texto justo debajo del seleccionado.
-.element.plot id:134 on:figure ratio:1.3 lang:python xmin:0 xmax:6.3 ymin:-1.2 ymax:1.2 legend:no fontSize:24
+.plot id:134 on:figure ratio:1.3 lang:python xmin:0 xmax:6.3 ymin:-1.2 ymax:1.2 legend:no fontSize:24
 	.curve color:@primary width:5
 	y = sin(x)
 
 .slide {Your own glue} id:140
 	::lang:fr {Votre propre glue}
 	::lang:es {Tu propio glue}
-.element.text id:141 style:title x:100 y:60 width:1700 height:120
+.text id:141 style:title x:100 y:60 width:1700 height:120
 	Glue: a box that arranges what hangs from it
 	::lang:fr
 		Glue : une boîte qui range ce qui y est accroché
 	::lang:es
 		Glue: un recuadro que ordena lo que cuelga de él
-.element.glue id:142 name:row x:100 y:240 width:1720 height:320 dir:right pack:spread fit:none
-.element.shape id:143 on:row width:320 height:220 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
-.element.shape id:144 on:row width:220 height:220 kind:ellipse bg:#fef3c7 borderCol:@accent borderWidth:3
-.element.shape id:145 on:row width:420 height:160 radius:8 bg:#dcfce7 borderCol:#16a34a borderWidth:3
-.element.text id:146 style:hint x:100 y:620 width:1720 height:380
+.glue id:142 name:row x:100 y:240 width:1720 height:320 dir:right pack:spread fit:none
+.shape id:143 on:row width:320 height:220 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
+.shape id:144 on:row width:220 height:220 kind:ellipse bg:#fef3c7 borderCol:@accent borderWidth:3
+.shape id:145 on:row width:420 height:160 radius:8 bg:#dcfce7 borderCol:#16a34a borderWidth:3
+.text id:146 style:hint x:100 y:620 width:1720 height:380
 	The dashed box is a **glue** (it shows only while editing): its three shapes hang from it, side by side, spread out. Layouts are made of glues like this one.
 
 	- **Drag a shape between two others**: the order changes. Drag it out of the box: it is free.
@@ -536,21 +536,21 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {References} id:150
 	::lang:fr {Références}
 	::lang:es {Referencias}
-.element.text id:151 style:title x:100 y:60 width:1700 height:120
+.text id:151 style:title x:100 y:60 width:1700 height:120
 	References: citations and a bibliography
 	::lang:fr
 		Références : citations et bibliographie
 	::lang:es
 		Referencias: citas y bibliografía
-.element.text id:152 x:100 y:230 width:1100 height:230 fontSize:34 textAlign:left verticalAlign:top
+.text id:152 x:100 y:230 width:1100 height:230 fontSize:34 textAlign:left verticalAlign:top
 	Gradient descent goes back to Cauchy \cite{cauchy1847}; natural gradients to Amari \cite{amari1998}, and the Adam optimiser to \citet{kingma2015}.
 	::lang:fr
 		La descente de gradient remonte à Cauchy \cite{cauchy1847} ; les gradients naturels à Amari \cite{amari1998}, et l'optimiseur Adam à \citet{kingma2015}.
 	::lang:es
 		El descenso de gradiente se remonta a Cauchy \cite{cauchy1847}; los gradientes naturales, a Amari \cite{amari1998}, y el optimizador Adam, a \citet{kingma2015}.
-.element.text id:153 x:100 y:500 width:1100 height:460 fontSize:24 textAlign:left verticalAlign:top bg:@light
+.text id:153 x:100 y:500 width:1100 height:460 fontSize:24 textAlign:left verticalAlign:top bg:@light
 	\printbibliography
-.element.text id:154 style:hint x:1260 y:230 width:580 height:760
+.text id:154 style:hint x:1260 y:230 width:580 height:760
 	**📚 Bibliography (.bib)** (bottom left) holds the BibTeX entries: paste them from Zotero, Google Scholar, a journal… In a project they are saved as bibliography.bib, next to the .gl file.
 
 	In a text, typing ${'`'}\cite{${'`'} lists the entries. The grey box holds the command that lists what the slides cite (double-click it to see it); a long list continues on the next slides by itself.
@@ -572,7 +572,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Reusable pieces} id:160
 	::lang:fr {Éléments réutilisables}
 	::lang:es {Piezas reutilizables}
-.element.text id:161 style:title x:100 y:60 width:1700 height:120
+.text id:161 style:title x:100 y:60 width:1700 height:120
 	Reusable pieces and libraries
 	::lang:fr
 		Éléments réutilisables et bibliothèques
@@ -583,7 +583,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 	::label
 		Mine
 	::frame bg:#fef3c7 borderCol:@accent
-.element.text id:164 style:hint x:100 y:440 width:1720 height:560
+.text id:164 style:hint x:100 y:440 width:1720 height:560
 	The two badges are **instances of a macro**: select one, and *Edit definition (all instances)* in its panel changes both; **double-click** one to change it alone (the yellow one has its own colour and text). **Make Macro** in the panel turns any selection into a macro, and **Macros ▾** in the toolbar inserts more.
 
 	Macros, drawings and layouts live in **libraries**: .gl files that the project imports, shared by its slides.
@@ -617,13 +617,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {Languages} id:170
 	::lang:fr {Langues}
 	::lang:es {Idiomas}
-.element.text id:171 style:title x:100 y:60 width:1700 height:120
+.text id:171 style:title x:100 y:60 width:1700 height:120
 	One file, several languages
 	::lang:fr
 		Un fichier, plusieurs langues
 	::lang:es
 		Un archivo, varios idiomas
-.element.text id:172 x:100 y:230 width:1100 height:330 fontSize:34 textAlign:left verticalAlign:top bg:@light
+.text id:172 x:100 y:230 width:1100 height:330 fontSize:34 textAlign:left verticalAlign:top bg:@light
 	This tutorial is written in **English**, **French** and **Spanish**, in one file. Change **Language** in the toolbar (at the top): every slide follows.
 
 	Where languages are added: press **Ctrl+K** and type *languages*, a short tour shows it.
@@ -635,7 +635,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		Este tutorial está escrito en **inglés**, **francés** y **español**, en un solo archivo. Cambia **Language** en la barra de herramientas (arriba): todas las diapositivas lo siguen.
 
 		Dónde se añaden los idiomas: pulsa **Ctrl+K** y escribe *languages*, un breve recorrido te lo muestra.
-.element.text id:173 style:hint x:1260 y:230 width:580 height:760
+.text id:173 style:hint x:1260 y:230 width:580 height:760
 	Each object keeps its words in each language under its own (Ctrl+E shows them). What you type goes to the language shown; what isn't translated yet shows the default's words.
 
 	**🌐 Translations** (bottom left) lists every text in each language: what is missing, **Translate** (offline, on your computer) for a whole column, ✓ to accept a machine translation, a CSV for a translator.
@@ -647,7 +647,7 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		Cada objeto guarda sus palabras en cada idioma bajo las suyas (Ctrl+E las muestra). Lo que escribes va al idioma mostrado; lo que aún no está traducido muestra las palabras del idioma por defecto.
 
 		**🌐 Translations** (abajo a la izquierda) lista cada texto en cada idioma: lo que falta, **Translate** (sin conexión, en tu ordenador) para una columna entera, ✓ para aceptar una traducción automática, un CSV para un traductor.
-.element.text id:174 style:hint x:100 y:620 width:1100 height:380
+.text id:174 style:hint x:100 y:620 width:1100 height:380
 	Versions are not only languages: an *audience* (general, expert) can change words, sizes, or hide objects, in *Project settings → Versions*.
 
 	Exported, the HTML keeps a selector (in the reader's language when it has it), or each version can be a file of its own.
@@ -667,13 +667,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 .slide {The .gl file} id:80
 	::lang:fr {Le fichier .gl}
 	::lang:es {El archivo .gl}
-.element.text id:81 style:title x:100 y:60 width:1700 height:120
+.text id:81 style:title x:100 y:60 width:1700 height:120
 	Everything is text: the .gl file
 	::lang:fr
 		Tout est texte : le fichier .gl
 	::lang:es
 		Todo es texto: el archivo .gl
-.element.text id:82 x:100 y:240 width:1700 height:440 fontSize:34 textAlign:left verticalAlign:top
+.text id:82 x:100 y:240 width:1700 height:440 fontSize:34 textAlign:left verticalAlign:top
 	A project is one readable text file, saved as you work. Press **Ctrl+E** (or right-click an object → *Go to Gluon file*) to see it next to the slide: change a number there and the slide follows; move the object and the text follows.
 
 	It works well with git, can be written by a script, and is described in Help → *Gluon format reference*.
@@ -685,20 +685,20 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		Un proyecto es un único archivo de texto legible, que se guarda mientras trabajas. Pulsa **Ctrl+E** (o clic derecho en un objeto → *Go to Gluon file*) para verlo junto a la diapositiva: cambia allí un número y la diapositiva lo sigue; mueve el objeto y el texto lo sigue.
 
 		Funciona bien con git, puede escribirlo un script y está descrito en Help → *Gluon format reference*.
-.element.text id:83 x:100 y:720 width:1700 height:200 fontSize:28 fontFamily:monospace textAlign:left verticalAlign:top bg:@light
-	.element.text id:22 x:100 y:220 width:1100 height:560 fontSize:36
+.text id:83 x:100 y:720 width:1700 height:200 fontSize:28 fontFamily:monospace textAlign:left verticalAlign:top bg:@light
+	\\.text id:22 x:100 y:220 width:1100 height:560 fontSize:36
 	&nbsp;&nbsp;&nbsp;&nbsp;\*\*Double-click this text\*\* to write in it.
 
 .slide {Next steps} id:90
 	::lang:fr {Et ensuite}
 	::lang:es {Próximos pasos}
-.element.text id:91 style:title x:100 y:60 width:1700 height:120
+.text id:91 style:title x:100 y:60 width:1700 height:120
 	What next
 	::lang:fr
 		Et ensuite
 	::lang:es
 		Y ahora, ¿qué?
-.element.text id:92 x:100 y:240 width:1700 height:700 fontSize:34 textAlign:left verticalAlign:top
+.text id:92 x:100 y:240 width:1700 height:700 fontSize:34 textAlign:left verticalAlign:top
 	- **Start a project**: Back to Home (bottom left) → *Create New Project*, or **📊 Example: results that update** for a project whose slides follow a script's results.
 	- **Your files**: 🗂 *Project files* (bottom left) shows the figures and data of a project, what uses each, and cleans up the rest.
 	- **Bring a talk you have**: *Import Talk* takes Beamer, Slidev, PowerPoint and PDF, best with the compiled PDF next to it.

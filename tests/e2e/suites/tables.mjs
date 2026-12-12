@@ -163,8 +163,8 @@ await app(async () => {
     state.slides[0].elements[0].rows[2][0] = 'a | b\nsecond line';
 });
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-const block = gl.slice(gl.indexOf('.element.table'));
-check('.gl: settings, styles and rows', /\.element\.table [^\n]*header:yes[^\n]*borders:all[^\n]*stripes:yes/.test(block)
+const block = gl.slice(gl.indexOf('.table'));
+check('.gl: settings, styles and rows', /\.table [^\n]*header:yes[^\n]*borders:all[^\n]*stripes:yes/.test(block)
     && /\n\t\.widths [\d.]+,[\d.]+,[\d.]+/.test(block) && block.includes('\t.col 2 align:right format:%.2e') && block.includes('\t.row 2 bold:yes')
     && block.includes('\t.cell 2,2 color:#cc0000') && block.includes('\t| Method | Error | Time |') && block.includes('| a \\| b<br>second line |'), block.slice(0, 400));
 const back = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).slides[0].elements[0], gl);

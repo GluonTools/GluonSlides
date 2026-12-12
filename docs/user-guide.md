@@ -68,10 +68,10 @@ The **Arrange** part of the properties panel works on the selected objects:
 Select several elements (drag a box on empty canvas space, or Ctrl+click) and press **Ctrl+G**. A group keeps its children in its own coordinate frame, so resizing the group scales everything inside it (positions, sizes, fonts, borders) while only the group's line changes in the file:
 
 ```
-.element.group id:10 x:200 y:100 width:800 height:400 frameWidth:400 frameHeight:200
-	.element.text id:11 x:0 y:0 width:400 height:100 fontSize:32 ...
+.group id:10 x:200 y:100 width:800 height:400 frameWidth:400 frameHeight:200
+	.text id:11 x:0 y:0 width:400 height:100 fontSize:32 ...
 		Text body of the child (one more tab)
-	.element.shape id:12 x:0 y:120 width:400 height:80 ...
+	.shape id:12 x:0 y:120 width:400 height:80 ...
 ```
 
 Here the children live in a 400×200 frame drawn at 800×400, i.e. at 2× scale. Double-click a group to edit its children (Esc or a click outside to finish); **Ctrl+Shift+G** ungroups and bakes the scale into the children.
@@ -100,9 +100,9 @@ Older projects store every value in each element; *Use project defaults for exis
 ```
 .palette primary:#1d4ed8 accent:#f59e0b dark:#0f172a light:#f1f5f9
 .style.text {title} fontFamily:Montserrat fontSize:64 fontColor:@primary
-.element.text id:3 style:title x:100 y:80 width:1200 height:120
+.text id:3 style:title x:100 y:80 width:1200 height:120
 	Results
-.element.shape id:4 x:100 y:300 width:400 height:300 bg:@accent/40
+.shape id:4 x:100 y:300 width:400 height:300 bg:@accent/40
 ```
 
 `@accent` is a theme color, `/40` means 40% opacity.
@@ -171,7 +171,7 @@ They mix with normal text and Markdown (`**\slidenumber**`, `Page \slidenumber o
 .section {Introduction}
 
 .slide {Motivation} id:3
-.element.text id:4 x:40 y:1010 width:1840 height:50 fontSize:20
+.text id:4 x:40 y:1010 width:1840 height:50 fontSize:20
 	\presentationtitle · \sectiontitle · \slidenumber / \totalslides
 ```
 
@@ -198,9 +198,9 @@ The selector next to the button switches the style between numeric and author–
 **Missing keys:** a key that is not in the bibliography shows as a red `[? key]`, the Bibliography button shows a ⚠ count, the dialog lists the keys, and exports warn about them.
 
 ```
-.element.text id:5 x:100 y:200 width:1200 height:100
+.text id:5 x:100 y:200 width:1200 height:100
 	Earlier results \cite{einstein1905} were confirmed later \cite{knuth1984,lamport1994}.
-.element.text id:6 x:100 y:800 width:1200 height:200 fontSize:20
+.text id:6 x:100 y:800 width:1200 height:200 fontSize:20
 	\printbibliography
 ```
 
@@ -229,7 +229,7 @@ A figure imported from a file elsewhere (**📁 Browse**, dropping or pasting a 
 **Text ▾** in the toolbar (its ▾; the button itself adds a text box) has columns: text in 2–4 columns: one box, each column edited like a text box (Markdown, math, lists, citations, and images with `![](figures/plot.png)`). Double-click a column to edit it (**Tab** / **Shift+Tab**: next / previous column; **Esc** or a click outside: done); drag the handles on the dividers to change the widths, or pick a preset (50/50, 60/40, 30/70...) in the panel, with the gap, a divider line, and each column's horizontal and vertical alignment. Without a font of their own, columns use the project's text font.
 
 ```
-.element.columns id:12 x:100 y:200 width:1700 height:600 gap:40 divider:line
+.columns id:12 x:100 y:200 width:1700 height:600 gap:40 divider:line
 	.column width:60
 	Left column, **Markdown** and $math$
 	.column width:40 valign:center align:center
@@ -245,7 +245,7 @@ Widths are relative (here 60% / 40% of the space left by the gap). Markdown imag
 **Import CSV...** copies a file's cells into the table. **Link CSV...** makes the table follow the file: it is copied into the project's `data/` folder and, like a linked figure, the copy is updated when the original changes (a results file your script rewrites), with ↻ Reload and **Unlink** (keep the cells, stop following). A linked table's cells are edited in the file; its styling is kept when the data changes. A big file (results with thousands of rows) shows its first 20 rows, header included; *Rows from the file* in the panel shows more or fewer (`rows:N` on the `.data` line).
 
 ```
-.element.table id:30 x:100 y:300 width:1200 height:400 header:yes borders:horizontal stripes:yes
+.table id:30 x:100 y:300 width:1200 height:400 header:yes borders:horizontal stripes:yes
 	.data {data/results.csv} sync:yes original:"/home/me/run/results.csv"
 	.widths 40,30,30
 	.row 1 bold:yes bg:#eeeeee
@@ -320,7 +320,7 @@ Formulas are read by GluonSlides' own small calculator, never run as code, so a 
 
 ### Shapes
 
-The **Shapes ▾** menu adds a rectangle, rounded rectangle, ellipse, circle or dot (and the drawn closed shapes described below). The first five are all `.element.shape`, with optional parameters that are only written when set: `kind:ellipse`, `radius:24` (corner radius), and `lockAspect:yes` (keep proportions; dots use it). Holding **Shift** while resizing keeps any element's proportions.
+The **Shapes ▾** menu adds a rectangle, rounded rectangle, ellipse, circle or dot (and the drawn closed shapes described below). The first five are all `.shape`, with optional parameters that are only written when set: `kind:ellipse`, `radius:24` (corner radius), and `lockAspect:yes` (keep proportions; dots use it). Holding **Shift** while resizing keeps any element's proportions.
 
 A **circle** is described by its centre and radius: its panel has *Radius*, *Centre x* and *Centre y* (and the file says `kind:circle cx:960 cy:500 r:150`). Dragging it moves its centre, resizing it changes its radius, and a radius given by a formula of a slider (`=40*s`) makes it grow and shrink about its centre. *Shape* in the panel turns a rectangle or an ellipse into a circle (about the same centre) and back.
 
@@ -328,10 +328,10 @@ A **circle** is described by its centre and radius: its panel has *Radius*, *Cen
 
 The **Lines & curves ▾** menu draws open paths: lines, arrows, curves, curved arrows and freehand strokes. Their closed versions (polygon, closed curve, freehand shape) are in **Shapes ▾**; they are the same element with `closed:yes` and a fill. Pick one, then draw on the slide: drag for lines and arrows (Shift: 45° angles); click to place each point of a curve or polygon and double-click (or Enter) to finish, or click the first point to close; hold the mouse button and draw for freehand. A dashed preview shows every placed point while you draw. Esc cancels.
 
-They are all `.element.path`. The points are the body, one per line, as fractions (0–1) of the element's box, so resizing the box reshapes the path:
+They are all `.path`. The points are the body, one per line, as fractions (0–1) of the element's box, so resizing the box reshapes the path:
 
 ```
-.element.path id:9 x:200 y:200 width:500 height:300 curve:smooth end:arrow stroke:#0f172a strokeWidth:4
+.path id:9 x:200 y:200 width:500 height:300 curve:smooth end:arrow stroke:#0f172a strokeWidth:4
 	0 0.8
 	0.3 0.1
 	1 0.2
@@ -344,7 +344,7 @@ Optional parameters: `curve:smooth` (a spline through every point; default strai
 **Lines attached to shapes.** Drag an end of a line or arrow over a shape: dots show its sides and centre, and dropped on one the end is attached; the line then follows the shape when it moves, resizes or turns. A line drawn from one shape to another attaches to both; dragged off, an end comes loose. The panel shows what each end is attached to, the **route** (straight, curved, elbow) and *detach*. In the file:
 
 ```
-.element.path id:30 from:12@right to:{Model}@left route:elbow end:arrow ...
+.path id:30 from:12@right to:{Model}@left route:elbow end:arrow ...
 ```
 
 An end names the shape by id or, when it has a unique name, by `{name}`; sides are `top`, `right`, `bottom`, `left`, `center` or `auto` (the side facing the other end). Pasting shapes together with their connector keeps them connected; a connector pasted alone stays on its shapes on the same slide. PowerPoint connectors come in attached.
@@ -359,7 +359,7 @@ A **master slide** holds what every slide shows: a background, a logo, a footer 
 
 ```
 .master {Default} id:40
-.element.text id:41 x:1680 y:990 width:200 height:60 fontSize:24 textAlign:right
+.text id:41 x:1680 y:990 width:200 height:60 fontSize:24 textAlign:right
 	\slidenumber / \totalslides
 
 .slide {Title} id:1 master:none
@@ -392,8 +392,8 @@ Editing on the canvas:
 ```
 # macros.gl
 .define {card} width:600 height:400
-	.element.shape name:frame x:0 y:0 width:600 height:400 radius:24 bg:#e0f2fe
-	.element.text name:title x:30 y:20 width:540 height:80 fontSize:40
+	.shape name:frame x:0 y:0 width:600 height:400 radius:24 bg:#e0f2fe
+	.text name:title x:30 y:20 width:540 height:80 fontSize:40
 		Title
 ```
 
@@ -409,7 +409,7 @@ Editing on the canvas:
 		Results
 	::frame bg:#fee2e2
 	::badge hidden:yes
-	.element.text x:10 y:10 width:200 height:40 fontSize:18
+	.text x:10 y:10 width:200 height:40 fontSize:18
 		Only on this instance
 ```
 
@@ -450,10 +450,10 @@ The exported HTML has the presenter view too: open it in a browser and press **S
 .notes
 	Start with the headline number.
 	Then reveal the plot.
-.element.text id:4 x:100 y:80 width:1200 height:120
+.text id:4 x:100 y:80 width:1200 height:120
 	Accuracy went from 71% to **93%**
-.element.figure id:5 step:2 x:100 y:250 width:900 height:600 filePath:figures/plot.png
-.element.figure id:6 step:2 until:3 x:100 y:250 width:900 height:600 filePath:figures/plot-old.png
+.figure id:5 step:2 x:100 y:250 width:900 height:600 filePath:figures/plot.png
+.figure id:6 step:2 until:3 x:100 y:250 width:900 height:600 filePath:figures/plot-old.png
 ```
 
 `.notes` (indented text after the `.slide` line) holds the notes; `step:N` on an element is the step at which it appears (step 1, the default, is not written).

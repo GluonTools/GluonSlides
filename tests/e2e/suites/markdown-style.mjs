@@ -15,7 +15,7 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 const GL = (md) => `.project {Headings} type:page version:2 width:1200 height:600 nextid:10
 ${md}
 .page {One} id:1
-.element.text id:2 x:100 y:100 width:1200 height:600 fontSize:40 textAlign:left verticalAlign:top
+.text id:2 x:100 y:100 width:1200 height:600 fontSize:40 textAlign:left verticalAlign:top
 	# Big
 	## Smaller
 	Body

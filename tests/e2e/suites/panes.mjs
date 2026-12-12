@@ -10,7 +10,7 @@ const errors = [];
 
 const PROJECT = `.project {Panes} version:2 width:1920 height:1080 nextid:5
 .slide {First} id:1
-.element.text id:2 x:100 y:100 width:800 height:200
+.text id:2 x:100 y:100 width:800 height:200
 	Room to see
 `;
 

@@ -1,6 +1,6 @@
 // ============================================================
 // elements/shape/shape.lang.js — The shape element in the language:
-// what `.element.shape` holds and the rules of its model. No state, no
+// what `.shape` holds and the rules of its model. No state, no
 // DOM: the format (core/gl/) reads and writes it anywhere, in Node too.
 //
 // One type for rectangles, rounded rectangles, ellipses and circles:

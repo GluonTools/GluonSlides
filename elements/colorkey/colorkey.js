@@ -3,7 +3,7 @@
 // file, a choice's options, written ones) each with a colour, that plots
 // and objects share, so a run has the same colour everywhere.
 //
-//   .element.colorkey id:30 var:runcol source:data/runs.csv use:column:run x:1500 y:100 width:300 height:200
+//   .colorkey id:30 var:runcol source:data/runs.csv use:column:run x:1500 y:100 width:300 height:200
 //   	adam: @primary
 //   	sgd
 //

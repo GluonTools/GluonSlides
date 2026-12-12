@@ -4,7 +4,7 @@
 // as parameters or from a file, the colours as the indented body. No
 // state, no DOM.
 //
-//   .element.colorkey x:100 y:100 width:320 height:200 var:colors keys:"Adam, SGD" legend:yes
+//   .colorkey x:100 y:100 width:320 height:200 var:colors keys:"Adam, SGD" legend:yes
 //   	Adam: @primary
 //   	SGD: #f59e0b
 // ============================================================

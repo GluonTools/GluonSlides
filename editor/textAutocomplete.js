@@ -79,7 +79,7 @@ function render(caretRect) {
 function suggestionsAt(around) {
     const before = around.before.slice(around.before.lastIndexOf('\n') + 1);
     const after = around.after.split('\n')[0];
-    const lines = ['.element.text', `\t${before}${after}`];
+    const lines = ['.text', `\t${before}${after}`];
     const doc = { getLine: (i) => lines[i], lineCount: () => lines.length, getValue: () => lines.join('\n') };
     const r = completionsAt(contextAt(doc, 1, 1 + before.length, { inText: true }));
     if (!r) return null;

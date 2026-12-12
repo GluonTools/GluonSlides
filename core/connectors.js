@@ -2,7 +2,7 @@
 // core/connectors.js — Lines attached to shapes: a path element whose
 // ends name an element and a side follows it when it moves or resizes.
 //
-//   .element.path id:30 from:12@right to:{Model}@left route:elbow end:arrow
+//   .path id:30 from:12@right to:{Model}@left route:elbow end:arrow
 //
 // An end is `<id>@<side>` or `{<name>}@<side>` (a name when the target has
 // a unique one: it reads better and survives copying); the side is top,

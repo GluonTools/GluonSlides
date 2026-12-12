@@ -28,10 +28,10 @@ await page.evaluate(async () => {
     m.state.gridSize = 0; m.state.imports = ['macros.gl'];
     mac.applyLibraryText('macros.gl', [
         '.define {card} width:400 height:300',
-        '\t.element.shape name:frame x:0 y:0 width:400 height:300 radius:20 bg:#e0f2fe borderCol:#0369a1 borderWidth:2 borderStyle:solid',
-        '\t.element.text name:title x:20 y:20 width:360 height:80 fontSize:40 fontFamily:sans-serif fontColor:#0f172a textAlign:center verticalAlign:center bg:transparent borderCol:transparent borderWidth:0 borderStyle:solid',
+        '\t.shape name:frame x:0 y:0 width:400 height:300 radius:20 bg:#e0f2fe borderCol:#0369a1 borderWidth:2 borderStyle:solid',
+        '\t.text name:title x:20 y:20 width:360 height:80 fontSize:40 fontFamily:sans-serif fontColor:#0f172a textAlign:center verticalAlign:center bg:transparent borderCol:transparent borderWidth:0 borderStyle:solid',
         '\t\tTitle',
-        '\t.element.shape name:badge x:330 y:230 width:50 height:50 kind:ellipse bg:#0369a1 borderCol:#0369a1 borderWidth:0 borderStyle:solid', ''].join('\n'));
+        '\t.shape name:badge x:330 y:230 width:50 height:50 kind:ellipse bg:#0369a1 borderCol:#0369a1 borderWidth:0 borderStyle:solid', ''].join('\n'));
     const els = m.state.slides[0].elements;
     els.push({ type: 'macro', id: m.allocateElementId(), ref: 'card', x: 100, y: 100, width: 400, height: 300, overrides: [], extras: [] },
              { type: 'macro', id: m.allocateElementId(), ref: 'card', x: 700, y: 100, width: 800, height: 600, overrides: [], extras: [] });
@@ -105,7 +105,7 @@ await page.keyboard.press('Escape');
 st = await S();
 inst = st.els[1];
 check('Esc closes the session', st.editing === null && inst.children === undefined && JSON.stringify(st.sel) === '[1]');
-check('.gl has the overrides + extra', /\t::title fontColor:#dc2626\n/.test(st.gl) && /\t::badge x:380\n/.test(st.gl) && /\t::frame hidden:yes\n/.test(st.gl) && /\t\.element\.text x:/.test(st.gl), st.gl.split('\n').filter(l => l.startsWith('\t')).join(' | '));
+check('.gl has the overrides + extra', /\t::title fontColor:#dc2626\n/.test(st.gl) && /\t::badge x:380\n/.test(st.gl) && /\t::frame hidden:yes\n/.test(st.gl) && /\t\.text x:/.test(st.gl), st.gl.split('\n').filter(l => l.startsWith('\t')).join(' | '));
 check('instance draws the result', await page.evaluate(() => document.querySelectorAll('#slide-canvas > .element-macro')[1].querySelectorAll('.group-child').length) === 3);
 
 // 7. Re-enter, reset the title override
@@ -169,15 +169,15 @@ await page.click('[data-category="macros"] > .toolbar-btn'); // close the menu
 await page.click('.gl-inspector-tabs button[data-file="project"]');
 await page.waitForTimeout(150);
 await page.evaluate(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; cm.focus(); cm.setCursor({ line: cm.lineCount() - 1, ch: 0 }); });
-await page.keyboard.type('.el');
+await page.keyboard.type('.');
 await page.waitForTimeout(150);
 const h1 = await page.$$eval('.CodeMirror-hint', ns => ns.map(n => n.textContent));
-check('"." suggests directives', h1.some(t => t === '.element.text') && h1.some(t => t === '.element.path'), h1.join(','));
-await page.keyboard.type('ement.te');
+check('"." suggests directives', h1.some(t => t === '.text') && h1.some(t => t === '.path'), h1.join(','));
+await page.keyboard.type('te');
 await page.waitForTimeout(100);
 await page.keyboard.press('Tab');
 let lineNow = await page.evaluate(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; return cm.getLine(cm.getCursor().line); });
-check('Tab accepts', lineNow === '.element.text ', JSON.stringify(lineNow));
+check('Tab accepts', lineNow === '.text ', JSON.stringify(lineNow));
 await page.waitForTimeout(100);
 await page.keyboard.type('fontF');
 await page.waitForTimeout(100);
@@ -190,7 +190,7 @@ check('then its values', JSON.stringify(h3) === '["sans-serif","serif","monospac
 await page.keyboard.press('ArrowDown');
 await page.keyboard.press('Tab');
 lineNow = await page.evaluate(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; return cm.getLine(cm.getCursor().line); });
-check('value inserted', lineNow === '.element.text fontFamily:serif ', JSON.stringify(lineNow));
+check('value inserted', lineNow === '.text fontFamily:serif ', JSON.stringify(lineNow));
 await page.keyboard.type('fontColor:');
 await page.waitForTimeout(120);
 const h4 = await page.$$eval('.CodeMirror-hint', ns => ns.map(n => n.textContent));

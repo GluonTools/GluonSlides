@@ -31,18 +31,18 @@ check('\\var words: true, [on|off], lists', JSON.stringify(f.words) === JSON.str
 // ---------- a slide with every input and an animation ----------
 const GL = `.project {Inter} version:2 width:1920 height:1080 grid:0 nextid:90
 .slide {One} id:1
-.element.checkbox id:2 var:show value:yes label:"Show" x:100 y:100 width:400 height:60
-.element.numberbox id:3 var:n min:1 max:10 step:1 value:3 label:"n" x:100 y:200 width:400 height:70
-.element.textbox id:4 var:who value:"Ada" label:"Name" x:100 y:300 width:500 height:70
-.element.choice id:5 var:opts options:"A, B, C" value:"A, C" multiple:yes label:"Pick" x:100 y:400 width:400 height:220
-.element.text id:6 x:800 y:100 width:900 height:300 fontSize:36
+.checkbox id:2 var:show value:yes label:"Show" x:100 y:100 width:400 height:60
+.numberbox id:3 var:n min:1 max:10 step:1 value:3 label:"n" x:100 y:200 width:400 height:70
+.textbox id:4 var:who value:"Ada" label:"Name" x:100 y:300 width:500 height:70
+.choice id:5 var:opts options:"A, B, C" value:"A, C" multiple:yes label:"Pick" x:100 y:400 width:400 height:220
+.text id:6 x:800 y:100 width:900 height:300 fontSize:36
 	Show \\var{show}[on|off], n = \\var{n}, hi \\var{who}, picked \\var{opts}
-.element.shape id:7 visible:"=show" x:800 y:500 width:200 height:100 bg:#93c5fd
-.element.shape id:8 visible:"='B' in opts" x:1100 y:500 width:200 height:100 bg:#fca5a5
-.element.animation id:9 duration:1 easing:linear step:2 x:1400 y:800 width:400 height:120
+.shape id:7 visible:"=show" x:800 y:500 width:200 height:100 bg:#93c5fd
+.shape id:8 visible:"='B' in opts" x:1100 y:500 width:200 height:100 bg:#fca5a5
+.animation id:9 duration:1 easing:linear step:2 x:1400 y:800 width:400 height:120
 	mu: 0 -> 10
 	w = 100 + 10*mu
-.element.text id:10 x:800 y:700 width:500 height:80 fontSize:36
+.text id:10 x:800 y:700 width:500 height:80 fontSize:36
 	mu = \\var{mu}[%.1f]
 `;
 await app(async (gl) => {
@@ -98,8 +98,8 @@ await app(() => { const s = document.querySelector('#slide-canvas [data-element-
 await page.waitForTimeout(200);
 check('the inputs on the canvas: off, 7, Grace, B', (await text6()) === 'Show off, n = 7, hi Grace, picked B', await text6());
 check('…the conditions follow (show off: hidden; B picked: shown)', await hidden(7) && !(await hidden(8)));
-check('…the file unchanged', (await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject())).includes('.element.textbox id:4 x:100 y:300 width:500 height:70 var:who label:Name value:Ada'));
-check('the inputs written back', await app(async () => { const t = (await import('/tests/e2e/page-api.js')).serializeProject(); return t.includes('.element.checkbox id:2') && t.includes('var:show') && t.includes('options:"A, B, C"') && t.includes('multiple:yes') && t.includes('\tmu: 0 -> 10'); }));
+check('…the file unchanged', (await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject())).includes('.textbox id:4 x:100 y:300 width:500 height:70 var:who label:Name value:Ada'));
+check('the inputs written back', await app(async () => { const t = (await import('/tests/e2e/page-api.js')).serializeProject(); return t.includes('.checkbox id:2') && t.includes('var:show') && t.includes('options:"A, B, C"') && t.includes('multiple:yes') && t.includes('\tmu: 0 -> 10'); }));
 
 // the animation's preview and scrubber
 await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.setSelectedElementIndices([7], 7); (await import('/tests/e2e/editor-api.js')).renderEditor(); });

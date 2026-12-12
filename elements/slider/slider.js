@@ -3,7 +3,7 @@
 // variables.js): plots and \var{…} values in text follow it, on the
 // canvas, while presenting and in an exported HTML.
 //
-//   .element.slider id:41 x:100 y:850 width:600 height:80 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
+//   .slider id:41 x:100 y:850 width:600 height:80 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
 //
 // `value` is where it starts (saved); moving it on the canvas or while
 // presenting changes the value shown, not the file.

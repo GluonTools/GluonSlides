@@ -10,10 +10,10 @@ The code: `core/layouts.js` (the glues, arranging, the layouts), `elements/glue/
 
 ```
 .slide {Results} id:10 layout:text-figure split:40
-.element.text id:11 on:text
+.text id:11 on:text
 	Adam converges faster than SGD on every run.
-.element.figure id:12 on:figure filePath:figures/loss.png
-.element.text id:13 x:1500 y:1000 width:300 height:50
+.figure id:12 on:figure filePath:figures/loss.png
+.text id:13 x:1500 y:1000 width:300 height:50
 	Data: run 42
 ```
 
@@ -27,12 +27,12 @@ Positions are worked out when the slide is drawn (in the editor, while presentin
 
 ## The glue
 
-A glue is an element (`.element.glue`) like any other: on a slide, on a master, or in a layout. It is seen only while editing — a dashed teal outline with its direction's arrow and its name — never on the slides, in thumbnails or in the export.
+A glue is an element (`.glue`) like any other: on a slide, on a master, or in a layout. It is seen only while editing — a dashed teal outline with its direction's arrow and its name — never on the slides, in thumbnails or in the export.
 
 ```
-.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40
-.element.shape id:21 on:row width:400 height:200
-.element.shape id:22 on:row width:200 height:200
+.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40
+.shape id:21 on:row width:400 height:200
+.shape id:22 on:row width:200 height:200
 ```
 
 | Setting | Values | Meaning |
@@ -50,9 +50,9 @@ A glue is an element (`.element.glue`) like any other: on a slide, on a master, 
 **Glues in glues.** A glue can hang from another glue: two columns side by side are a row glue with two column glues hanging from it.
 
 ```
-.element.glue id:40 name:body x:96 y:227 width:1728 height:778 dir:right gap:48
-.element.glue id:41 name:left on:body width:840 height:778 dir:down align:start
-.element.glue id:42 name:right on:body width:840 height:778 dir:down
+.glue id:40 name:body x:96 y:227 width:1728 height:778 dir:right gap:48
+.glue id:41 name:left on:body width:840 height:778 dir:down align:start
+.glue id:42 name:right on:body width:840 height:778 dir:down
 ```
 
 ### How objects are sized
@@ -60,10 +60,10 @@ A glue is an element (`.element.glue`) like any other: on a slide, on a master, 
 **Their own size** (`fit:none`): each object keeps the size it has, and it is written in the file, so a file read again looks the same. Two texts of 800 and 960 pixels hanging from the same column stay 800 and 960 wide:
 
 ```
-.element.glue id:219 x:200 y:100 width:1000 height:680 dir:down align:start fit:none
-.element.text id:216 on:219 width:800 height:90
+.glue id:219 x:200 y:100 width:1000 height:680 dir:down align:start fit:none
+.text id:216 on:219 width:800 height:90
 	Type **markdown** or math like $x^2 + y^2 = r^2$
-.element.text id:215 on:219 width:960 height:90
+.text id:215 on:219 width:960 height:90
 	Type **markdown** or math like $x^2 + y^2 = r^2$
 ```
 
@@ -161,7 +161,7 @@ Except `title` and `section`, they leave the top 21% of the slide to the master'
 | `.master` | `layouts:a,b,c` | the layouts its slides are offered first |
 | `.element.*` | `on:name` | the glue it hangs from (by name, or id); no `x`, `y` written (nor `width`, `height` when the glue constrains it) |
 | `.element.*` | `ratio:1.5` | a figure's proportions (width ÷ height), when its glue sizes it |
-| `.element.glue` | `dir`, `align`, `pack`, `gap`, `fit`, `wrap`, `accepts` | the glue's settings |
+| `.glue` | `dir`, `align`, `pack`, `gap`, `fit`, `wrap`, `accepts` | the glue's settings |
 | layouts | `.layout {name}` with `.glue {name}` lines | a layout |
 
 An object whose glue no longer exists becomes free, where it is. A formula on `x` (`x:"=100 + 10*mu"`) is applied after the glue, so it still wins.

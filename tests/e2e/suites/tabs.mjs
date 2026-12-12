@@ -17,16 +17,16 @@ const A = `.project {Alpha} version:2 width:1920 height:1080 nextid:20
 .palette brand:#ff5500
 .style.text {big} fontSize:80
 .define {card} width:400 height:300
-\t.element.shape name:back x:0 y:0 width:400 height:300 bg:@brand
+\t.shape name:back x:0 y:0 width:400 height:300 bg:@brand
 .slide {Alpha one} id:1
-.element.figure id:2 x:100 y:100 width:400 height:300 filePath:figures/plot.png
-.element.text id:3 style:big x:600 y:100 width:800 height:200 fontColor:@brand
+.figure id:2 x:100 y:100 width:400 height:300 filePath:figures/plot.png
+.text id:3 style:big x:600 y:100 width:800 height:200 fontColor:@brand
 \tStyled text
 .macro.card id:4 x:100 y:500 width:400 height:300
 `;
 const B = `.project {Beta} version:2 width:1920 height:1080 nextid:10
 .slide {Beta one} id:1
-.element.text id:2 x:100 y:100 width:800 height:200
+.text id:2 x:100 y:100 width:800 height:200
 \tBeta text
 `;
 

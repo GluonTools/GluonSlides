@@ -19,24 +19,24 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Reflow} type:page version:2 width:1200 height:600 nextid:40
 .page {Reflow} id:1
-.element.text id:2 x:60 y:40 width:1080 height:100 fontSize:48
+.text id:2 x:60 y:40 width:1080 height:100 fontSize:48
 	# A heading across the page
-.element.shape id:3 x:60 y:200 width:340 height:200 bg:#3b82f6
-.element.shape id:4 x:430 y:200 width:340 height:200 bg:#ef4444
-.element.shape id:5 x:800 y:200 width:340 height:200 bg:#22c55e
-.element.glue id:6 name:row x:60 y:460 width:1080 height:300 dir:right fit:fill
-.element.text id:7 on:row x:60 y:460 width:340 height:300 fontSize:28
+.shape id:3 x:60 y:200 width:340 height:200 bg:#3b82f6
+.shape id:4 x:430 y:200 width:340 height:200 bg:#ef4444
+.shape id:5 x:800 y:200 width:340 height:200 bg:#22c55e
+.glue id:6 name:row x:60 y:460 width:1080 height:300 dir:right fit:fill
+.text id:7 on:row x:60 y:460 width:340 height:300 fontSize:28
 	A text in a row, with enough words that it wraps over a few lines when the row is a column on a phone.
-.element.figure id:8 on:row x:430 y:460 width:400 height:300 bg:#f59e0b
-.element.text id:9 on:row x:860 y:460 width:280 height:300 fontSize:28
+.figure id:8 on:row x:430 y:460 width:400 height:300 bg:#f59e0b
+.text id:9 on:row x:860 y:460 width:280 height:300 fontSize:28
 	Another text in the row.
-.element.glue id:10 name:icons x:60 y:820 width:1080 height:120 dir:right narrow:row
-.element.shape id:11 on:icons x:60 y:820 width:120 height:120 bg:#a855f7
-.element.shape id:12 on:icons x:240 y:820 width:120 height:120 bg:#a855f7
-.element.shape id:13 x:60 y:1000 width:1080 height:300 bg:#e2e8f0
-.element.text id:14 x:100 y:1040 width:500 height:200 fontSize:28
+.glue id:10 name:icons x:60 y:820 width:1080 height:120 dir:right narrow:row
+.shape id:11 on:icons x:60 y:820 width:120 height:120 bg:#a855f7
+.shape id:12 on:icons x:240 y:820 width:120 height:120 bg:#a855f7
+.shape id:13 x:60 y:1000 width:1080 height:300 bg:#e2e8f0
+.text id:14 x:100 y:1040 width:500 height:200 fontSize:28
 	A text on a card: it stays on it.
-.element.shape id:15 x:700 y:1040 width:400 height:220 bg:#64748b
+.shape id:15 x:700 y:1040 width:400 height:220 bg:#64748b
 `;
 
 await page.goto(`${BASE_URL}/index.html`);
@@ -110,7 +110,7 @@ await page.selectOption('#properties-body [data-page-reflow]', 'yes');
 await page.waitForTimeout(200);
 const back = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().match(/^\.page .*$/m)[0]);
 check('back to "Laid out again": nothing written (the default)', back === '.page {Reflow} id:1', back);
-const glueLines = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().split('\n').filter(l => /^\.element\.glue/.test(l)));
+const glueLines = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().split('\n').filter(l => /^\.glue/.test(l)));
 check('a glue: narrow:row written, the default (a column) not', /narrow:row/.test(glueLines[1] || '') && !/narrow:/.test(glueLines[0] || ''), JSON.stringify(glueLines));
 const bad = await app(async () => { try { (await import('/tests/e2e/page-api.js')).parseProjectContent('.project {X} type:page\n.page {X} id:1 reflow:maybe\n'); return 'parsed'; } catch (e) { return e.message; } });
 check('reflow: other than yes / no: an error that says so', /reflow: is yes or no/.test(bad), bad);

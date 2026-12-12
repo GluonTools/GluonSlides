@@ -14,7 +14,7 @@ let DIRECTIVE_HEAD_RE;
 let BODY_DIRECTIVE_RE; // lines after these directives are an element body (text, points, children)
 let DOC_WORDS = [];
 let DOC_BODY_WORDS = [];
-// elements written by their type alone (.text … as .element.text …), given by setElementDirectives
+// elements written by their type alone (.text … as .text …), given by setElementDirectives
 let ELEMENT_WORDS = new Set(['text', 'shape', 'figure', 'plot', 'table', 'columns', 'path', 'group', 'slider', 'choice', 'checkbox', 'numberbox', 'textbox', 'animation', 'button', 'stepper', 'colorkey', 'glue']);
 
 /**

@@ -17,11 +17,11 @@ await page.goto(`${BASE_URL}/index.html`);
 await page.waitForTimeout(300);
 
 const GL = `.slide {Colours} id:1
-.element.colorkey id:2 var:runcol keys:"adam, sgd, ngd" x:1500 y:100 width:320 height:220 fontSize:26
+.colorkey id:2 var:runcol keys:"adam, sgd, ngd" x:1500 y:100 width:320 height:220 fontSize:26
 	sgd: #000000
-.element.choice id:3 var:pick options:"adam, sgd, ngd" value:adam x:100 y:950 width:460 height:70
-.element.shape id:4 bg:"=runcol[pick]" x:1500 y:600 width:200 height:150
-.element.plot id:5 x:100 y:100 width:1200 height:700 lang:python xmin:0 xmax:3 ymin:0 ymax:3
+.choice id:3 var:pick options:"adam, sgd, ngd" value:adam x:100 y:950 width:460 height:70
+.shape id:4 bg:"=runcol[pick]" x:1500 y:600 width:200 height:150
+.plot id:5 x:100 y:100 width:1200 height:700 lang:python xmin:0 xmax:3 ymin:0 ymax:3
 	.line group:run colors:runcol show:"=runcol.shown"
 	run, step, loss
 	adam, 1, 1
@@ -30,7 +30,7 @@ const GL = `.slide {Colours} id:1
 	sgd, 2, 1
 	ngd, 1, 0.5
 	ngd, 2, 0.7
-.element.shape id:6 bg:"=cmap(0.5, 0, 1, 'gray')" borderCol:"=palette(1)" borderWidth:6 x:1750 y:600 width:100 height:100
+.shape id:6 bg:"=cmap(0.5, 0, 1, 'gray')" borderCol:"=palette(1)" borderWidth:6 x:1750 y:600 width:100 height:100
 `;
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
@@ -159,7 +159,7 @@ check('🔀 Shuffle: every key, in some order, no colour set by hand', shuffled.
 
 // ---------- the file ----------
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-check('.gl: the colour key with its body; bg:"=runcol[pick]" written as a formula', /\.element\.colorkey id:2 [^\n]*var:runcol[^\n]*keys:"adam, sgd, ngd"/.test(gl) && gl.includes('bg:"=runcol[pick]"') && gl.includes('colors:runcol'), gl.split('\n').filter(l => /colorkey|runcol/.test(l)));
+check('.gl: the colour key with its body; bg:"=runcol[pick]" written as a formula', /\.colorkey id:2 [^\n]*var:runcol[^\n]*keys:"adam, sgd, ngd"/.test(gl) && gl.includes('bg:"=runcol[pick]"') && gl.includes('colors:runcol'), gl.split('\n').filter(l => /colorkey|runcol/.test(l)));
 const reread = await app(async (text) => {
     const { parseProjectContent } = await import('/tests/e2e/page-api.js');
     const data = parseProjectContent(text);

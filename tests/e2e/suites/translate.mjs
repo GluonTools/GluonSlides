@@ -48,7 +48,7 @@ const R = (f) => import(pathToFileURL(join(REPO_DIR, f)).href);
 await R('types/index.js'); await R('elements/lang.js');
 const { parseGl, serializeGl } = await R('core/gl/glformat.js');
 const { versionView } = await R('core/versionView.js');
-const twoKinds = (body) => parseGl(`.project {T}\n.version {lang} label:Language values:en,fr\n.version {audience} label:Audience values:general,expert\n.slide {S} id:1\n.element.text id:3 x:100 y:80 width:1200 height:120\n${body}\n`);
+const twoKinds = (body) => parseGl(`.project {T}\n.version {lang} label:Language values:en,fr\n.version {audience} label:Audience values:general,expert\n.slide {S} id:1\n.text id:3 x:100 y:80 width:1200 height:120\n${body}\n`);
 let pj = twoKinds('\tThe model converges\n\t::lang:fr\n\t\tLe modèle converge\n\t::audience:expert\n\t\tExpert english');
 pj._versionChoice = { lang: 'fr', audience: 'expert' };
 versionView(pj.slides[0].elements[0], pj).content = 'Expert FR';
@@ -63,14 +63,14 @@ pj = twoKinds('\tThe model converges\n\t::audience:expert\n\t\tExpert english\n\
 pj._versionChoice = { lang: 'fr', audience: 'expert' };
 check('the deeper block wins wherever it is written', versionView(pj.slides[0].elements[0], pj).content === 'Expert FR', versionView(pj.slides[0].elements[0], pj).content);
 const { translationEntries } = await R('core/translations.js');
-pj = parseGl('.project {T}\n.version {lang} label:Language values:en,fr\n.slide {S} id:1\n.element.table id:7 x:100 y:850 width:900 height:200\n\t| Model | Error |\n\t| A | 0.1 |\n');
+pj = parseGl('.project {T}\n.version {lang} label:Language values:en,fr\n.slide {S} id:1\n.table id:7 x:100 y:850 width:900 height:200\n\t| Model | Error |\n\t| A | 0.1 |\n');
 const cells = translationEntries(pj).filter(e => e.key.startsWith('e:7|'));
 cells[0].write('fr', 'Modèle');
 check('one cell translated: the others still missing (their words copied, not translated), a number counts as done',
     JSON.stringify(cells.map(e => e.read('fr').translated)) === '[true,false,false,true]', JSON.stringify(cells.map(e => [e.key, e.read('fr').translated])));
 
 const { removeValue, renameValue } = await R('core/versionEdits.js');
-const named = () => parseGl('.project {T}\n.version {lang} label:Language values:en,fr,es\n.section {Intro}\n\t::lang:es {Introducción}\n.slide {Results} id:1\n\t::lang:es {Resultados}\n.notes\n\tHello\n\t::lang:es\n\t\tHola\n.element.text id:3 x:0 y:0 width:100 height:50\n\tHi\n\t::lang:es\n\t\tHola\n');
+const named = () => parseGl('.project {T}\n.version {lang} label:Language values:en,fr,es\n.section {Intro}\n\t::lang:es {Introducción}\n.slide {Results} id:1\n\t::lang:es {Resultados}\n.notes\n\tHello\n\t::lang:es\n\t\tHola\n.text id:3 x:0 y:0 width:100 height:50\n\tHi\n\t::lang:es\n\t\tHola\n');
 let pv = named();
 removeValue('lang', 'es', pv);
 let reopened = 'reopens';
@@ -94,12 +94,12 @@ const DECK = `.project {Talk} glversion:2 width:1920 height:1080 nextid:20
 .slide {Results} id:1
 .notes
 	Start with the number.
-.element.text id:3 x:100 y:80 width:1200 height:120
+.text id:3 x:100 y:80 width:1200 height:120
 	The error $x < 1$ is **small**
-.element.table id:4 x:100 y:300 width:800 height:200
+.table id:4 x:100 y:300 width:800 height:200
 	| One | Two |
 	| Three | Four |
-.element.columns id:5 x:100 y:600 width:1700 height:300
+.columns id:5 x:100 y:600 width:1700 height:300
 	.column width:60
 	Method
 	.column width:40
@@ -107,7 +107,7 @@ const DECK = `.project {Talk} glversion:2 width:1920 height:1080 nextid:20
 
 .slide {End} id:6
 	::lang:fr {Fin}
-.element.text id:7 x:100 y:80 width:1200 height:120
+.text id:7 x:100 y:80 width:1200 height:120
 	Thanks
 	::lang:fr
 		Merci
@@ -295,7 +295,7 @@ check('…both chosen: the languages added', JSON.stringify(await app(async () =
 
 // ---------- macros naming versions the file doesn't declare (an imported file's) ----------
 await app(async () => {
-    window.__files['/w/lib.gl'] = '.define {card} width:900 height:300\n\t.element.text name:title x:0 y:0 width:900 height:120\n\t\tTitle\n\t\t::lang:de\n\t\t\tTitel\n';
+    window.__files['/w/lib.gl'] = '.define {card} width:900 height:300\n\t.text name:title x:0 y:0 width:900 height:120\n\t\tTitle\n\t\t::lang:de\n\t\t\tTitel\n';
     window.__files['/w/uses.gl'] = '.project {Uses} glversion:2 width:1920 height:1080 nextid:5\n.version {lang} label:Language values:en,fr\n.import {lib.gl}\n\n.slide {One} id:1\n';
     await (await import('/ui/project.js')).openProjectByPath('/w/uses.gl');
 });

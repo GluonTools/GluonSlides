@@ -7,7 +7,7 @@
 //   	::title                 overrides come first, one per element,
 //   		Results             addressed by the element's name
 //   	::frame bg:#fee2e2
-//   	.element.text x:10 ...  then extra elements (this instance only)
+//   	.text x:10 ...  then extra elements (this instance only)
 // ============================================================
 
 import { registerElementLang, BOX } from '../../core/gl/elements.js';

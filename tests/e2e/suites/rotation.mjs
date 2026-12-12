@@ -14,12 +14,12 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Turn} version:2 width:1920 height:1080 grid:0 nextid:40
 .slide {S} id:1
-.element.shape id:2 x:600 y:400 width:400 height:200 bg:#93c5fd
-.element.shape id:3 x:1400 y:700 width:200 height:100 bg:#fca5a5
-.element.path id:4 from:2@right to:3@left x:0 y:0 width:10 height:10 strokeWidth:4
+.shape id:2 x:600 y:400 width:400 height:200 bg:#93c5fd
+.shape id:3 x:1400 y:700 width:200 height:100 bg:#fca5a5
+.path id:4 from:2@right to:3@left x:0 y:0 width:10 height:10 strokeWidth:4
 \t0 0
 \t1 1
-.element.path id:5 x:200 y:900 width:400 height:1 strokeWidth:4
+.path id:5 x:200 y:900 width:400 height:1 strokeWidth:4
 \t0 0.5
 \t1 0.5
 `;
@@ -45,7 +45,7 @@ check('the panel turns it', els[0].rotate === 90 && (await app(() => document.qu
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 const back = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).slides[0].elements[0].rotate, gl);
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString());
-check('.gl rotate:90, read back; exports turned', /\.element\.shape id:2 [^\n]*rotate:90/.test(gl) && back === 90 && html.includes('transform:rotate(90deg)'));
+check('.gl rotate:90, read back; exports turned', /\.shape id:2 [^\n]*rotate:90/.test(gl) && back === 90 && html.includes('transform:rotate(90deg)'));
 
 // connector: the right side of a box turned 90° is at the bottom of what you see
 const conn = els[2];

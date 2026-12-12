@@ -42,7 +42,7 @@ check('5 shapes added, last selected', st.els.length === 5);
 check('dot preset', dot.kind === 'ellipse' && dot.lockAspect === 'yes' && dot.width === 24 && dot.borderWidth === 0);
 const radii = await page.$$eval('#slide-canvas > .canvas-element > .shape-fill', ns => ns.map(n => n.style.borderRadius));
 check('border-radius per kind', JSON.stringify(radii) === JSON.stringify(['', '32px', '50%', '50%', '50%']), JSON.stringify(radii));
-const lines = st.gl.split('\n').filter(l => l.startsWith('.element.shape'));
+const lines = st.gl.split('\n').filter(l => l.startsWith('.shape'));
 check('plain rect writes no new props', !/kind:|radius:|lockAspect:/.test(lines[0]), lines[0]);
 check('rounded writes radius', /radius:32/.test(lines[1]));
 check('circle writes kind:circle, its centre and radius (no box)', /kind:circle cx:[\d.]+ cy:[\d.]+ r:150/.test(lines[3]) && !/width:/.test(lines[3]), lines[3]);

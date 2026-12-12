@@ -15,11 +15,11 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const GL = `.project {Caches} version:2 width:1920 height:1080 grid:0 nextid:80
 .slide {One} id:1
-.element.text id:2 x:100 y:100 width:800 height:100 fontSize:40
+.text id:2 x:100 y:100 width:800 height:100 fontSize:40
 	Euler: $e^{i\\pi} + 1 = 0$
-.element.figure id:3 x:1000 y:100 width:400 height:300 filePath:figures/dot.png
+.figure id:3 x:1000 y:100 width:400 height:300 filePath:figures/dot.png
 .slide {Two} id:4
-.element.text id:5 x:100 y:100 width:800 height:100 fontSize:40
+.text id:5 x:100 y:100 width:800 height:100 fontSize:40
 	Euler: $e^{i\\pi} + 1 = 0$
 `;
 await page.goto(`${BASE_URL}/index.html`);

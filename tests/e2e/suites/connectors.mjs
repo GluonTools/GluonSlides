@@ -14,9 +14,9 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Links} version:2 width:1920 height:1080 grid:0 nextid:40
 .slide {S} id:1
-.element.shape id:2 x:100 y:400 width:300 height:200 bg:#93c5fd
-.element.shape id:3 name:B x:1200 y:200 width:300 height:200 bg:#fca5a5
-.element.path id:4 from:2@right to:{B}@left route:elbow end:arrow x:0 y:0 width:10 height:10 strokeWidth:4
+.shape id:2 x:100 y:400 width:300 height:200 bg:#93c5fd
+.shape id:3 name:B x:1200 y:200 width:300 height:200 bg:#fca5a5
+.path id:4 from:2@right to:{B}@left route:elbow end:arrow x:0 y:0 width:10 height:10 strokeWidth:4
 \t0 0
 \t1 1
 `;
@@ -50,7 +50,7 @@ check('curved: a cubic Bézier leaving each side square', els[2].curve === 'bezi
     && (await app(() => document.querySelector('#slide-canvas [data-element-id="4"] svg > path')?.getAttribute('d') || '')).includes('C'),
     JSON.stringify([els[2].curve, await app(() => document.querySelector('#slide-canvas [data-element-id="4"] svg > path')?.getAttribute('d'))]));
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-check('.gl keeps the ends and the route', /\.element\.path id:4 [^\n]*from:2@right to:\{B\}@left route:curved/.test(gl) || /from:2@right/.test(gl) && /to:"?\{B\}@left"?/.test(gl) && /route:curved/.test(gl), gl.split('\n').find(l => l.includes('.element.path id:4')));
+check('.gl keeps the ends and the route', /\.path id:4 [^\n]*from:2@right to:\{B\}@left route:curved/.test(gl) || /from:2@right/.test(gl) && /to:"?\{B\}@left"?/.test(gl) && /route:curved/.test(gl), gl.split('\n').find(l => l.includes('.path id:4')));
 
 // drawing a line from shape to shape attaches it
 const toClient = (x, y) => app(([x, y]) => { const r = document.getElementById('slide-canvas').getBoundingClientRect(); const s = r.width / 1920; return [r.left + x * s, r.top + y * s]; }, [x, y]);

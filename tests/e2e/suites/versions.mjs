@@ -15,7 +15,7 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 const app = (fn, arg) => page.evaluate(fn, arg);
 
 const BODY = `.slide {One} id:1
-.element.text id:3 x:100 y:80 width:1200 height:120
+.text id:3 x:100 y:80 width:1200 height:120
 	The model converges
 	\\::lang:fr is text here
 	::lang:fr
@@ -24,7 +24,7 @@ const BODY = `.slide {One} id:1
 		The loss is convex
 		::lang:fr
 			La perte est convexe
-.element.shape id:4 x:10 y:10 width:100 height:100 visible:"=audience == 'expert'"
+.shape id:4 x:10 y:10 width:100 height:100 visible:"=audience == 'expert'"
 	::audience:general hidden:yes
 `;
 const GL = `.project {Versions} version:2 width:1920 height:1080 nextid:10
@@ -66,7 +66,7 @@ const reread = await app(async (gl) => { const m = await import('/tests/e2e/page
 check('written back: .version lines after .project, blocks under the text, nested one level in', r.written.includes('.version {lang} label:Language values:en,fr\n.version {audience} values:general,expert\n')
     && r.written.includes('\tThe model converges\n\t\\::lang:fr is text here\n\t::lang:fr\n\t\tLe modèle converge\n\t::audience:expert width:1400\n\t\tThe loss is convex\n\t\t::lang:fr\n\t\t\tLa perte est convexe\n')
     && r.written.includes('\t::audience:general hidden:yes') && reread === 2, r.written.split('\n').filter(l => !l.startsWith('#')).slice(0, 18).join(' ⏎ '));
-check('glversion: written (version: of older files still read)', /^\.project \{Versions\} type:slides glversion:2 /m.test(r.written) && !/ version:/.test(r.written), (r.written.match(/^\.project.*$/m) || [''])[0]);
+check('glversion: written (version: of older files still read)', /^\.project \{Versions\} type:slides glversion:3 /m.test(r.written) && !/ version:/.test(r.written), (r.written.match(/^\.project.*$/m) || [''])[0]);
 
 // kept through an edit and undo (the project's state)
 const kept = await app(async () => {
@@ -84,9 +84,9 @@ const bad = await app(async () => {
     const m = await import('/tests/e2e/page-api.js');
     const msg = (t) => { try { m.parseProjectContent(t); return 'parsed'; } catch (e) { return e.message; } };
     return {
-        undeclared: msg('.project {X}\n.slide {S} id:1\n.element.text id:2\n\ta\n\t::lang:fr\n\t\tb\n'),
-        value: msg('.project {X}\n.version {lang} values:en,fr\n.slide {S} id:1\n.element.text id:2\n\ta\n\t::lang:es\n\t\tb\n'),
-        after: msg('.project {X}\n.version {lang} values:en,fr\n.slide {S} id:1\n.element.text id:2\n\ta\n\t::lang:fr\n\t\tb\n\tc\n'),
+        undeclared: msg('.project {X}\n.slide {S} id:1\n.text id:2\n\ta\n\t::lang:fr\n\t\tb\n'),
+        value: msg('.project {X}\n.version {lang} values:en,fr\n.slide {S} id:1\n.text id:2\n\ta\n\t::lang:es\n\t\tb\n'),
+        after: msg('.project {X}\n.version {lang} values:en,fr\n.slide {S} id:1\n.text id:2\n\ta\n\t::lang:fr\n\t\tb\n\tc\n'),
         noValues: msg('.project {X}\n.version {lang}\n'),
         twice: msg('.project {X}\n.version {lang} values:en\n.version {lang} values:fr\n'),
         badKey: msg('.project {X}\n.version {lang} values:en default:fr\n'),
@@ -101,7 +101,7 @@ check('….version without values, twice, or with a setting it doesn\'t take: er
 const macro = await app(async () => {
     const m = await import('/tests/e2e/page-api.js');
     try {
-        const p = m.parseProjectContent('.project {X}\n.define {badge} width:100 height:50\n\t.element.text name:title x:0 y:0 width:100 height:50\n\t\tHi\n.slide {S} id:1\n.macro.badge id:2 x:0 y:0 width:100 height:50\n\t::title\n\t\tHello\n');
+        const p = m.parseProjectContent('.project {X}\n.define {badge} width:100 height:50\n\t.text name:title x:0 y:0 width:100 height:50\n\t\tHi\n.slide {S} id:1\n.macro.badge id:2 x:0 y:0 width:100 height:50\n\t::title\n\t\tHello\n');
         return JSON.stringify(p.slides[0].elements[0].versions || null);
     } catch (e) { return 'error: ' + e.message; }
 });

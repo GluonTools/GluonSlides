@@ -17,13 +17,13 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 const GL = `.project {Versions} glversion:2 width:1920 height:1080 nextid:10
 .version {lang} label:Language values:en,fr
 .slide {One} id:1
-.element.text id:3 x:100 y:80 width:1200 height:120
+.text id:3 x:100 y:80 width:1200 height:120
 	The model converges
 	::lang:fr
 		Le modèle converge
-.element.text id:4 x:100 y:400 width:800 height:120
+.text id:4 x:100 y:400 width:800 height:120
 	Not yet
-.element.button id:5 x:100 y:700 width:300 height:80
+.button id:5 x:100 y:700 width:300 height:80
 	Go
 `;
 const open = (gl) => app(async (gl) => { await (await import('/ui/project.js')).openProjectByPath('/x/V/V.gl', gl); }, gl);
@@ -61,11 +61,11 @@ await select(5);
 await page.fill('[data-prop="content"]', 'Allez');
 await page.waitForTimeout(250);
 let gl = await file();
-check('a button\'s label typed in French: into ::lang:fr, the English kept', gl.includes('\tGo\n\t::lang:fr\n\t\tAllez'), gl.split('.element.button')[1]);
+check('a button\'s label typed in French: into ::lang:fr, the English kept', gl.includes('\tGo\n\t::lang:fr\n\t\tAllez'), gl.split('.button')[1]);
 await page.fill('[data-prop="x"]', '150');
 await page.waitForTimeout(250);
 gl = await file();
-check('…its x: shared (the object\'s own)', /\.element\.button id:5 x:150 /.test(gl) && !gl.includes('::lang:fr x:'), gl.split('.element.button')[1]);
+check('…its x: shared (the object\'s own)', /\.button id:5 x:150 /.test(gl) && !gl.includes('::lang:fr x:'), gl.split('.button')[1]);
 
 // 🌐 a setting only in French, ↺ back
 const pin = await app(() => Boolean(document.querySelector('[data-version-pin="y"]')));
@@ -75,7 +75,7 @@ await page.waitForTimeout(250);
 await page.fill('[data-prop="y"]', '650');
 await page.waitForTimeout(250);
 gl = await file();
-check('🌐 then a value: written in ::lang:fr, the shared one kept', /::lang:fr y:650/.test(gl) && /\.element\.button id:5 x:150 y:700 /.test(gl), gl.split('.element.button')[1]);
+check('🌐 then a value: written in ::lang:fr, the shared one kept', /::lang:fr y:650/.test(gl) && /\.button id:5 x:150 y:700 /.test(gl), gl.split('.button')[1]);
 const tagged = await app(() => Boolean(document.querySelector('.version-field-tag') && document.querySelector('[data-version-reset="y"]')));
 check('…the field tagged FR with a ↺', tagged, '');
 
@@ -97,7 +97,7 @@ check('a drag in French: the French y moves, the shared one stays', moved.shared
 await page.click('[data-version-reset="y"]');
 await page.waitForTimeout(250);
 gl = await file();
-check('↺: back to the shared value (the block keeps only the words)', !/::lang:fr y:/.test(gl) && gl.includes('\t::lang:fr\n\t\tAllez'), gl.split('.element.button')[1]);
+check('↺: back to the shared value (the block keeps only the words)', !/::lang:fr y:/.test(gl) && gl.includes('\t::lang:fr\n\t\tAllez'), gl.split('.button')[1]);
 
 await choose('en');
 check('back in English: the English words', (await textOf(5)) === 'Go' && (await textOf(3)) === 'The model converges', await textOf(5));
@@ -145,15 +145,15 @@ check('Remove (twice): gone', !(await file()).includes('.version {audience}'), '
 const GL2 = `.project {V2} glversion:2 width:1920 height:1080 nextid:20
 .version {lang} label:Language values:en,fr
 .define {badge} width:400 height:100
-	.element.text name:title x:0 y:0 width:400 height:100
+	.text name:title x:0 y:0 width:400 height:100
 		Hi
 .slide {One} id:1
-.element.columns id:3 x:100 y:80 width:1200 height:300
+.columns id:3 x:100 y:80 width:1200 height:300
 	.column width:60
 	Left
 	.column width:40
 	Right
-.element.table id:4 x:100 y:500 width:800 height:200
+.table id:4 x:100 y:500 width:800 height:200
 	| a | b |
 	| c | d |
 .macro.badge id:5 x:100 y:800 width:400 height:100
@@ -184,8 +184,8 @@ const edited = await app(async () => {
     (await import('/editor/editor.js')).renderEditor();
     return { file: m.serializeProject(), shared: els[0].columns[0].content, sharedCell: els[1].rows[1][1] };
 });
-check('a column edited in French: into ::lang:fr (its words; widths stay the object\'s)', edited.file.includes('\t::lang:fr\n\t\t.column\n\t\tGauche\n\t\t.column\n\t\tRight') && edited.shared === 'Left', edited.file.split('.element.columns')[1].split('.element.table')[0]);
-check('a cell edited in French: the rows into ::lang:fr, the English kept', edited.file.includes('\t::lang:fr\n\t\t| a | b |\n\t\t| c | dé |') && edited.sharedCell === 'd', edited.file.split('.element.table')[1].split('.macro')[0]);
+check('a column edited in French: into ::lang:fr (its words; widths stay the object\'s)', edited.file.includes('\t::lang:fr\n\t\t.column\n\t\tGauche\n\t\t.column\n\t\tRight') && edited.shared === 'Left', edited.file.split('.columns')[1].split('.table')[0]);
+check('a cell edited in French: the rows into ::lang:fr, the English kept', edited.file.includes('\t::lang:fr\n\t\t| a | b |\n\t\t| c | dé |') && edited.sharedCell === 'd', edited.file.split('.table')[1].split('.macro')[0]);
 await page.waitForTimeout(200);
 const colsDrawn = await app(() => document.querySelector('#slide-canvas [data-element-id="3"]').textContent.replace(/\s+/g, ' ').trim());
 check('…drawn in French', colsDrawn.includes('Gauche'), colsDrawn);

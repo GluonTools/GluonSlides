@@ -31,7 +31,7 @@ export function pathAt(line, ch) {
     }
     word = word.trim();
     if (!word || /^[a-z][a-z0-9+.-]*:\/\//i.test(word) || /^(?:mailto|tel):/i.test(word)) return null;
-    if (/^\.[A-Za-z]/.test(word)) return null; // a directive (.slide, .element.figure), not ./ or ../
+    if (/^\.[A-Za-z]/.test(word)) return null; // a directive (.slide, .figure), not ./ or ../
     if (!EXTENSION.test(word)) return null; // a file has an extension (figures/plot.png, macros.gl)
     if (!/[\\/]/.test(word) && !/^[\w.-]+$/.test(word)) return null;
     if (/^[\d.]+$/.test(word)) return null; // a number (0.5)

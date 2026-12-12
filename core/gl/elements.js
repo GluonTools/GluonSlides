@@ -6,7 +6,7 @@
 // too. No state, no DOM.
 //
 // ELEMENT LANGUAGE CONTRACT — registerElementLang({
-//   type        'shape': written .element.shape
+//   type        'shape': written .shape
 //   params      { name: field, … } in the order they are written; a
 //               field is { kind, label, doc, values, labels, min, max,
 //               step, default }:

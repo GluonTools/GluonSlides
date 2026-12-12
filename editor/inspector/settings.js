@@ -33,7 +33,7 @@ const DEFAULT_SETTINGS = {
 
 const TOKEN_COLOR_FIELDS = [
     { key: 'directiveStruct', label: 'Structural (.project, .slide)', cssVar: '--gl-tok-directive-struct' },
-    { key: 'directiveElement', label: 'Element (.element.*)', cssVar: '--gl-tok-directive-element' },
+    { key: 'directiveElement', label: 'Element (.text, .shape…)', cssVar: '--gl-tok-directive-element' },
     { key: 'braceArg', label: 'Brace args ({Title})', cssVar: '--gl-tok-brace-arg' },
     { key: 'paramKey', label: 'Parameter keys (id:, x:)', cssVar: '--gl-tok-param-key' },
     { key: 'paramNum', label: 'Numbers', cssVar: '--gl-tok-param-num' },

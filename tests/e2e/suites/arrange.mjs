@@ -146,7 +146,7 @@ await page.click('[data-action="align"][data-arg="left"]');
 all = await els();
 check('align: the locked one is the anchor and stays', all[0].x === 100 && all[1].x === 100, JSON.stringify(all.map(e => e.x)));
 const saved = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-check('.gl: locked:yes', /\.element\.shape id:2 locked:yes /.test(saved), saved.split('\n').find(l => l.includes('id:2')));
+check('.gl: locked:yes', /\.shape id:2 locked:yes /.test(saved), saved.split('\n').find(l => l.includes('id:2')));
 const back = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).slides[0].elements[0].locked, saved);
 check('.gl: read back', back === 'yes');
 await page.mouse.click(700, 920);

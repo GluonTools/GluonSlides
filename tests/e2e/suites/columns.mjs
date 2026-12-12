@@ -111,7 +111,7 @@ await app(async () => {
     c.divider = 'line';
 });
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-const block = gl.slice(gl.indexOf('.element.columns'));
+const block = gl.slice(gl.indexOf('.columns'));
 check('.gl: .column lines with their settings', /\n\t\.column width:60\n\tLeft\n\n\t\\\\\.column is text here\n\t\\\.dot line\n\t\.column width:40 valign:center align:right\n\tRight/.test(block), block.slice(0, 200));
 const back = await app(async (t) => (await import('/tests/e2e/page-api.js')).parseProjectContent(t).slides[0].elements[0], gl);
 check('.gl: read back exactly', JSON.stringify(back.columns) === JSON.stringify([{ width: 60, content: 'Left\n\n.column is text here\n.dot line' }, { width: 40, content: 'Right', valign: 'center', align: 'right' }]) && back.divider === 'line', JSON.stringify(back.columns));

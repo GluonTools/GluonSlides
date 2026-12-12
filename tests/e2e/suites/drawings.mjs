@@ -70,7 +70,7 @@ check('…each becomes an instance; the small path stays a path', JSON.stringify
 check('…the same drawing at another size, with its step: the same definition', moved.s2[0].type === 'macro' && moved.s2[0].ref === 'drawing-1' && moved.s2[0].width === 600 && moved.s2[0].step === 2, moved.s2);
 check('…defined once in drawings.gl, imported by the project', moved.defs.length === 1 && moved.defs[0].points === 30 && moved.imports.includes('drawings.gl'), moved);
 const lib = await app(() => window.__saved['drawings.gl'] || '');
-check('…drawings.gl written: .define {drawing-1} with its outline', /\.define \{drawing-1\} width:300 height:200/.test(lib) && /\.element\.path name:outline/.test(lib), lib.slice(0, 160));
+check('…drawings.gl written: .define {drawing-1} with its outline', /\.define \{drawing-1\} width:300 height:200/.test(lib) && /\.path name:outline/.test(lib), lib.slice(0, 160));
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
 check('…the slide keeps one line: .macro.drawing-1 … (no points)', /\.import \{drawings\.gl\}/.test(gl) && /\.macro\.drawing-1 id:2 x:100 y:100 width:300 height:200/.test(gl) && !/0\.9\d+ 0\.\d+\n\t0\.9/.test(gl), gl.split('\n').filter(l => /drawing|import/.test(l)));
 await app(() => document.querySelector('[data-pf-close]')?.click());

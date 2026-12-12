@@ -66,10 +66,10 @@ const GL = `.project {Live} version:2 width:1920 height:1080 grid:0 nextid:50
 .vars alpha:0.05 n:12
 
 .slide {Gauss} id:1
-.element.text id:2 x:100 y:60 width:1700 height:120 fontSize:40
+.text id:2 x:100 y:60 width:1700 height:120 fontSize:40
 	Error \\var{alpha}[%.1%], $\\mu = \\var{mu}[%.2f]$, n = \\var{n}, missing \\var{nope}, code \`\\var{n}\`
-.element.slider id:3 x:100 y:900 width:700 height:80 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\\mu$"
-.element.plot id:4 x:100 y:200 width:1200 height:650 lang:python xmin:-5 xmax:5 xlabel:"$x$"
+.slider id:3 x:100 y:900 width:700 height:80 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\\mu$"
+.plot id:4 x:100 y:200 width:1200 height:650 lang:python xmin:-5 xmax:5 xlabel:"$x$"
 	.curve color:@primary width:4 label:"$\\mathcal{N}(\\mu, 1)$"
 	y = exp(-(x - mu)**2 / 2) / sqrt(2*pi)
 	.curve color:#dc2626 dash:dashed lang:latex

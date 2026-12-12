@@ -6,11 +6,11 @@
 // presenting and in an exported HTML (core/liveEngine.js), and what is
 // chosen there doesn't change the file; `value` is where they start.
 //
-//   .element.checkbox  id:3 var:show_fit value:yes label:"Show the fit"
-//   .element.numberbox id:4 var:n min:1 max:1000 increment:1 value:100 label:"Samples"
-//   .element.textbox   id:5 var:method value:"Adam" label:"Optimiser"
-//   .element.choice    id:6 var:opts options:"Adam, SGD, NGD" value:"Adam" multiple:no label:"Methods"
-//   .element.choice    id:7 var:run source:data/runs.csv use:header original:"/home/me/exp/runs.csv"
+//   .checkbox  id:3 var:show_fit value:yes label:"Show the fit"
+//   .numberbox id:4 var:n min:1 max:1000 increment:1 value:100 label:"Samples"
+//   .textbox   id:5 var:method value:"Adam" label:"Optimiser"
+//   .choice    id:6 var:opts options:"Adam, SGD, NGD" value:"Adam" multiple:no label:"Methods"
+//   .choice    id:7 var:run source:data/runs.csv use:header original:"/home/me/exp/runs.csv"
 //
 // A choice may take its options from a file in the project (copied into
 // data/ and followed when the original changes): a CSV's column names

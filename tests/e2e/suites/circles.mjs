@@ -16,9 +16,9 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Circles} version:2 width:1920 height:1080 grid:0 nextid:80
 .slide {One} id:1
-.element.slider id:2 x:100 y:950 width:600 height:70 var:s min:1 max:5 step:0.5 value:0
-.element.shape id:3 kind:circle cx:960 cy:500 r:=40*s bg:#93c5fd
-.element.shape id:4 kind:circle cx:300 cy:300 r:100 bg:#fca5a5
+.slider id:2 x:100 y:950 width:600 height:70 var:s min:1 max:5 step:0.5 value:0
+.shape id:3 kind:circle cx:960 cy:500 r:=40*s bg:#93c5fd
+.shape id:4 kind:circle cx:300 cy:300 r:100 bg:#fca5a5
 `;
 await page.goto(`${BASE_URL}/index.html`);
 await app(async (gl) => {
@@ -38,7 +38,7 @@ let e = await els();
 check('the circle by centre and radius: r = 40·s = 40, its box around (960, 500)', e[1].r === 40 && e[1].x === 920 && e[1].y === 460 && e[1].width === 80 && e[1].height === 80, e[1]);
 check('a plain circle: box from cx, cy, r', e[2].x === 200 && e[2].width === 200 && e[2].lockAspect === 'yes', e[2]);
 let text = await saved();
-check('written as kind:circle cx cy r (no box)', text.includes('.element.shape id:3 kind:circle cx:960 cy:500 r:"=40*s"') && text.includes('.element.shape id:4 kind:circle cx:300 cy:300 r:100 bg:#fca5a5') && !/id:4[^\n]*width:/.test(text), text.split('\n').filter(l => l.includes('kind:circle')));
+check('written as kind:circle cx cy r (no box)', text.includes('.shape id:3 kind:circle cx:960 cy:500 r:"=40*s"') && text.includes('.shape id:4 kind:circle cx:300 cy:300 r:100 bg:#fca5a5') && !/id:4[^\n]*width:/.test(text), text.split('\n').filter(l => l.includes('kind:circle')));
 
 // a slider grows it about its centre, on the canvas
 await app(() => { const i = document.querySelector('#slide-canvas [data-element-id="2"] input'); i.value = '3'; i.dispatchEvent(new Event('input', { bubbles: true })); });

@@ -27,12 +27,12 @@ const files = {
 .vars alpha:7 mu:2
 .style.text {title} fontSize:20 fontColor:@accent textAlign:right
 .define {badge} width:100 height:100
-\t.element.shape name:frame x:0 y:0 width:100 height:100 bg:@muted
+\t.shape name:frame x:0 y:0 width:100 height:100 bg:@muted
 .slide {Alpha one} id:1
-.element.text id:2 style:title x:100 y:100 width:800 height:200
+.text id:2 style:title x:100 y:100 width:800 height:200
 \tAlpha \\var{alpha} $\\R$ \\cite{other2020}
 .macro.badge id:3 x:100 y:400 width:300 height:300
-.element.text id:4 x:500 y:400 width:600 height:300
+.text id:4 x:500 y:400 width:600 height:300
 \t\\printbibliography
 `,
     '/p/A/bibliography.bib': '@book{other2020, author = {Other, Ann}, title = {Another Book}, publisher = {Elsewhere}, year = 2020}',

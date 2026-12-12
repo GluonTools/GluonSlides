@@ -11,7 +11,7 @@
 // level in) the text in that version; blocks nest (French inside expert:
 // the deeper wins). hidden:yes hides it in that version.
 //
-//   .element.text id:3 x:100 y:80 width:1200 height:120
+//   .text id:3 x:100 y:80 width:1200 height:120
 //   	The model converges
 //   	::lang:fr
 //   		Le modèle converge

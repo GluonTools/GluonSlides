@@ -11,7 +11,7 @@ const { parseGl } = await import('../../core/gl/glformat.js');
 applyProjectData(parseGl(`.project {Parts} version:2 width:1920 height:1080 grid:20 nextid:80
 .master {Footer} id:50
 .slide {One} id:1
-.element.text id:2 x:100 y:100 width:800 height:100
+.text id:2 x:100 y:100 width:800 height:100
 	First
 .slide {Two} id:3
 `));
