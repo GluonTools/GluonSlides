@@ -12,6 +12,7 @@
 // ============================================================
 
 import { state, pyApi } from './state.js';
+import { inlineFamilies } from './inlineCalls.js';
 
 const FONT_DIR = 'libs/fonts';
 
@@ -205,10 +206,23 @@ export async function loadSystemFonts() {
 // ---------- Export ----------
 
 /** Every font family used by text in the project (slides and macros). */
+/** An element's own strings that may hold words (content, cells, labels…), not its children's. */
+function wordsOf(el) {
+    const out = [];
+    const walk = (v, depth) => {
+        if (typeof v === 'string') { if (v.includes('fontFamily:')) out.push(v); }
+        else if (depth < 4 && v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { if (k !== 'children' && k !== 'extras') walk(x, depth + 1); });
+    };
+    walk(el, 0);
+    return out;
+}
+
 function usedFamilies(p) {
     const used = new Set();
     const visit = (elements) => (elements || []).forEach(el => {
         if (el.fontFamily) used.add(String(el.fontFamily));
+        // fonts named on words: .style fontFamily:… {…} (core/inlineCalls.js)
+        wordsOf(el).forEach(t => inlineFamilies(t).forEach(f => used.add(String(f))));
         visit(el.children);
         visit(el.extras);
         (el.overrides || []).forEach(o => { if (o.props && o.props.fontFamily) used.add(String(o.props.fontFamily)); });

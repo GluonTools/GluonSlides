@@ -18,13 +18,15 @@
 // (\var{…}, \cite{…}, \ref{…}: the whole command), a line's front (#, -,
 // 1., >, its indentation), HTML tags, addresses. Words inside marks that
 // go around them (**bold**, *italic*, __…__, ~~…~~, \textbf{…},
-// \textcolor{c}{…}, a link's [text](target)) are translated on their own
+// \textcolor{c}{…}, .style fontColor:red {…}, a link's [text](target)) are translated on their own
 // and put back as one piece, the marks around them: the sentence holding
 // them sees one mark there (a model moves an opening and a closing mark
 // apart from the words between them). Each line is a segment (blank
 // lines and line breaks kept); a line with nothing to translate is kept
 // as it is. No DOM.
 // ============================================================
+
+import { inlineCallAt } from './inlineCalls.js';
 
 /** Commands whose last braced argument is words (translated): their name -> how many arguments before it. */
 const WORD_COMMANDS = {
@@ -65,6 +67,10 @@ function cutLine(s) {
         // ($…$: no space just inside, no digit right after: "$5 and $10" is money, not math)
         if ((m = at(/\$\$[\s\S]*?\$\$/y)) || (m = at(/\$(?=[^\s$])(?:[^$\\\n]|\\.)*?[^\s\\]\$(?!\d)/y)) || (m = at(/\$[^\s$\d]\$/y)) || (m = at(/\\\([\s\S]*?\\\)/y)) || (m = at(/\\\[[\s\S]*?\\\]/y))) {
             flush(); keep(m); i += m.length; continue;
+        }
+        // a style on words: .style fontColor:red {words}, .important {words}: its words translated
+        if (ch === '.' && (m = inlineCallAt(s, i, () => true))) {
+            flush(); span(m.open, m.inner, '}'); i = m.end; continue;
         }
         // a variable written .name (.err_pct[%.1f], .res[pick].acc), not inside a word
         if (ch === '.' && !/[\w.]/.test(s[i - 1] || '') && (m = at(/\.[A-Za-z_]\w*(?:\.\w+|\[[^\]\n]*\])*/y))) {

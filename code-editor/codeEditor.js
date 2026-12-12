@@ -10,7 +10,7 @@
 // ============================================================
 
 import { scanGlLine } from './tokenizer.js';
-import { glHints, contextAt, definitionAt, variableNames } from './providers.js';
+import { glHints, contextAt, definitionAt, variableNames, callNames } from './providers.js';
 
 const ACTIVE_LINE_CLASS = 'gl-active-line';
 
@@ -30,7 +30,9 @@ function defineGluonMode(CodeMirror) {
                 // a plot's body: its formulas use variables by name
                 if (/^\S/.test(stream.string)) st.plot = /^\.(?:element\.)?plot\b/.test(stream.string);
                 const vars = typeof opts.variables === 'function' ? opts.variables() : null;
-                st.queue = markVariables(scanned.tokens.filter(t => t.value !== ''), vars, st.plot && /^\s/.test(stream.string));
+                const inPlot = st.plot && /^\s/.test(stream.string);
+                const calls = !inPlot && typeof opts.calls === 'function' ? opts.calls() : null;
+                st.queue = markVariables(markCalls(scanned.tokens.filter(t => t.value !== ''), calls), vars, inPlot);
                 // settings given by formulas (x:"=860 + 300*mu"): their variables too
                 st.queue = markFormulaParams(st.queue, vars);
             }
@@ -82,6 +84,28 @@ function markVariables(tokens, vars, inPlot) {
             } else if (dotted) {
                 out.push({ type: tok.type, value: '.' }, { type: 'var', value: name });
             } else out.push({ type: 'var', value: m[0] });
+            last = m.index + m[0].length;
+        }
+        if (last < tok.value.length) out.push({ type: tok.type, value: tok.value.slice(last) });
+    });
+    return out;
+}
+
+// .name settings… { : a call on words (core/inlineCalls.js), its name coloured
+// (a text line starting with one is written \.name in the file: the backslash at the line's start)
+const CALL_RE = /(?<=^|^[ \t]*\\|[\s([{>=,;+\-*/|"'«])\.([A-Za-z][\w-]*)(?=(?:[ \t]+[A-Za-z]\w*:(?:"(?:[^"\\\n]|\\.)*"|[^\s{}"]+))*[ \t]*\{)/g;
+
+/** The calls on words in a text's lines (.style …{, .important {): their names. */
+function markCalls(tokens, calls) {
+    if (!calls || !calls.size) return tokens;
+    const out = [];
+    tokens.forEach(tok => {
+        if (tok.type !== 'body-text') { out.push(tok); return; }
+        let last = 0;
+        for (const m of tok.value.matchAll(CALL_RE)) {
+            if (!calls.has(m[1])) continue;
+            if (m.index > last) out.push({ type: tok.type, value: tok.value.slice(last, m.index) });
+            out.push({ type: 'call', value: m[0] });
             last = m.index + m[0].length;
         }
         if (last < tok.value.length) out.push({ type: tok.type, value: tok.value.slice(last) });
@@ -142,6 +166,8 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
     // the names coloured as variables (refreshVariables: again from the providers)
     let names = variableNames();
     const variables = () => names;
+    let callList = callNames();
+    const calls = () => callList;
 
     const historyStep = (ed, which) => {
         if (ed.historySize()[which] > 0 || !onHistoryEnd) ed[which]();
@@ -149,7 +175,7 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
     };
     const cm = CodeMirror(host, {
         value: '',
-        mode: { name: 'gluon', variables },
+        mode: { name: 'gluon', variables, calls },
         lineNumbers: false,
         indentWithTabs: true,
         indentUnit: tabSize,
@@ -309,9 +335,12 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
         /** The variables' names asked of the providers again; coloured again if they changed. */
         refreshVariables() {
             const next = variableNames();
-            if (next.size === names.size && [...next].every(n => names.has(n))) return;
+            const nextCalls = callNames();
+            const same = (a, b) => a.size === b.size && [...a].every(n => b.has(n));
+            if (same(next, names) && same(nextCalls, callList)) return;
             names = next;
-            cm.setOption('mode', { name: 'gluon', variables });
+            callList = nextCalls;
+            cm.setOption('mode', { name: 'gluon', variables, calls });
         },
 
         /** Highlights a line without moving the cursor or focusing. */

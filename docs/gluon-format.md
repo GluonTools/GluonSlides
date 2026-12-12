@@ -344,6 +344,8 @@ A named style (letters, digits, `-`, `_`; starting with a letter), used by eleme
 
 The order of precedence: the element's own value, then its style, then `.defaults`, then the built-in look.
 
+A text style is also used on words inside a text, called by its name: `.title {these words}` (see [What goes in text](#what-goes-in-text)). On words a style sets `fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic` and `underline` (`bold:yes`; these three act on words only, for now); the box settings (alignment, borders) stay the box's.
+
 ### `.master`
 
 A master slide: elements drawn under every slide that uses it. It is written like a slide, and its elements follow it.
@@ -1088,6 +1090,7 @@ The body of a text box, a column or a table cell:
 - **Markdown**: `**bold**`, `*italic*`, lists, headings (`#`), links, `![](figures/plot.png)` images.
 - **Math** with KaTeX: `$…$` inline, `$$…$$` displayed (centred unless the project says `equations:text`). Macros from `macros.tex` work.
 - **Text commands**: `\textcolor{colour}{…}`, `\highlight{colour}{…}`, `\colorbox{colour}{…}`, `\textbf{…}`, `\textit{…}`, `\emph{…}`, `\underline{…}`, `\texttt{…}`. Colours here may also be CSS / xcolor names (`red`, `ForestGreen`), theme colours (`@accent`) and xcolor mixes (`red!60`, `red!50!blue`). Macros from `macros.tex` whose definition uses these commands work in text too.
+- **Styles on words**: `.style key:value … {words}`, with `fontFamily`, `fontSize` (a number is pixels like the box's; `120%` or `1.2em` relative to the text around), `fontColor`, `bg` (a highlight), `bold:yes`, `italic:yes`, `underline:yes`; colours as in the text commands. A [text style](#styletype) is called by its name, `.important {words}`, and some of its values may be changed for once: `.important fontColor:@accent {words}`. Calls nest and their words can hold Markdown, math, variables and commands, within a paragraph. The dot goes where a variable's would (at the start, after a space or a bracket); `\.style` is written as it is. A text line starting with a call is written `\.important {…}` in the file (the escape of any body line starting with a dot).
 - **Fields**, replaced on each slide: `\slidenumber`, `\totalslides`, `\slidetitle`, `\sectiontitle`, `\presentationtitle`, `\author`, `\date`, `\tableofcontents`.
 - **Variables**: `.name`, or `.name[%.2f]` with a format (`%.2f`, `%.3e`, `%.4g`, `%d`, `%.1%`), or `.name[on|off]` (words for true / false), shows a [variable](#variables)'s value, in text and inside math; one moved by an input or an animation changes in place while presenting. Only existing variables are replaced (`.gl` stays text); `\.name` keeps a dot-word as written. The older `\var{name}` works too (an unknown name there shows as `[? name]`).
 - **Citations**: `\cite{key}`, `\citep`, `\citet`, `\parencite`, `\textcite`, `\fullcite`, `\cite[p.~5]{key}`, and `\printbibliography` (optionally `[9-]`, `[1-8]`, `[5]`), from `bibliography.bib`.

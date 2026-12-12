@@ -79,6 +79,8 @@ function lineParams(text) {
 
 export const formatProvider = {
     name: 'format',
+    // styles on words in a text: .style … {…}, .important {…} (core/inlineCalls.js)
+    calls: () => ['style', ...styleNames('text')],
     directives: () => [
         { text: '.define {', displayText: '.define {name} width: height:' },
         { text: '.import {', displayText: '.import {macros.gl}' },
