@@ -1969,6 +1969,7 @@ body.file-drag-over #import-modal.show .import-drop {
 .format-bar { flex-wrap: wrap; max-width: min(560px, calc(100vw - 16px)); }
 .format-break { flex-basis: 100%; height: 0; }
 .format-row-label { font-size: 12px; margin-right: 2px; }
+.format-bar .format-named { font-size: 12px; padding: 0 6px; font-family: ui-monospace, Menlo, monospace; border: 1px solid var(--border-color); margin: 0 2px; }
 .format-key-name { font-size: 10px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; margin: 0 2px 0 4px; }
 
 /* ---------- Busy indicators (ui/busy.js) ---------- */

@@ -3,19 +3,49 @@
 // editing text on the canvas (text boxes, columns, table cells): bold,
 // italic, underline, a text colour (the project's theme colours and a
 // few others; on a second row the colour keys' colours, which the text
-// then follows), a highlight, and ✕ to remove them. Markdown first: bold is
+// then follows), a highlight, larger and smaller words, the project's text
+// styles and functions, and ✕ to remove them. Markdown first: bold is
 // **…** and italic *…*; what Markdown can't say uses the text commands of
-// core/textCommands.js (\underline{…}, \textcolor{@accent}{…}, …). It is
-// typed into the text like any edit (Ctrl+Z undoes it).
+// core/textCommands.js (\underline{…}, \textcolor{@accent}{…}, …), sizes
+// a style on words (.style fontSize:120% {…}: relative to the box's own
+// size), a text style or a function its call (.important {…}:
+// core/inlineCalls.js). It is typed into the text like any edit (Ctrl+Z
+// undoes it).
 // ============================================================
 
 import { palette } from '../core/colors.js';
 import { escapeHtml } from '../core/render.js';
 import { allVariables } from '../core/variables.js';
+import { styleNames, functionNames } from '../core/defaults.js';
+import { inlineCallAt } from '../core/inlineCalls.js';
 
 const EXTRA_COLORS = ['red', 'blue', 'ForestGreen', 'orange', 'gray'];
 const HIGHLIGHTS = ['yellow', 'lime!40', 'cyan!30', 'pink'];
 const WRAPPERS = /^\\(textcolor|highlight|colorbox)\{[^{}]*\}\{([\s\S]*)\}$|^\\(textbf|textit|emph|underline|texttt)\{([\s\S]*)\}$|^(\*\*|__|\*|_)(?=\S)([\s\S]*\S)\5$/;
+const SIZE_STEP = 1.2; // A+ and A−: 120% and 1/1.2 of the size around
+
+/** The selection when it is one call around words (.style … {…}, .important {…}), else null. */
+function wholeCall(text) {
+    const t = text.trim();
+    const c = t.startsWith('.') ? inlineCallAt(t, 0, () => true) : null;
+    return c && c.end === t.length ? c : null;
+}
+
+/** The selection one size step larger (+1) or smaller (−1): its .style's size changed, or a new .style. */
+function resized(text, dir) {
+    const c = wholeCall(text);
+    if (c && c.name === 'style') {
+        const was = /^(\d*\.?\d+)%$/.exec(c.params.fontSize || '');
+        const pct = Math.round((was ? Number(was[1]) : 100) * (dir > 0 ? SIZE_STEP : 1 / SIZE_STEP));
+        const params = { ...c.params };
+        if (pct === 100) delete params.fontSize; else params.fontSize = `${pct}%`;
+        const rest = Object.entries(params).map(([k, v]) => ` ${k}:${/[\s{}"]/.test(v) ? `"${v.replace(/"/g, '\\"')}"` : v}`).join('');
+        const lead = text.match(/^\s*/)[0];
+        const trail = text.match(/\s*$/)[0];
+        return rest ? `${lead}.style${rest} {${c.inner}}${trail}` : `${lead}${c.inner}${trail}`;
+    }
+    return wrapLines(text, `.style fontSize:${dir > 0 ? Math.round(100 * SIZE_STEP) : Math.round(100 / SIZE_STEP)}% {`);
+}
 // Markdown marks for the buttons that have one.
 const MARKDOWN = { bold: '**', italic: '*' };
 
@@ -66,6 +96,9 @@ function fill() {
         const ref = /^[A-Za-z_]\w*$/.test(k.key) ? `.${c.name}.${k.key}` : `.${c.name}['${k.key.replace(/'/g, "\\'")}']`;
         return `<button type="button" class="format-chip color" data-color="${escapeHtml(ref)}" data-swatch="${escapeHtml(k.color)}" title="${escapeHtml(`${k.key} (${c.name}): \\textcolor{${ref}}{…}`)}"><span></span></button>`;
     }).join('')}`).join('<span class="format-sep"></span>');
+    // a row: the text styles and functions, called on the words (.important {…})
+    const fns = functionNames();
+    const named = [...new Set([...styleNames('text'), ...fns])].map(n => `<button type="button" class="format-named" data-call="${escapeHtml(n)}" title="${escapeHtml(`${fns.includes(n) ? 'Function' : 'Text style'}: .${n} {…}`)}">${escapeHtml(n)}</button>`);
     bar.innerHTML = `
         <button type="button" data-md="bold" title="Bold: **…**"><b>B</b></button>
         <button type="button" data-md="italic" title="Italic: *…*"><i>I</i></button>
@@ -75,7 +108,11 @@ function fill() {
         <span class="format-sep"></span>
         ${HIGHLIGHTS.map(c => chip(c, 'highlight', `Highlight: ${c}`)).join('')}
         <span class="format-sep"></span>
+        <button type="button" data-size="1" title="Larger: .style fontSize:120% {…}">A+</button>
+        <button type="button" data-size="-1" title="Smaller: .style fontSize:83% {…}">A−</button>
+        <span class="format-sep"></span>
         <button type="button" data-cmd="plain" title="Remove the formatting around the selection">✕</button>
+        ${named.length ? `<span class="format-break"></span><span class="format-row-label" title="The project's text styles and functions">Aa</span>${named.join('')}` : ''}
         ${keyed ? `<span class="format-break"></span><span class="format-row-label" title="Colours of the colour keys: the text follows them">🎨</span>${keyed}` : ''}`;
     // Swatches show the colour they apply.
     import('../core/textCommands.js').then(({ textColor }) => {
@@ -114,9 +151,18 @@ function onClick(e) {
     if (!b || !cur) return;
     let text = cur.text;
     if (b.dataset.cmd === 'plain') {
-        // peel the commands wrapped around the selection
-        let m;
-        while ((m = WRAPPERS.exec(text.trim()))) text = m[2] ?? m[4] ?? m[6];
+        // peel the commands and calls wrapped around the selection
+        for (;;) {
+            const m = WRAPPERS.exec(text.trim());
+            const c = !m && wholeCall(text);
+            if (m) text = m[2] ?? m[4] ?? m[6];
+            else if (c) text = c.inner;
+            else break;
+        }
+    } else if (b.dataset.size) {
+        text = resized(text, Number(b.dataset.size));
+    } else if (b.dataset.call) {
+        text = wrapLines(text, `.${b.dataset.call} {`);
     } else if (b.dataset.md) {
         text = wrapLines(text, MARKDOWN[b.dataset.md], MARKDOWN[b.dataset.md]);
     } else if (b.dataset.cmd) {

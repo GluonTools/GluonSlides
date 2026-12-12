@@ -3,7 +3,8 @@
 // spans; variables, math and Markdown inside; code and \.style kept as
 // written (a text line starting with a call is escaped in the file, as
 // any body line starting with a dot); the file keeps them as typed; the source view colours them
-// and suggests them; a font named only there counts as used.
+// and suggests them; a font named only there counts as used; the format
+// bar writes them (sizes, the text styles and functions, ✕).
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
 
 const browser = await launchBrowser();
@@ -103,6 +104,51 @@ const src = await app(async () => {
 check('the source view colours a call\'s name (also at a line start, after its escape)', /\bgl-call\b/.test(src.call || '') && /\bgl-call\b/.test(src.start || '') && !/gl-call/.test(src.variable || ''), src);
 check('"." in a text suggests .style and the text styles', src.dot.some(d => d.startsWith('.style ')) && src.dot.some(d => d.startsWith('.important {')), src.dot);
 check('after ".style fo": the settings (fontFamily:, fontSize:, fontColor:)', ['fontFamily:', 'fontSize:', 'fontColor:'].every(k => src.keys.includes(k)), src.keys);
+
+// the format bar: larger / smaller words (one .style, its size changed), the text styles and functions, ✕
+await app(async () => { const m = await import('/editor/inspector/index.js'); if (m.isGlInspectorOpen()) m.toggleGlInspector(); });
+const barText = () => app(() => document.querySelector('#slide-canvas .element-text').innerText);
+const selectAll = async (content) => {
+    await app(async (content) => {
+        const { state } = await import('/core/state.js');
+        state.functions = { boxed: { params: ['body'], body: '.style bg:yellow {.body}' } };
+        state.slides[0].elements = [{ type: 'text', id: 9, x: 200, y: 200, width: 900, height: 200, content, fontSize: 40 }];
+        (await import('/tests/e2e/editor-api.js')).renderEditor();
+    }, content);
+    await page.waitForTimeout(200);
+    await (await page.$('#slide-canvas .element-text')).dblclick();
+    await page.waitForTimeout(200);
+    await app(() => { const el = document.querySelector('#slide-canvas .element-text[contenteditable="true"]'); const r = document.createRange(); r.selectNodeContents(el); getSelection().removeAllRanges(); getSelection().addRange(r); });
+    await page.waitForTimeout(150);
+};
+const press = async (sel) => { await page.click(`.format-bar ${sel}`); await page.waitForTimeout(120); };
+await selectAll('big words');
+const named = await app(() => [...document.querySelectorAll('.format-bar .format-named')].map(b => b.dataset.call));
+await press('[data-size="1"]');
+const larger = await barText();
+check('the format bar lists the text styles and functions', JSON.stringify(named) === '["important","boxed"]', named);
+check('A+: .style fontSize:120% {…}', larger.trim() === '.style fontSize:120% {big words}', larger);
+await page.keyboard.press('Escape');
+await selectAll('.style fontSize:120% bold:yes {big words}');
+await press('[data-size="1"]');
+const again = await barText();
+check('A+ on words already in a .style: its size changed (no second call), its other settings kept', again.trim() === '.style fontSize:144% bold:yes {big words}', again);
+await page.keyboard.press('Escape');
+await selectAll('.style fontSize:120% {big words}');
+await press('[data-size="-1"]');
+const back = await barText();
+check('A− back to the size around: the .style gone', back.trim() === 'big words', back);
+await page.keyboard.press('Escape');
+await selectAll('key words');
+await press('[data-call="important"]');
+const styled = await barText();
+check('a text style\'s button: .important {…}', styled.trim() === '.important {key words}', styled);
+await page.keyboard.press('Escape');
+await selectAll('.boxed {.important {key words}}');
+await press('[data-cmd="plain"]');
+const plain = await barText();
+check('✕ removes the calls around the words', plain.trim() === 'key words', plain);
+await page.keyboard.press('Escape');
 
 check('no page errors', errors.length === 0, errors);
 console.log(out.join('\n'));
