@@ -157,7 +157,7 @@ Colours are CSS / xcolor names (`red`, `ForestGreen`), `#hex`, theme colours (`@
 	\.style fontColor:@accent bold:yes {.body}
 ```
 
-and `.highlight {these words}` in any text gives them that look; change the function and every use follows. The first line names the parameters (`to from:`), the body uses them as `.to`, `.from`; call with `.greet {Bo} {Ana}` (in order) or `.greet from:Ana {Bo}` (by name). A function can hold Markdown, math, variables, styles on words and calls to other functions, and may live in a library (`.import {theme.gl}`) to share it between files. Typing `.` in a text suggests the functions; Ctrl+click on a call in the source view goes to its `.function`.
+and `.highlight {these words}` in any text gives them that look; change the function and every use follows. The first line names the parameters (`to from:`; `from=me` gives one a default, `note?` makes one optional), the body uses them as `.to`, `.from`; call with `.greet {Bo} {Ana}` (in order) or `.greet from:Ana {Bo}` (by name). A function can hold Markdown, math, variables, styles on words and calls to other functions, and may live in a library (`.import {theme.gl}`) to share it between files. Typing `.` in a text suggests the functions; Ctrl+click on a call in the source view goes to its `.function`.
 
 **Display equations** (`$$…$$`) are centred in their box, as in LaTeX, whatever the text's alignment. To have them follow the text instead (left in a left-aligned box, like LaTeX's `fleqn`), choose it in Project settings → Presentation (`equations:text` in the `.project` line).
 

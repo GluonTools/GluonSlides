@@ -348,7 +348,7 @@ A text style is also used on words inside a text, called by its name: `.title {t
 
 ### `.function`
 
-A function: words written once and used in any text by its name, with parameters, as in [Quarkdown](https://quarkdown.com/wiki/declaring-functions/). The first indented line names its parameters and ends with `:` (`:` alone for none); the lines after it are its body, where `.name` is a parameter's value. In a project file or a library (`.import`).
+A function: words written once and used in any text by its name, with parameters, as in [Quarkdown](https://quarkdown.com/wiki/declaring-functions/). The first indented line names its parameters and ends with `:` (`:` alone for none): `color=@accent` gives one a default, `note?` makes one optional (empty when not given), and a default with spaces is quoted (`label="two words"`). The lines after it are its body, where `.name` is a parameter's value. In a project file or a library (`.import`).
 
 ```gl
 .project {Deck}

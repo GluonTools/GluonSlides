@@ -87,7 +87,9 @@ const positional = (fn, params) => (fn.params || []).filter(p => !(p in params))
 /** A function's body with its parameters (.name) replaced by their values (\.name kept). */
 export function functionBody(fn, call) {
     const values = {};
-    positional(fn, call.params).forEach((p, k) => { values[p] = call.args[k] ?? ''; });
+    const defaults = fn.defaults || {};
+    // given in {…} in order, else its default (name=value), else empty (name? or nothing)
+    positional(fn, call.params).forEach((p, k) => { values[p] = call.args[k] ?? defaults[p] ?? ''; });
     (fn.params || []).forEach(p => { if (p in call.params) values[p] = call.params[p]; });
     const body = String(fn.body ?? '');
     let out = '';

@@ -114,3 +114,15 @@ test('.function in a file: the parameter line, the body, written back; in a libr
     // no parameter line: all of it is the body
     assert.deepEqual(readFunctionText('just words\nhere'), { params: [], body: 'just words\nhere' });
 });
+
+test('parameters with a default (name=value) and optional ones (name?)', () => {
+    const fn = readFunctionText('title color=#e0f2fe note? label="two words":\n.title in .color, .note; .label');
+    assert.deepEqual(fn.params, ['title', 'color', 'note', 'label']);
+    assert.deepEqual(fn.defaults, { color: '#e0f2fe', note: '', label: 'two words' });
+    const c = { ...fctx, isCall: (n) => n === 'card' || fctx.isCall(n), fn: (n) => (n === 'card' ? fn : fctx.fn(n)) };
+    assert.equal(expandInlineCalls('.card {T}', c), 'T in #e0f2fe, ; two words');
+    assert.equal(expandInlineCalls('.card color:red {T} {#fff} {n}', c), 'T in red, #fff; n');
+    // written back as read
+    const gl = serializeGl(parseGl(`.project {F}\n.function {card}\n\ttitle color=#e0f2fe note? label="two words":\n\t.title\n.slide {S} id:1\n`));
+    assert.match(gl, /\.function \{card\}\n\ttitle color=#e0f2fe note\? label="two words":\n\t\\\.title\n/); // (a body line starting with a dot: escaped)
+});

@@ -692,23 +692,39 @@ function themeLines({ palette = null, styles = {}, defaults = {}, markdown = nul
     // Functions, e.g. .function {highlight} + "body:" + .style fontColor:@accent {.body}
     Object.entries(functions || {}).forEach(([name, fn]) => {
         lines.push(`.function {${encodeBraceArg(name)}}`);
-        lines.push(`${BODY_INDENT}${(fn.params || []).join(' ')}:`);
+        lines.push(`${BODY_INDENT}${functionParamLine(fn)}:`);
         if (fn.body) lines.push(fn.body.split('\n').map(indentBodyLine).join('\n'));
     });
     return lines;
 }
 
 export const FUNCTION_NAME_RE = /^[A-Za-z][\w-]*$/;
-const FUNCTION_PARAMS_RE = /^[ \t]*((?:[A-Za-z_]\w*[ \t]+)*[A-Za-z_]\w*)?[ \t]*:$/;
+// a parameter: name, name=default (quoted if it has spaces), name? (optional: empty when not given)
+const PARAM_TOKEN = String.raw`[A-Za-z_]\w*(?:\?|=(?:"(?:[^"\\\n]|\\.)*"|[^\s"]+))?`;
+const FUNCTION_PARAMS_RE = new RegExp(String.raw`^[ \t]*((?:${PARAM_TOKEN}[ \t]+)*${PARAM_TOKEN})?[ \t]*:$`);
 
-/** A function's text read: its first line the parameters ("a b:", ":" for none), then its body. */
+/** A function's text read: its first line the parameters ("a b=2 c?:", ":" for none), then its body. */
 export function readFunctionText(text) {
     const lines = String(text ?? '').split('\n');
     while (lines.length && !lines[0].trim()) lines.shift();
     const head = lines.length ? FUNCTION_PARAMS_RE.exec(lines[0]) : null;
     if (head) lines.shift();
     while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-    return { params: head && head[1] ? head[1].trim().split(/\s+/) : [], body: lines.join('\n') };
+    const params = [];
+    const defaults = {};
+    for (const m of ((head && head[1]) || '').matchAll(new RegExp(PARAM_TOKEN, 'g'))) {
+        const [, name, mark, value] = /^([A-Za-z_]\w*)(\?|=([\s\S]*))?$/.exec(m[0]);
+        params.push(name);
+        if (mark === '?') defaults[name] = '';
+        else if (mark) defaults[name] = value.startsWith('"') ? value.slice(1, -1).replace(/\\(.)/g, '$1') : value;
+    }
+    return { params, ...(Object.keys(defaults).length ? { defaults } : {}), body: lines.join('\n') };
+}
+
+/** A function's parameter line, without its ':' ("title color=#e0f2fe note?"). */
+export function functionParamLine(fn) {
+    const d = fn.defaults || {};
+    return (fn.params || []).map(p => (!(p in d) ? p : d[p] === '' ? `${p}?` : `${p}=${/[\s"]/.test(d[p]) || d[p].endsWith(':') ? `"${d[p].replace(/["\\]/g, '\\$&')}"` : d[p]}`)).join(' ');
 }
 
 /** A .function block: its indented text read when it ends (into target.functions). */
