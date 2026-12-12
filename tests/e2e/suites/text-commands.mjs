@@ -63,16 +63,11 @@ await page.waitForTimeout(200);
 const box = await page.$('#slide-canvas .element-text');
 await box.dblclick();
 await page.waitForTimeout(200);
-await app(() => {
+await app(async () => {
     const el = document.querySelector('#slide-canvas .element-text[contenteditable="true"]');
-    const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.includes('word')) || el.firstChild;
-    const i = node.textContent.indexOf('word');
-    const range = document.createRange();
-    range.setStart(node, i);
-    range.setEnd(node, i + 4);
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
+    const { liveSelect, liveSource } = await import('/editor-core/liveText.js');
+    const i = liveSource(el).indexOf('word');
+    liveSelect(el, i, i + 4);
 });
 await page.waitForTimeout(150);
 check('selecting words while editing shows the format bar', await page.isVisible('.format-bar'));

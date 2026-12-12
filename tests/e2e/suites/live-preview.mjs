@@ -1,7 +1,8 @@
-// Typing in a box shows the words' look, not their marks (editor-core/liveText.js):
-// **bold**, \textcolor{…}{…}, $math$ drawn as they look; a part's marks shown
-// only while the cursor is in it; the box's own Ctrl+Z / Ctrl+Shift+Z; the
-// format bar's Font menu; Esc keeps the source as typed.
+// Typing in a box shows the words' look, never their marks (editor-core/liveText.js):
+// **bold**, \textcolor{…}{…}, $math$ drawn as they look, on the lines they make
+// (not one part per line); an equation's LaTeX shown only while the cursor is in
+// it; the box's own Ctrl+Z / Ctrl+Shift+Z; the format bar's colours and Font menu
+// show their look, not their marks; Esc keeps the source as typed.
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
 
 const browser = await launchBrowser();
@@ -43,6 +44,9 @@ const look = () => app(async (sel) => {
         mathDrawn: Boolean(math && shown(math.querySelector('.lt-render .katex')) && !shown(math.querySelector('.lt-src'))),
         mathSource: Boolean(math && shown(math.querySelector('.lt-src')) && !shown(math.querySelector('.lt-render'))),
         content: (await import('/core/state.js')).state.slides[0].elements[0].content,
+        shown: box.innerText,
+        lines: new Set([...box.querySelectorAll('.lt-in, .lt-root > span:not(.lt-c)')].filter(shown).map(n => Math.round(n.getBoundingClientRect().top / 10))).size,
+        blocks: box.children.length,
     };
 }, BOX);
 const select = (a, b = a) => app(async ([sel, a, b]) => {
@@ -54,12 +58,17 @@ await select(0);
 await page.waitForTimeout(100);
 let l = await look();
 check('cursor outside **bold**: its marks hidden, the words bold', l.boldMarksHidden && Number(l.weight) >= 600, JSON.stringify(l));
+check('the box shows the words as they read, on one line (not a part per line)', l.shown.replace(/\s+/g, ' ').startsWith('A bold and red with') && !/\*\*|textcolor/.test(l.shown) && l.lines === 1 && l.blocks === 1, JSON.stringify({ shown: l.shown, lines: l.lines, blocks: l.blocks }));
 check('\\textcolor{red}{…}: the words red, the call hidden', l.colour === 'rgb(255, 0, 0)', l.colour);
 check('$x^2$: drawn by KaTeX', l.mathDrawn);
 await select(CONTENT.indexOf('bold') + 2);
 await page.waitForTimeout(100);
 l = await look();
-check('cursor inside **bold**: its marks shown', l.boldMarksShown);
+check('cursor inside **bold**: its stars shown, to type in it', l.boldMarksShown, JSON.stringify(l));
+await select(CONTENT.indexOf('{red}') + 6);
+await page.waitForTimeout(100);
+l = await look();
+check('cursor inside \\textcolor{red}{…}: the command stays hidden (it is in the .gl)', !/textcolor/.test(l.shown) && l.colour === 'rgb(255, 0, 0)', l.shown);
 await select(CONTENT.indexOf('x^2') + 1);
 await page.waitForTimeout(100);
 check('cursor inside $…$: its LaTeX shown to edit', (await look()).mathSource);
@@ -106,6 +115,16 @@ check('…and are drawn in it', fontShown.includes(family.split(',')[0].replace(
 await page.keyboard.press('Control+z');
 await page.waitForTimeout(150);
 check('Ctrl+Z after the format bar: undone', (await look()).source === CONTENT);
+// a colour from the format bar: the words take it, no \textcolor in the box
+await select(at, at + 3);
+await page.waitForTimeout(150);
+await page.click('.format-bar [data-color="red"]');
+await page.waitForTimeout(150);
+l = await look();
+const endColour = await app((sel) => { const n = [...document.querySelectorAll(`${sel} .lt-in`)].find(x => x.textContent === 'end'); return n ? getComputedStyle(n).color : ''; }, BOX);
+check('a colour from the format bar: the words red, the box showing no command (the source has it)', endColour === 'rgb(255, 0, 0)' && !/textcolor/.test(l.shown) && l.source.endsWith('\\textcolor{red}{end}'), JSON.stringify({ endColour, shown: l.shown, source: l.source }));
+await page.keyboard.press('Control+z');
+await page.waitForTimeout(150);
 
 await page.keyboard.press('Escape');
 await page.waitForTimeout(200);

@@ -2,10 +2,11 @@
 // editor-core/liveText.js — Typing in a text on the canvas with its look
 // shown (a live preview): the box holds the text's source, but the marks
 // of its parts (editor-core/liveTokens.js: styles on words, **bold**, *italic*,
-// \textcolor{…}{…}, # headings) are hidden and their look applied, and an
-// equation is shown typeset, while the caret isn't in them; the part the
-// caret is in shows its marks (an equation its LaTeX). What is saved is
-// always the source. The box keeps its own undo (Ctrl+Z, Ctrl+Shift+Z).
+// \textcolor{…}{…}, # headings) are not shown, only their look: they are
+// seen in the .gl. Only while typing in a **bold** or *italic* part are its
+// stars shown (a half-typed one may pair with another's); an equation is
+// shown typeset, and as its LaTeX while the caret is in it. What is saved is always the source. The box keeps its own
+// undo (Ctrl+Z, Ctrl+Shift+Z).
 //
 //   liveEdit(box, source, onChange)   the box made editable, its source shown so
 //   liveSource(box)                   its source (box.innerText for a box that isn't one)
@@ -27,7 +28,9 @@ const UNDO_LIMIT = 300;
 
 const CSS = `
 [data-live] { white-space: pre-wrap; }
-[data-live] .lt-c:not(.lt-open) > .lt-mk:not(.lt-keep) { display: none; }
+[data-live] > .lt-root { align-self: stretch; min-height: 1em; }
+[data-live] .lt-mk:not(.lt-keep) { display: none; }
+[data-live] .lt-bold.lt-open > .lt-mk, [data-live] .lt-italic.lt-open > .lt-mk { display: inline; }
 [data-live] .lt-mk { opacity: 0.45; font-weight: normal; font-style: normal; text-decoration: none; }
 [data-live] .lt-math:not(.lt-open) > .lt-src, [data-live] .lt-math.lt-open > .lt-render { display: none; }
 [data-live] .lt-math.lt-open > .lt-src { opacity: 0.8; }
@@ -98,7 +101,7 @@ function partMarkup(src, p) {
         + `<span class="lt-mk${keep}">${escapeHtml(src.slice(b, e1))}</span></span>`;
 }
 
-/** Marks shown on the parts the caret is in (a selection: none, so what is selected stays where it is). */
+/** The parts the caret is in (an equation shows its LaTeX there; a selection: none, so what is selected stays where it is). */
 function showOpen(box, a, b) {
     box.querySelectorAll('.lt-c').forEach(node => {
         const s = Number(node.dataset.s);
@@ -109,7 +112,8 @@ function showOpen(box, a, b) {
 
 function draw(box, st, a = null, b = a) {
     st.parts = liveTokens(st.src, context());
-    box.innerHTML = partsMarkup(st.src, st.parts, 0, st.src.length) + (st.src.endsWith('\n') ? '\n' : ''); // a last empty line shows
+    // one block holding the lines: the box lays its children out as a column (vertical alignment)
+    box.innerHTML = '<div class="lt-root">' + partsMarkup(st.src, st.parts, 0, st.src.length) + (st.src.endsWith('\n') ? '\n' : '') + '</div>'; // a last empty line shows
     if (a !== null) liveSelect(box, a, b);
 }
 
@@ -164,7 +168,8 @@ function pointAt(box, n) {
         }
         at += len;
     }
-    return fallback || [box, box.childNodes.length];
+    const root = box.querySelector(':scope > .lt-root') || box;
+    return fallback || [root, root.childNodes.length];
 }
 
 // ---------- the API ----------
