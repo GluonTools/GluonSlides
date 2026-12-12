@@ -70,3 +70,47 @@ test('translated: the words inside a call, not its settings', () => {
     const out = rebuild(segments.map(s => s.replace('dear friend', 'cher ami').replace('Hello', 'Bonjour')));
     assert.match(out.text, /^Bonjour \.style fontColor:red \{cher ami\}/);
 });
+
+// ---------- functions (.function {name}) ----------
+const { loadLanguages } = await import('./helpers.mjs');
+await loadLanguages();
+const { parseGl, serializeGl, parseGlLibrary, serializeGlLibrary, readFunctionText } = await import('../../core/gl/glformat.js');
+
+const FN = {
+    highlight: { params: ['body'], body: '.style fontColor:red bold:yes {.body}' },
+    greet: { params: ['to', 'from'], body: 'Hello .to, from .from (not .tox, \\.to)' },
+    sig: { params: [], body: '— the team' },
+    loop: { params: ['x'], body: '.loop {.x}' },
+};
+const fctx = { ...ctx, isCall: (n) => ctx.isCall(n) || n in FN, fn: (n) => FN[n] || null };
+
+test('a function: its body, the words in place of its parameter, calls inside expanded', () => {
+    assert.equal(expandInlineCalls('a .highlight {key words} b', fctx), 'a <span class="gl-style" style="color:red;font-weight:bold">key words</span> b');
+    assert.equal(expandInlineCalls('.greet {Bo} {Ana}', fctx), 'Hello Bo, from Ana (not .tox, \\.to)');
+    assert.equal(expandInlineCalls('.greet from:Ana {Bo}', fctx), 'Hello Bo, from Ana (not .tox, \\.to)');
+    assert.equal(expandInlineCalls('.greet {Bo} and more', fctx), 'Hello Bo, from  (not .tox, \\.to) and more');
+    assert.equal(expandInlineCalls('signed .sig {}', fctx), 'signed — the team');
+    // the arguments are not read as the body's parameters
+    assert.equal(expandInlineCalls('.greet {.from} {X}', fctx), 'Hello .from, from X (not .tox, \\.to)');
+    // a function calling itself ends (the depth limit), nothing hangs
+    assert.ok(expandInlineCalls('.loop {x}', fctx).length > 0);
+});
+
+test('.function in a file: the parameter line, the body, written back; in a library too', () => {
+    const gl = '.project {F} width:1920 height:1080 nextid:5\n.function {highlight}\n\tbody:\n\t\\.style fontColor:@accent {.body}\n\n\tand a second line\n.function {sig}\n\t:\n\t— the team\n.slide {One} id:1\n.text id:2 x:0 y:0 width:10 height:10\n\tSee .highlight {this}\n';
+    const p = parseGl(gl);
+    assert.deepEqual(p.functions.highlight, { params: ['body'], body: '.style fontColor:@accent {.body}\n\nand a second line' });
+    assert.deepEqual(p.functions.sig, { params: [], body: '— the team' });
+    assert.equal(p.slides[0].elements[0].content, 'See .highlight {this}');
+    const again = serializeGl(p);
+    assert.match(again, /\.function \{highlight\}\n\tbody:\n\t\\\.style fontColor:@accent \{\.body\}\n\n\tand a second line\n/);
+    assert.match(again, /\.function \{sig\}\n\t:\n\t— the team\n/);
+    assert.deepEqual(parseGl(again).functions, p.functions);
+    const lib = parseGlLibrary('.function {greet}\n\tto from:\n\tHello .to\n');
+    assert.deepEqual(lib.theme.functions, { greet: { params: ['to', 'from'], body: 'Hello .to' } });
+    assert.match(serializeGlLibrary({ theme: lib.theme }), /\.function \{greet\}\n\tto from:\n\tHello \.to\n/);
+    assert.throws(() => parseGl('.project {F}\n.function {a b}\n\tx:\n'), /\.function needs a name/);
+    assert.throws(() => parseGl('.project {F}\n.function {a}\n\tx:\n.function {a}\n\tx:\n'), /declared twice/);
+    // no parameter line: all of it is the body
+    assert.deepEqual(readFunctionText('just words\nhere'), { params: [], body: 'just words\nhere' });
+});

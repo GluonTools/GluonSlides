@@ -5,10 +5,15 @@
 //   .important {these words}           a named text style
 //                                      (.style.text {important} fontColor:red bold:yes)
 //   .important fontSize:90% {words}    the style, with some values changed
+//   .highlight {words}                 a function (.function {highlight}, its
+//                                      first line "body:", then .style … {.body}):
+//                                      its body, .body replaced by the words
+//   .greet from:Ana {Bo}               parameters by name, the others in
+//   .greet {Bo} {Ana}                  {…} in order
 //
 // A call is a dot (at the start, after a space or a bracket, like a
-// variable), `style` or the name of a text style, settings key:value,
-// then the words in {…}. Calls nest; \.style is written as it is.
+// variable), `style`, the name of a function or of a text style (a
+// function wins), settings key:value, then the words in {…}. Calls nest; \.style is written as it is.
 // Anything else (.mu, .runs.adam) is left to the variables.
 //
 // Pure (no DOM, no project): the project's colours, fonts and styles
@@ -39,10 +44,11 @@ function braceEnd(s, i) {
 
 /**
  * The call starting at src[i] (a '.'), or null:
- * { name, params, inner, start, end, open } (open: ".name settings {", inner: the words).
- * isCall(name): whether the name is one (style, a text style).
+ * { name, params, inner, args, start, end, open } (open: ".name settings {", inner: the words,
+ * args: every {…} read). isCall(name): whether the name is one (style, a function, a text style);
+ * groups(name, params): how many {…} it takes (at least one is needed; 1 when not given).
  */
-export function inlineCallAt(src, i, isCall) {
+export function inlineCallAt(src, i, isCall, groups = null) {
     if (src[i] !== '.') return null;
     if (i > 0 && !BEFORE_OK.test(src[i - 1])) return null;
     NAME_RE.lastIndex = i + 1;
@@ -61,7 +67,41 @@ export function inlineCallAt(src, i, isCall) {
     if (src[j] !== '{') return null;
     const close = braceEnd(src, j);
     if (close < 0) return null;
-    return { name: m[0], params, inner: src.slice(j + 1, close), start: i, end: close + 1, open: src.slice(i, j + 1) };
+    const args = [src.slice(j + 1, close)];
+    let end = close + 1;
+    const wanted = groups ? groups(m[0], params) : 1;
+    while (args.length < wanted) {
+        let k = end;
+        while (src[k] === ' ' || src[k] === '\t') k++;
+        const e = src[k] === '{' ? braceEnd(src, k) : -1;
+        if (e < 0) break;
+        args.push(src.slice(k + 1, e));
+        end = e + 1;
+    }
+    return { name: m[0], params, inner: args[0], args, start: i, end, open: src.slice(i, j + 1) };
+}
+
+/** The parameters of a function given in {…} (those not given by name), in order. */
+const positional = (fn, params) => (fn.params || []).filter(p => !(p in params));
+
+/** A function's body with its parameters (.name) replaced by their values (\.name kept). */
+export function functionBody(fn, call) {
+    const values = {};
+    positional(fn, call.params).forEach((p, k) => { values[p] = call.args[k] ?? ''; });
+    (fn.params || []).forEach(p => { if (p in call.params) values[p] = call.params[p]; });
+    const body = String(fn.body ?? '');
+    let out = '';
+    let i = 0;
+    for (let k = body.indexOf('.'); k >= 0; k = body.indexOf('.', k + 1)) {
+        if (k > 0 && !BEFORE_OK.test(body[k - 1])) continue;
+        NAME_RE.lastIndex = k + 1;
+        const m = NAME_RE.exec(body);
+        if (!m || !(m[0] in values) || /[\w-]/.test(body[NAME_RE.lastIndex] || '')) continue;
+        out += body.slice(i, k) + values[m[0]];
+        i = NAME_RE.lastIndex;
+        k = i - 1;
+    }
+    return out + body.slice(i);
 }
 
 /** Every call in a text, outermost first, nested ones after their caller: [{ …inlineCallAt, depth }]. */
@@ -101,18 +141,36 @@ export function inlineCss(values, ctx = {}) {
     return css.join(';');
 }
 
+/** How many {…} a call takes in ctx (a function: its parameters not given by name). */
+export function groupsIn(ctx) {
+    return (name, params) => {
+        const fn = ctx.fn && ctx.fn(name);
+        return fn ? Math.max(1, positional(fn, params).length) : 1;
+    };
+}
+
 /**
- * The text with its calls turned into <span>s.
- * ctx: { isCall(name), style(name) -> values | null, color(v) -> CSS | null, family(name) -> CSS stack }.
+ * The text with its calls turned into <span>s (styles) and bodies (functions).
+ * ctx: { isCall(name), fn(name) -> { params, body } | null, style(name) -> values | null,
+ * color(v) -> CSS | null, family(name) -> CSS stack }.
  */
 export function expandInlineCalls(text, ctx, depth = 0) {
     const src = String(text ?? '');
     if (depth > MAX_DEPTH || !src.includes('.')) return src;
+    const groups = groupsIn(ctx);
     let out = '';
     let i = 0;
     for (let k = src.indexOf('.'); k >= 0; k = src.indexOf('.', k + 1)) {
-        const c = inlineCallAt(src, k, ctx.isCall);
+        const c = inlineCallAt(src, k, ctx.isCall, groups);
         if (!c) continue;
+        const fn = c.name !== 'style' && ctx.fn && ctx.fn(c.name);
+        if (fn) {
+            // a function: its body, the arguments in place, expanded in turn (the calls it makes)
+            out += src.slice(i, k) + expandInlineCalls(functionBody(fn, c), ctx, depth + 1);
+            i = c.end;
+            k = c.end - 1;
+            continue;
+        }
         const named = c.name !== 'style';
         const values = { ...((named && ctx.style && ctx.style(c.name)) || {}), ...c.params };
         const css = inlineCss(values, ctx);

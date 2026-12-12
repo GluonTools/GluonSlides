@@ -12,7 +12,7 @@ import { resolveFields } from './fields.js';
 import { resolveVars } from './variables.js';
 import { ElementRegistry } from './registry.js';
 import { fontStack } from './fonts.js';
-import { forDrawing, styleNames, getStyle } from './defaults.js';
+import { forDrawing, styleNames, getStyle, functionNames, getFunction } from './defaults.js';
 import { applyTextCommands, textColor } from './textCommands.js';
 import { expandInlineCalls } from './inlineCalls.js';
 import { protectCode } from './codeSpans.js';
@@ -194,15 +194,17 @@ if (typeof document !== 'undefined') {
 }
 
 /**
- * Styles on words (.style fontColor:red {…}, .important {…}: core/inlineCalls.js) as <span>s,
- * before the fields and variables (which would read .style as one); math left as it is.
+ * Styles on words (.style fontColor:red {…}, .important {…}) as <span>s and functions
+ * (.highlight {…}) as their bodies (core/inlineCalls.js), before the fields and variables
+ * (which would read .style as one); math left as it is.
  */
 export function applyInlineCalls(text, p = state) {
     const src = String(text ?? '');
     if (!src.includes('{') || !src.includes('.')) return src;
-    const names = new Set(styleNames('text', p));
+    const names = new Set([...styleNames('text', p), ...functionNames(p)]);
     const ctx = {
         isCall: (name) => name === 'style' || names.has(name),
+        fn: (name) => getFunction(name, p),
         style: (name) => getStyle('text', name, p),
         color: (v) => textColor(v, p),
         family: (f) => fontStack(f),

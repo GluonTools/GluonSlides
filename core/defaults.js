@@ -73,6 +73,18 @@ export function getStyle(type, name, p = state) {
         || null;
 }
 
+// ---------- Functions (.function {name}: core/inlineCalls.js) ----------
+
+/** Names of the functions declared: the project's and its libraries'. */
+export function functionNames(p = state) {
+    return [...new Set([...Object.keys((p.theme && p.theme.functions) || {}), ...Object.keys(p.functions || {})])];
+}
+
+/** A function ({ params, body }): the project's, else a library's; or null. */
+export function getFunction(name, p = state) {
+    return (p.functions && p.functions[name]) || (p.theme && p.theme.functions && p.theme.functions[name]) || null;
+}
+
 /** Creates a style (optionally with values); false if the name is taken/invalid. */
 export function createStyle(type, name, values = {}) {
     if (!STYLE_NAME_RE.test(name || '') || getStyle(type, name)) return false;

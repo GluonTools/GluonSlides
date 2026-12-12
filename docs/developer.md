@@ -41,7 +41,7 @@ core/               the model and what works on it (no editor UI)
   gl/doctypes.js    the document type registry and its contract
   render.js         shared styling, Markdown/KaTeX rendering
   textCommands.js   \textcolor, \highlight, \textbf ... and text macros in text
-  inlineCalls.js    styles on words (.style key:value {…}, .<text style> {…}): found, expanded to spans (pure; render.js gives it the project)
+  inlineCalls.js    styles on words (.style key:value {…}, .<text style> {…}) and functions (.<function> {…}): found, expanded to spans / bodies (pure; render.js gives it the project)
   fields.js         \slidenumber, \sectiontitle, \tableofcontents ...
   citations.js      BibTeX parsing, \cite and \printbibliography
   bibPages.js       long reference lists continued on extra slides

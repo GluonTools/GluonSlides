@@ -105,7 +105,7 @@ export function drawThumbScaler(slide, idx, scaler = document.createElement('div
 /** What every slide's drawing depends on, besides its own objects. */
 function globalKey(p = state) {
     return JSON.stringify([epoch, document.fonts ? document.fonts.size : 0, p.projectPath, p.docType,
-        p.slideWidth, p.slideHeight, p.isDarkMode, p.defaults, p.styles, p.palette, p.markdown, p.theme,
+        p.slideWidth, p.slideHeight, p.isDarkMode, p.defaults, p.styles, p.functions, p.palette, p.markdown, p.theme,
         p.macros, p.rawTexMacros, p.projectMacros, p.rawBib, p.citestyle, p._citationOrder,
         p.versions, chosen(p), p.varFiles]);
 }

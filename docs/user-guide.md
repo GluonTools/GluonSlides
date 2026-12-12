@@ -149,6 +149,16 @@ Colours are CSS / xcolor names (`red`, `ForestGreen`), `#hex`, theme colours (`@
 
 **Styles on words.** `.style fontColor:red fontSize:120% {these words}` sets the font, its size (a number is pixels, `120%` or `1.2em` relative to the text around), colour, a highlight (`bg:yellow`), `bold:yes`, `italic:yes` or `underline:yes` on some words. A text style of the project (Project settings → styles, or `.style.text {important} fontColor:red bold:yes` in the source) is called by its name: `.important {these words}`, and changing the style changes every use; `.important fontSize:90% {…}` changes one value for once. The settings are never translated, only the words. Typing `.` in a text suggests `.style` and the text styles; after `.style ` the settings. Fonts named this way are embedded in exports like the others. `\.style` is written as it is.
 
+**Functions.** Words you use often, with a hole or two, are a function: in the source view write
+
+```
+.function {highlight}
+	body:
+	\.style fontColor:@accent bold:yes {.body}
+```
+
+and `.highlight {these words}` in any text gives them that look; change the function and every use follows. The first line names the parameters (`to from:`), the body uses them as `.to`, `.from`; call with `.greet {Bo} {Ana}` (in order) or `.greet from:Ana {Bo}` (by name). A function can hold Markdown, math, variables, styles on words and calls to other functions, and may live in a library (`.import {theme.gl}`) to share it between files. Typing `.` in a text suggests the functions; Ctrl+click on a call in the source view goes to its `.function`.
+
 **Display equations** (`$$…$$`) are centred in their box, as in LaTeX, whatever the text's alignment. To have them follow the text instead (left in a left-aligned box, like LaTeX's `fleqn`), choose it in Project settings → Presentation (`equations:text` in the `.project` line).
 
 ### Fields and sections

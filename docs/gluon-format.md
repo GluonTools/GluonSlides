@@ -6,7 +6,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 - [The project folder](#the-project-folder)
 - [Lexical rules](#lexical-rules)
 - [Directives](#directives)
-  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.version`](#version) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [Variables: `.name = …`, `.vars`](#variables)
+  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.version`](#version) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [`.function`](#function) · [Variables: `.name = …`, `.vars`](#variables)
   - [`.master`](#master) · [`.section`](#section) · [`.slide`](#slide) · [`.notes`](#notes)
   - [Elements: `.<type>`](#elements-type) · [`.define` and `.macro.<name>`](#define-and-macroname)
 - [Parameters every element has](#parameters-every-element-has)
@@ -345,6 +345,26 @@ A named style (letters, digits, `-`, `_`; starting with a letter), used by eleme
 The order of precedence: the element's own value, then its style, then `.defaults`, then the built-in look.
 
 A text style is also used on words inside a text, called by its name: `.title {these words}` (see [What goes in text](#what-goes-in-text)). On words a style sets `fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic` and `underline` (`bold:yes`; these three act on words only, for now); the box settings (alignment, borders) stay the box's.
+
+### `.function`
+
+A function: words written once and used in any text by its name, with parameters, as in [Quarkdown](https://quarkdown.com/wiki/declaring-functions/). The first indented line names its parameters and ends with `:` (`:` alone for none); the lines after it are its body, where `.name` is a parameter's value. In a project file or a library (`.import`).
+
+```gl
+.project {Deck}
+.function {highlight}
+	body:
+	\.style fontColor:@accent bold:yes {.body}
+.function {greet}
+	to from:
+	Hello **.to**, from .from
+
+.slide {One} id:1
+.text id:2 x:100 y:100 width:1200 height:300
+	A .highlight {key point}. .greet {Bo} {Ana}, or .greet from:Ana {Bo}.
+```
+
+Called like a style on words: `.name`, then parameters by name (`from:Ana`), then the others in `{…}` in order (at least one `{…}`: `.sig {}` for a function without parameters). Its body takes the call's place, and the calls in it (`.style`, a text style, another function) are expanded in turn. A body line starting with a dot is written `\.` (as any body line). A function's name wins over a text style of the same name.
 
 ### `.master`
 
@@ -1090,6 +1110,7 @@ The body of a text box, a column or a table cell:
 - **Markdown**: `**bold**`, `*italic*`, lists, headings (`#`), links, `![](figures/plot.png)` images.
 - **Math** with KaTeX: `$…$` inline, `$$…$$` displayed (centred unless the project says `equations:text`). Macros from `macros.tex` work.
 - **Text commands**: `\textcolor{colour}{…}`, `\highlight{colour}{…}`, `\colorbox{colour}{…}`, `\textbf{…}`, `\textit{…}`, `\emph{…}`, `\underline{…}`, `\texttt{…}`. Colours here may also be CSS / xcolor names (`red`, `ForestGreen`), theme colours (`@accent`) and xcolor mixes (`red!60`, `red!50!blue`). Macros from `macros.tex` whose definition uses these commands work in text too.
+- **Functions**: `.highlight {words}`, a [function](#function) declared in the project or a library: its body, with the words in place of its parameter.
 - **Styles on words**: `.style key:value … {words}`, with `fontFamily`, `fontSize` (a number is pixels like the box's; `120%` or `1.2em` relative to the text around), `fontColor`, `bg` (a highlight), `bold:yes`, `italic:yes`, `underline:yes`; colours as in the text commands. A [text style](#styletype) is called by its name, `.important {words}`, and some of its values may be changed for once: `.important fontColor:@accent {words}`. Calls nest and their words can hold Markdown, math, variables and commands, within a paragraph. The dot goes where a variable's would (at the start, after a space or a bracket); `\.style` is written as it is. A text line starting with a call is written `\.important {…}` in the file (the escape of any body line starting with a dot).
 - **Fields**, replaced on each slide: `\slidenumber`, `\totalslides`, `\slidetitle`, `\sectiontitle`, `\presentationtitle`, `\author`, `\date`, `\tableofcontents`.
 - **Variables**: `.name`, or `.name[%.2f]` with a format (`%.2f`, `%.3e`, `%.4g`, `%d`, `%.1%`), or `.name[on|off]` (words for true / false), shows a [variable](#variables)'s value, in text and inside math; one moved by an input or an animation changes in place while presenting. Only existing variables are replaced (`.gl` stays text); `\.name` keeps a dot-word as written. The older `\var{name}` works too (an unknown name there shows as `[? name]`).

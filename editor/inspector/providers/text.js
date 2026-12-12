@@ -11,7 +11,7 @@ import { citationCandidates, OPEN_CITE_RE } from '../../../core/citations.js';
 import { variableCandidates, allVariables, OPEN_VAR_RE, OPEN_DOT_RE } from '../../../core/variables.js';
 import { commandCandidates, OPEN_COMMAND_RE } from '../../../core/fields.js';
 import { formulaNames } from '../../../core/liveEngine.js';
-import { styleNames } from '../../../core/defaults.js';
+import { styleNames, functionNames, getFunction } from '../../../core/defaults.js';
 import { INLINE_KEYS } from '../../../core/inlineCalls.js';
 
 const inBody = (ctx) => ctx.indent.length > 0;
@@ -73,6 +73,7 @@ export const variablesProvider = {
             const typed = dotted[1];
             const calls = [
                 { text: 'style ', displayText: '.style fontColor:… {words}  —  a style on words', key: '.style' },
+                ...functionNames().map(n => { const f = getFunction(n); return { text: `${n} {`, displayText: `.${n} ${(f.params || []).map(x => `{${x}}`).join(' ') || '{}'}  —  function`, key: `.${n}` }; }),
                 ...styleNames('text').map(n => ({ text: `${n} {`, displayText: `.${n} {words}  —  text style`, key: `.${n}` })),
             ].filter(c => c.key.slice(1).startsWith(typed) && c.key.slice(1) !== typed);
             const list = [...calls, ...variableCandidates(typed)

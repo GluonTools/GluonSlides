@@ -235,6 +235,8 @@ function usedFamilies(p) {
         const projectFont = src.defaults && src.defaults.text && src.defaults.text.fontFamily;
         if (projectFont) used.add(String(projectFont));
         Object.values((src.styles && src.styles.text) || {}).forEach(st => { if (st.fontFamily) used.add(String(st.fontFamily)); });
+        // and the fonts named in its functions' bodies (.function: core/inlineCalls.js)
+        Object.values(src.functions || {}).forEach(fn => inlineFamilies(fn.body).forEach(f => used.add(String(f))));
     });
     return [...used].filter(f => !GENERIC.has(f));
 }

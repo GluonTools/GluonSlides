@@ -1,6 +1,6 @@
 // ============================================================
 // core/theme.js — A theme shared by several files: the palette, style
-// defaults (.defaults.<type>) and named styles (.style.<type>) that a
+// defaults (.defaults.<type>), named styles (.style.<type>) and functions (.function) that a
 // library (.import {theme.gl}) holds. They sit under the project's own:
 //
 //   theme.gl                       results.gl
@@ -39,6 +39,13 @@ export function styleLibrary(p, type, name) {
     return files.length ? files[files.length - 1][0] : null;
 }
 
+/** The library a function comes from when the project doesn't declare it (the last one declaring it), else null. */
+export function functionLibrary(p, name) {
+    if (p.functions && p.functions[name]) return null;
+    const files = Object.entries(p._libraryThemes || {}).filter(([, t]) => t.functions && t.functions[name]);
+    return files.length ? files[files.length - 1][0] : null;
+}
+
 /** Palettes merged by colour name: the later's colour wins, new names added at the end. */
 export function mergePalettes(under, over) {
     if (!Array.isArray(under)) return Array.isArray(over) ? over : null;
@@ -53,12 +60,13 @@ export function mergePalettes(under, over) {
 
 function mergeThemes(themes) {
     if (!themes.length) return null;
-    const out = { palette: null, styles: {}, defaults: {}, markdown: null };
+    const out = { palette: null, styles: {}, defaults: {}, markdown: null, functions: {} };
     themes.forEach(t => {
         out.palette = mergePalettes(out.palette, t.palette);
         if (t.markdown) out.markdown = { ...(out.markdown || {}), ...t.markdown };
         Object.entries(t.defaults || {}).forEach(([type, v]) => { out.defaults[type] = { ...(out.defaults[type] || {}), ...v }; });
         Object.entries(t.styles || {}).forEach(([type, byName]) => { out.styles[type] = { ...(out.styles[type] || {}), ...byName }; });
+        Object.assign(out.functions, t.functions || {});
     });
     return out;
 }
