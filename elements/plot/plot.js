@@ -3,7 +3,7 @@
 // from formulas and data with the project's variables (core/variables.js),
 // redrawn when a slider moves, on the canvas and in an exported HTML.
 //
-//   .element.plot id:40 x:100 y:200 width:1000 height:600 lang:python xmin:-6 xmax:6 xlabel:"$x$"
+//   .plot id:40 x:100 y:200 width:1000 height:600 lang:python xmin:-6 xmax:6 xlabel:"$x$"
 //   	.hist samples:2000 bins:40 density:yes color:@muted
 //   	y = normal(mu, sigma)
 //   	.curve color:@primary width:4 label:"$\mathcal{N}(\mu,\sigma^2)$"

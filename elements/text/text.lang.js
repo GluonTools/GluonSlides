@@ -2,7 +2,7 @@
 // elements/text/text.lang.js — The text element in the language:
 // Markdown and LaTeX written as its indented body. No state, no DOM.
 //
-//   .element.text x:100 y:100 width:600 height:150 fontSize:32
+//   .text x:100 y:100 width:600 height:150 fontSize:32
 //   	Type **markdown** or math like $x^2$
 // ============================================================
 

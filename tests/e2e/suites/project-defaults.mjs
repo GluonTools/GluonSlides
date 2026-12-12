@@ -124,7 +124,7 @@ check('Esc closes the dialog', !(await page.isVisible('#project-settings-modal.s
 // 8. Inside a macro definition the defaults apply too
 await page.evaluate(async () => {
     const mac = await import('/core/macros.js'); const m = await import('/tests/e2e/page-api.js');
-    mac.applyLibraryText('macros.gl', '.define {tag} width:300 height:100\n\t.element.text name:label x:0 y:0 width:300 height:100\n\t\tTag\n');
+    mac.applyLibraryText('macros.gl', '.define {tag} width:300 height:100\n\t.text name:label x:0 y:0 width:300 height:100\n\t\tTag\n');
     m.state.slides[0].elements.push({ type: 'macro', id: m.allocateElementId(), ref: 'tag', x: 100, y: 500, width: 300, height: 100, overrides: [], extras: [] });
     (await import('/editor/editor.js')).renderEditor();
 });

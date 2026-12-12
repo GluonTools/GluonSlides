@@ -17,26 +17,26 @@ const TEXT = `.project {Demo} version:2 width:1920 height:1080 grid:20 nextid:80
 .import {/home/me/common/theme.gl}
 .vars {data/summary.json} sync:yes original:"/home/me/run/summary.json"
 .slide {One} id:1
-.element.figure id:2 x:0 y:0 width:400 height:300 filePath:figures/plot.png originalPath:/home/me/results/plot.png sync:yes
-.element.figure id:3 x:0 y:0 width:400 height:300 filePath:"/home/me/Pictures/my logo.png"
-.element.figure id:4 x:0 y:0 width:400 height:300 originalPath:/home/me/results/only.png
-.element.table id:5 x:0 y:400 width:800 height:300
+.figure id:2 x:0 y:0 width:400 height:300 filePath:figures/plot.png originalPath:/home/me/results/plot.png sync:yes
+.figure id:3 x:0 y:0 width:400 height:300 filePath:"/home/me/Pictures/my logo.png"
+.figure id:4 x:0 y:0 width:400 height:300 originalPath:/home/me/results/only.png
+.table id:5 x:0 y:400 width:800 height:300
 	.data {data/results.csv} sync:yes original:"/home/me/run/results.csv"
 	| a | b |
 	| 1 | 2 |
-.element.plot id:6 x:0 y:0 width:800 height:600
+.plot id:6 x:0 y:0 width:800 height:600
 	.points data:{data/run.csv} original:"/home/me/run/run.csv" x:step y:loss
-.element.text id:7 x:0 y:0 width:400 height:100 link:/home/me/papers/paper.pdf
+.text id:7 x:0 y:0 width:400 height:100 link:/home/me/papers/paper.pdf
 	The original: plot ![](figures/inline%20one.png)
-.element.text id:8 x:0 y:0 width:400 height:100 link:other.gl#Results
+.text id:8 x:0 y:0 width:400 height:100 link:other.gl#Results
 	Next
 `;
 const OTHER = '/home/me/talks/demo/other.gl';
 const OTHER_TEXT = `.project {Other} version:2 width:1920 height:1080 grid:20 nextid:10
 .slide {Results} id:1
-.element.figure id:2 x:0 y:0 width:400 height:300 filePath:figures/b.png originalPath:/home/me/results/b.png
+.figure id:2 x:0 y:0 width:400 height:300 filePath:figures/b.png originalPath:/home/me/results/b.png
 `;
-const LIB = '.define {badge}\n.element.figure id:1 x:0 y:0 width:10 height:10 filePath:/home/me/common/badge.png\n';
+const LIB = '.define {badge}\n.figure id:1 x:0 y:0 width:10 height:10 filePath:/home/me/common/badge.png\n';
 
 const docs = () => {
     const p = projectFromText(TEXT, { path: ABS });
@@ -104,7 +104,7 @@ test('the zip reads back: every text a project, the same slides', () => {
 });
 
 test('Windows paths: another drive cannot be relative, so it is removed', () => {
-    const text = '.project {W} version:2 width:1920 height:1080 grid:20 nextid:9\n.slide {A} id:1\n.element.figure id:2 x:0 y:0 width:4 height:3 filePath:figures/a.png originalPath:"D:\\\\data\\\\a.png"\n';
+    const text = '.project {W} version:2 width:1920 height:1080 grid:20 nextid:9\n.slide {A} id:1\n.figure id:2 x:0 y:0 width:4 height:3 filePath:figures/a.png originalPath:"D:\\\\data\\\\a.png"\n';
     const p = projectFromText(text, { path: 'C:/talks/w.gl' });
     const plan = planShare([{ abs: 'C:\\talks\\w.gl', text, p }], { mode: 'relative' });
     assert.doesNotMatch(plan.texts['w/w.gl'], /originalPath/);
@@ -112,7 +112,7 @@ test('Windows paths: another drive cannot be relative, so it is removed', () => 
 });
 
 test('relative paths in every case: even far from the project', () => {
-    const text = '.project {T} version:2 width:1920 height:1080 grid:20 nextid:9\n.slide {A} id:1\n.element.figure id:2 x:0 y:0 width:4 height:3 filePath:figures/a.png originalPath:/data/exp/a.png\n';
+    const text = '.project {T} version:2 width:1920 height:1080 grid:20 nextid:9\n.slide {A} id:1\n.figure id:2 x:0 y:0 width:4 height:3 filePath:figures/a.png originalPath:/data/exp/a.png\n';
     const plan = planShare([{ abs: '/home/me/t/t.gl', text, p: projectFromText(text) }], { mode: 'relative' });
     assert.match(plan.texts['t/t.gl'], /originalPath:\.\.\/\.\.\/\.\.\/data\/exp\/a\.png/);
     assert.equal(plan.removed.length, 0);

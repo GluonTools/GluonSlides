@@ -7,7 +7,7 @@
 // `until`, when it ends, or when the slide is left; the variables keep the
 // values they reached. The PDF shows each step as the animations end there.
 //
-//   .element.animation id:20 duration:3 easing:inout repeat:once step:2
+//   .animation id:20 duration:3 easing:inout repeat:once step:2
 //   	mu: -2 -> 2
 //   	sigma: 1 -> 0.5
 //   	phase = 2*pi*t/4

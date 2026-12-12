@@ -6,7 +6,7 @@
 // once, or linked: the table then follows the file (data/<name>.csv, a
 // copy kept up to date from the original, like linked figures).
 //
-//   .element.table id:30 x:100 y:300 width:1200 height:400 header:yes borders:horizontal
+//   .table id:30 x:100 y:300 width:1200 height:400 header:yes borders:horizontal
 //   	.data {data/results.csv} sync:yes original:"/home/me/run/results.csv"
 //   	.widths 40,30,30
 //   	.row 1 bold:yes bg:#eeeeee

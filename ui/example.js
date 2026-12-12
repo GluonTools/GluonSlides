@@ -75,9 +75,9 @@ export const EXAMPLE_GL = String.raw`# Results that update — a GluonSlides exa
 .style.text {hint} fontSize:30 fontColor:@muted textAlign:left verticalAlign:top
 
 .slide {Results that update} id:10
-.element.text id:11 style:title x:100 y:60 width:1700 height:120
+.text id:11 style:title x:100 y:60 width:1700 height:120
 	Results that update
-.element.text id:12 style:hint x:100 y:220 width:1700 height:700 fontSize:36
+.text id:12 style:hint x:100 y:220 width:1700 height:700 fontSize:36
 	The next slides read **data/runs.csv** and **data/summary.json**, which the script **make_results.py** (in this project's folder) writes.
 
 	Run it again (${'`'}python make_results.py${'`'} in this folder, or from your editor) and watch the slides change by themselves: the plot, the numbers, the colours.
@@ -87,30 +87,30 @@ export const EXAMPLE_GL = String.raw`# Results that update — a GluonSlides exa
 	Try it the other way too: drop a CSV of yours on a slide.
 
 .slide {Loss per run} id:20
-.element.text id:21 style:title x:100 y:40 width:1700 height:120
+.text id:21 style:title x:100 y:40 width:1700 height:120
 	Loss per run (.steps steps)
-.element.plot id:22 x:80 y:170 width:1300 height:820 lang:python xlabel:step ylabel:loss legend:no fontSize:28
+.plot id:22 x:80 y:170 width:1300 height:820 lang:python xlabel:step ylabel:loss legend:no fontSize:28
 	.line data:{data/runs.csv} x:step y:loss group:run colors:runcol show:"=runcol.shown" width:4
-.element.colorkey id:23 var:runcol source:data/runs.csv use:column:run label:Runs x:1440 y:200 width:400 height:220 fontSize:34
-.element.text id:24 style:hint x:1440 y:470 width:420 height:500
+.colorkey id:23 var:runcol source:data/runs.csv use:column:run label:Runs x:1440 y:200 width:400 height:220 fontSize:34
+.text id:24 style:hint x:1440 y:470 width:420 height:500
 	**A colour key**: each run its colour, the same in every plot that says ${'`'}colors:runcol${'`'}.
 
 	Click it once, then click a run to hide it (while presenting too).
 
 .slide {Pick a run} id:30
-.element.text id:31 style:title x:100 y:40 width:1700 height:120
+.text id:31 style:title x:100 y:40 width:1700 height:120
 	Pick a run
-.element.choice id:32 var:pick source:data/runs.csv use:column:run value:adam label:Run x:100 y:200 width:620 height:80 fontSize:34
-.element.shape id:33 bg:"=runcol[pick]" x:100 y:330 width:620 height:330
-.element.text id:34 x:120 y:350 width:580 height:290 fontSize:40 fontColor:#ffffff textAlign:center verticalAlign:center
+.choice id:32 var:pick source:data/runs.csv use:column:run value:adam label:Run x:100 y:200 width:620 height:80 fontSize:34
+.shape id:33 bg:"=runcol[pick]" x:100 y:330 width:620 height:330
+.text id:34 x:120 y:350 width:580 height:290 fontSize:40 fontColor:#ffffff textAlign:center verticalAlign:center
 	**.pick**
 
 	loss .summary[pick].loss[%.3f]
 
 	accuracy .summary[pick].acc[%.1%]
-.element.text id:35 style:hint x:100 y:700 width:620 height:300 fontSize:26
+.text id:35 style:hint x:100 y:700 width:620 height:300 fontSize:26
 	The box takes the run's colour (${'`'}=runcol[pick]${'`'}), the numbers come from data/summary.json (${'`'}.summary[pick].acc${'`'}), the plot shows only the run picked (${'`'}show:"=pick"${'`'}).
-.element.plot id:36 x:780 y:200 width:1060 height:780 lang:python xlabel:step ylabel:loss legend:no fontSize:28
+.plot id:36 x:780 y:200 width:1060 height:780 lang:python xlabel:step ylabel:loss legend:no fontSize:28
 	.line data:{data/runs.csv} x:step y:loss group:run colors:runcol show:"=pick" width:5
 `;
 

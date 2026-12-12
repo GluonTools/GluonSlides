@@ -67,7 +67,7 @@ check('properties: Macro: card + Detach', (await page.inputValue('#properties-bo
 await save();
 let f = await files();
 check('Deck.gl imports + uses the macro', /^\.import \{macros\.gl\}\n\.project /m.test(f['/p/Deck/Deck.gl']) && /^\.macro\.card id:\d+ x:100 y:100 width:400 height:300$/m.test(f['/p/Deck/Deck.gl']), (f['/p/Deck/Deck.gl'] || '').split('\n').filter(l => /^\.(import|macro)/.test(l)).join(' | '));
-check('macros.gl has the definition', /^\.define \{card\} width:400 height:300\n\t\.element\.shape name:shape1 x:0 y:0 /m.test(f['/p/Deck/macros.gl'] || ''), (f['/p/Deck/macros.gl'] || '(missing)').split('\n').slice(0, 4).join(' | '));
+check('macros.gl has the definition', /^\.define \{card\} width:400 height:300\n\t\.shape name:shape1 x:0 y:0 /m.test(f['/p/Deck/macros.gl'] || ''), (f['/p/Deck/macros.gl'] || '(missing)').split('\n').slice(0, 4).join(' | '));
 
 // 3. Insert from the Macros menu
 await page.click('[data-category="macros"] > .toolbar-btn');
@@ -140,7 +140,7 @@ await page.evaluate(async () => {
 const kids = await page.$$eval('#slide-canvas .element-macro >> nth=0', ns => ns[0].querySelectorAll('.group-child').length);
 check('hidden:yes removes, extras add', kids === 2, kids);
 st = await S();
-check('extras serialized after overrides', /\t::shape1 hidden:yes\n\t\.element\.shape x:0 y:0 width:50 height:50/.test(st.gl), st.gl.split('\n').filter(l => l.startsWith('\t')).slice(0, 3).join(' | '));
+check('extras serialized after overrides', /\t::shape1 hidden:yes\n\t\.shape x:0 y:0 width:50 height:50/.test(st.gl), st.gl.split('\n').filter(l => l.startsWith('\t')).slice(0, 3).join(' | '));
 
 // 7. Reopen from disk: macros come back from macros.gl
 await save();
@@ -198,7 +198,7 @@ check('group -> macro keeps frame + size', st.macros.pair && st.macros.pair.widt
 const local = await page.evaluate(async () => {
     const m = await import('/tests/e2e/page-api.js');
     const f = await import('/core/gl/glformat.js');
-    const text = m.serializeProject().replace(/(\.project [^\n]*\n)/, '$1\n.define {badge} width:100 height:100\n\t.element.shape name:dot x:0 y:0 width:100 height:100 kind:ellipse bg:#facc15\n');
+    const text = m.serializeProject().replace(/(\.project [^\n]*\n)/, '$1\n.define {badge} width:100 height:100\n\t.shape name:dot x:0 y:0 width:100 height:100 kind:ellipse bg:#facc15\n');
     const p = m.parseProjectContent(text);
     m.applyProjectData(p);
     return { src: m.state.macros.badge && m.state.macros.badge.source, keepsLib: !!m.state.macros.card, again: m.serializeProject().includes('.define {badge}') };

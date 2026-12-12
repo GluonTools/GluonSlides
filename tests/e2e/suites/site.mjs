@@ -20,24 +20,24 @@ const SITE = `.project {Lab notes} type:site
 `;
 const INDEX = `.project {Home} type:page width:1200
 .page {Welcome} id:1
-.element.text id:2 x:60 y:40 width:1000 height:100
+.text id:2 x:60 y:40 width:1000 height:100
 	# Welcome
 `;
 const METHOD = `.project {Method} type:page width:1200
 .page {The method} id:1
-.element.text id:2 x:60 y:40 width:1000 height:100
+.text id:2 x:60 y:40 width:1000 height:100
 	# Method, see [the results](results.gl)
 `;
 const RESULTS = `.project {Results} type:page width:1200
 .page {Results} id:1
-.element.text id:2 x:60 y:40 width:1000 height:100
+.text id:2 x:60 y:40 width:1000 height:100
 	# Results
 `;
 const TALK = `.project {The talk}
 .slide {One} id:1
-.element.text id:2 x:100 y:100 width:600 height:100
+.text id:2 x:100 y:100 width:600 height:100
 	Talk
-.element.text id:3 x:100 y:500 width:600 height:100
+.text id:3 x:100 y:500 width:600 height:100
 	See [the method](../method.gl)
 `;
 

@@ -3,7 +3,7 @@
 // value starting with "="): an object's position, size, rotation,
 // opacity, a visibility condition, font size…
 //
-//   .element.shape id:5 x:"=860 + 300*mu" width:"=100*sigma" rotate:"=30*mu" visible:"=mu > 0"
+//   .shape id:5 x:"=860 + 300*mu" width:"=100*sigma" rotate:"=30*mu" visible:"=mu > 0"
 //
 // The formula is kept in el.formulas[key] (what the file writes); el[key]
 // holds its value now, so everything that reads positions works as

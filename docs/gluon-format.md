@@ -6,9 +6,9 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 - [The project folder](#the-project-folder)
 - [Lexical rules](#lexical-rules)
 - [Directives](#directives)
-  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.version`](#version) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [Variables: `.name = …`, `.vars`](#variables)
+  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.version`](#version) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [`.function`](#function) · [Variables: `.name = …`, `.vars`](#variables)
   - [`.master`](#master) · [`.section`](#section) · [`.slide`](#slide) · [`.notes`](#notes)
-  - [`.element.<type>`](#elementtype) · [`.define` and `.macro.<name>`](#define-and-macroname)
+  - [Elements: `.<type>`](#elements-type) · [`.define` and `.macro.<name>`](#define-and-macroname)
 - [Parameters every element has](#parameters-every-element-has)
 - [Colours](#colours)
 - [Element types](#element-types): [text](#text) · [shape](#shape) · [figure](#figure) · [path](#path-lines-curves-polygons-connectors) · [columns](#columns) · [table](#table) · [group](#group) · [macro instance](#macro-instance)
@@ -26,24 +26,24 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left
 
 .master {Default} id:1
-.element.text id:2 x:1680 y:990 width:200 height:60 fontSize:24 textAlign:right
+.text id:2 x:1680 y:990 width:200 height:60 fontSize:24 textAlign:right
 	\slidenumber / \totalslides
 
 .section {Introduction}
 
 .slide {Title} id:3 master:none
-.element.text id:4 style:title x:160 y:380 width:1600 height:200
+.text id:4 style:title x:160 y:380 width:1600 height:200
 	# \presentationtitle
 	\author · \date
 
 .slide {Results} id:5
 .notes
 	Start with the headline number.
-.element.text id:6 style:title x:100 y:60 width:1720 height:120
+.text id:6 style:title x:100 y:60 width:1720 height:120
 	Accuracy went from 71% to **93%**
-.element.shape id:7 x:100 y:300 width:400 height:250 radius:24 bg:@accent/40
-.element.figure id:8 step:2 x:700 y:300 width:900 height:600 filePath:figures/plot.png bg:transparent borderWidth:0
-.element.path id:9 step:2 from:7@right to:8@left route:curved end:arrow x:500 y:425 width:200 height:175 strokeWidth:4
+.shape id:7 x:100 y:300 width:400 height:250 radius:24 bg:@accent/40
+.figure id:8 step:2 x:700 y:300 width:900 height:600 filePath:figures/plot.png bg:transparent borderWidth:0
+.path id:9 step:2 from:7@right to:8@left route:curved end:arrow x:500 y:425 width:200 height:175 strokeWidth:4
 	0 0
 	1 1
 ```
@@ -177,7 +177,7 @@ Versions of the file: kinds of alternative it comes in (a language, an audience�
 .version {lang} label:Language values:en,fr
 .version {audience} label:Audience values:general,expert
 .slide {Results} id:1
-.element.text id:3 x:100 y:80 width:1200 height:120
+.text id:3 x:100 y:80 width:1200 height:120
 	The model converges
 	::lang:fr
 		Le modèle converge
@@ -185,9 +185,9 @@ Versions of the file: kinds of alternative it comes in (a language, an audience�
 		The loss is convex, so gradient descent converges
 		::lang:fr
 			La perte est convexe, donc la descente de gradient converge
-.element.figure id:4 x:100 y:300 width:800 height:500 filePath:figures/chart-en.png
+.figure id:4 x:100 y:300 width:800 height:500 filePath:figures/chart-en.png
 	::lang:fr filePath:figures/chart-fr.png
-.element.shape id:5 x:100 y:900 width:300 height:80
+.shape id:5 x:100 y:900 width:300 height:80
 	::audience:general hidden:yes
 ```
 
@@ -199,7 +199,7 @@ A block naming a version the project doesn't declare, or a value it doesn't have
 .project {Talk}
 .version {lang} label:Language values:en,fr
 .slide {Method} id:1
-.element.columns id:6 x:100 y:300 width:1700 height:500
+.columns id:6 x:100 y:300 width:1700 height:500
 	.column width:60
 	Method
 	.column width:40
@@ -209,7 +209,7 @@ A block naming a version the project doesn't declare, or a value it doesn't have
 		Méthode
 		.column
 		Résultats
-.element.table id:7 x:100 y:850 width:900 height:200
+.table id:7 x:100 y:850 width:900 height:200
 	| Model | Error |
 	| A | 0.1 |
 	::lang:fr
@@ -246,11 +246,11 @@ A block naming a version the project doesn't declare, or a value it doesn't have
 	Start with the headline number.
 	::lang:fr review:yes
 		Commencer par le chiffre clé.
-.element.text id:5 x:100 y:80 width:1200 height:120
+.text id:5 x:100 y:80 width:1200 height:120
 	The model converges
 	::lang:fr review:content
 		Le modèle converge
-.element.table id:6 x:100 y:300 width:800 height:200
+.table id:6 x:100 y:300 width:800 height:200
 	| Method | Error |
 	| Ours | 0.1 |
 	::lang:fr review:"cell:1,1 cell:2,1"
@@ -264,7 +264,7 @@ A block naming a version the project doesn't declare, or a value it doesn't have
 .project {Talk}
 .version {lang} label:Language values:en,fr
 .define {card} width:900 height:600
-	.element.text name:title x:0 y:0 width:900 height:120
+	.text name:title x:0 y:0 width:900 height:120
 		Title
 .slide {Results} id:1
 .macro.card id:8 x:100 y:100 width:900 height:600
@@ -338,11 +338,33 @@ A named style (letters, digits, `-`, `_`; starting with a letter), used by eleme
 .style.text {caption} fontSize:20 fontColor:#64748b
 
 .slide {One} id:1
-.element.text id:2 style:title x:100 y:80 width:1200 height:120
+.text id:2 style:title x:100 y:80 width:1200 height:120
 	Results
 ```
 
 The order of precedence: the element's own value, then its style, then `.defaults`, then the built-in look.
+
+A text style is also used on words inside a text, called by its name: `.title {these words}` (see [What goes in text](#what-goes-in-text)). On words a style sets `fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic` and `underline` (`bold:yes`; these three act on words only, for now); the box settings (alignment, borders) stay the box's.
+
+### `.function`
+
+A function: words written once and used in any text by its name, with parameters, as in [Quarkdown](https://quarkdown.com/wiki/declaring-functions/). The first indented line names its parameters and ends with `:` (`:` alone for none); the lines after it are its body, where `.name` is a parameter's value. In a project file or a library (`.import`).
+
+```gl
+.project {Deck}
+.function {highlight}
+	body:
+	\.style fontColor:@accent bold:yes {.body}
+.function {greet}
+	to from:
+	Hello **.to**, from .from
+
+.slide {One} id:1
+.text id:2 x:100 y:100 width:1200 height:300
+	A .highlight {key point}. .greet {Bo} {Ana}, or .greet from:Ana {Bo}.
+```
+
+Called like a style on words: `.name`, then parameters by name (`from:Ana`), then the others in `{…}` in order (at least one `{…}`: `.sig {}` for a function without parameters). Its body takes the call's place, and the calls in it (`.style`, a text style, another function) are expanded in turn. A body line starting with a dot is written `\.` (as any body line). A function's name wins over a text style of the same name.
 
 ### `.master`
 
@@ -352,7 +374,7 @@ A master slide: elements drawn under every slide that uses it. It is written lik
 .project {Deck}
 
 .master {Default} id:40
-.element.text id:41 x:1680 y:990 width:200 height:60 fontSize:24 textAlign:right
+.text id:41 x:1680 y:990 width:200 height:60 fontSize:24 textAlign:right
 	\slidenumber / \totalslides
 
 .master {Plain} id:42
@@ -392,10 +414,10 @@ On a slide with a layout, an element with `on:` hangs from one of the layout's g
 ```gl
 .project {Deck}
 .slide {Results} id:10 layout:text-figure split:40
-.element.text id:11 on:text
+.text id:11 on:text
 	Adam converges faster than SGD on every run.
-.element.shape id:13 on:figure ratio:1.333 bg:#93c5fd
-.element.text id:14 x:1500 y:1000 width:300 height:50
+.shape id:13 on:figure ratio:1.333 bg:#93c5fd
+.text id:14 x:1500 y:1000 width:300 height:50
 	Data: run 42
 ```
 
@@ -418,7 +440,7 @@ Speaker notes: an indented block right after the `.slide` line.
 .notes
 	Start with the headline number.
 	Then reveal the plot.
-.element.text id:4 x:100 y:80 width:1200 height:120
+.text id:4 x:100 y:80 width:1200 height:120
 	Accuracy went from 71% to **93%**
 ```
 
@@ -431,9 +453,9 @@ On a phone (a window narrower than 700 px) the exported page is laid out again, 
 ```gl
 .project {Results explained} type:page width:1200
 .page {Results explained} id:1
-.element.text id:2 x:60 y:40 width:1080 height:120
+.text id:2 x:60 y:40 width:1080 height:120
 	# Results explained
-.element.text id:3 x:60 y:1700 width:1080 height:300 step:2
+.text id:3 x:60 y:1700 width:1080 height:300 step:2
 	This fades in when scrolled to.
 ```
 
@@ -477,11 +499,11 @@ A site (`type:site`) ties pages and talks together; it draws nothing. Each file 
 
 Files are found from the site's folder (`talks/talk.gl`, `../other/x.gl`). Exported (`gluonslides build site.gl`, or HTML in the app), each becomes the `.html` next to its `.gl`; a talk is exported as always, without the menu, with a corner link back to the site's home page. The build warns about files that aren't there and about broken links in the pages.
 
-### `.element.<type>`
+### Elements: `.<type>`
 
-An element of a slide or master: `.element.text`, `.element.shape`, `.element.figure`, `.element.path`, `.element.columns`, `.element.table`, `.element.group`. Its parameters are described below. An element of a type the app doesn't know is kept as it is: its parameters are written back unchanged.
+An element of a slide or master is written by its type: `.text`, `.shape`, `.figure`, `.path`, `.columns`, `.table`, `.group`, `.plot`, `.slider`… (in a group's body too). Its parameters are described below. Inside a plot's body, `.text` and `.line` are its layers, not elements.
 
-An element can also be written by its type alone: `.text …` is `.element.text …`, `.shape …` is `.element.shape …`, and so on for every type (not `.macro`, a directive of its own), in a group's body too. Inside a plot's body, `.text` and `.line` stay its layers. Since 0.6.4 both forms are read; the app still writes the long one, and will write the short one from the next version (a file written so can't be opened by 0.6.3 and earlier).
+The longer form `.element.text …` (written up to 0.6.4, files of edition 2) is read the same, and written again in the short form when the file is saved. A file in the short form (edition 3) opens in 0.6.4 and later; 0.6.3 and earlier can't read it. An element of a type the app doesn't know is kept as it is, written `.element.<type>` with its parameters unchanged.
 
 ### `.define` and `.macro.<name>`
 
@@ -490,8 +512,8 @@ A reusable component (a *macro*): `.define {name} width:W height:H` holds elemen
 ```gl
 .project {Deck}
 .define {card} width:600 height:400
-	.element.shape name:frame x:0 y:0 width:600 height:400 radius:24 bg:#e0f2fe
-	.element.text name:title x:30 y:20 width:540 height:80 fontSize:40
+	.shape name:frame x:0 y:0 width:600 height:400 radius:24 bg:#e0f2fe
+	.text name:title x:30 y:20 width:540 height:80 fontSize:40
 		Title
 
 .slide {Results} id:3
@@ -500,7 +522,7 @@ A reusable component (a *macro*): `.define {name} width:W height:H` holds elemen
 	::title
 		Results
 	::frame bg:#fee2e2
-	.element.text x:10 y:10 width:200 height:40 fontSize:18
+	.text x:10 y:10 width:200 height:40 fontSize:18
 		Only on this instance
 ```
 
@@ -547,8 +569,8 @@ These come first on an element's line, before the type's own parameters. Only `x
 | `https://…`, `mailto:…` | an address (opened in a new tab) |
 
 ```gl
-.element.shape id:7 x:60 y:400 width:300 height:200 link:method.gl#results
-.element.text id:8 x:60 y:700 width:600 height:100
+.shape id:7 x:60 y:400 width:300 height:200 link:method.gl#results
+.text id:8 x:60 y:700 width:600 height:100
 	See [the results](#results) or [the paper](https://arxiv.org/abs/2401.00001).
 ```
 
@@ -577,7 +599,7 @@ A text box: Markdown, math, fields and text commands. The body is the text.
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.text id:1 x:200 y:200 width:800 height:160 fontSize:42 fontFamily:sans-serif fontColor:#0f172a textAlign:center verticalAlign:center bg:transparent borderCol:transparent borderWidth:0 borderStyle:solid
+.text id:1 x:200 y:200 width:800 height:160 fontSize:42 fontFamily:sans-serif fontColor:#0f172a textAlign:center verticalAlign:center bg:transparent borderCol:transparent borderWidth:0 borderStyle:solid
 	Welcome to **GluonSlides** with math: $x^2 + y^2 = r^2$
 ```
 
@@ -597,9 +619,9 @@ Rectangles, rounded rectangles, ellipses, circles and dots. No body.
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.shape id:2 x:100 y:300 width:400 height:300 radius:24 bg:#e0f2fe borderCol:#0369a1 borderWidth:2
-.element.shape id:3 x:600 y:300 width:300 height:200 kind:ellipse bg:@accent
-.element.shape id:4 kind:circle cx:1300 cy:450 r:150 bg:#fca5a5
+.shape id:2 x:100 y:300 width:400 height:300 radius:24 bg:#e0f2fe borderCol:#0369a1 borderWidth:2
+.shape id:3 x:600 y:300 width:300 height:200 kind:ellipse bg:@accent
+.shape id:4 kind:circle cx:1300 cy:450 r:150 bg:#fca5a5
 ```
 
 | Parameter | Values | Built-in | Meaning |
@@ -618,7 +640,7 @@ A picture: PNG, JPEG, GIF, WebP, SVG, or a PDF / EPS page. Stored by path only; 
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.figure id:3 x:400 y:150 width:600 height:450 filePath:figures/plot.png originalPath:/home/me/analysis/plot.png sync:yes bg:transparent borderCol:transparent borderWidth:0
+.figure id:3 x:400 y:150 width:600 height:450 filePath:figures/plot.png originalPath:/home/me/analysis/plot.png sync:yes bg:transparent borderCol:transparent borderWidth:0
 ```
 
 | Parameter | Values | Meaning |
@@ -639,11 +661,11 @@ Lines, arrows, curves, polylines, freehand strokes, and closed shapes (polygons,
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.path id:9 x:200 y:200 width:500 height:300 curve:smooth end:arrow stroke:#0f172a strokeWidth:4
+.path id:9 x:200 y:200 width:500 height:300 curve:smooth end:arrow stroke:#0f172a strokeWidth:4
 	0 0.8
 	0.3 0.1
 	1 0.2
-.element.path id:10 x:900 y:200 width:300 height:300 closed:yes fill:#93c5fd stroke:#1d4ed8 strokeWidth:3
+.path id:10 x:900 y:200 width:300 height:300 closed:yes fill:#93c5fd stroke:#1d4ed8 strokeWidth:3
 	0.5 0
 	1 1
 	0 1
@@ -669,9 +691,9 @@ Lines, arrows, curves, polylines, freehand strokes, and closed shapes (polygons,
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.shape id:12 x:100 y:400 width:300 height:200
-.element.shape id:13 name:Model x:1200 y:200 width:300 height:200
-.element.path id:14 from:12@right to:{Model}@left route:elbow end:arrow x:0 y:0 width:10 height:10
+.shape id:12 x:100 y:400 width:300 height:200
+.shape id:13 name:Model x:1200 y:200 width:300 height:200
+.path id:14 from:12@right to:{Model}@left route:elbow end:arrow x:0 y:0 width:10 height:10
 	0 0
 	1 1
 ```
@@ -685,7 +707,7 @@ Text in 2–4 columns. The body has one `.column` line per column, each followed
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.columns id:12 x:100 y:200 width:1700 height:600 gap:40 divider:line
+.columns id:12 x:100 y:200 width:1700 height:600 gap:40 divider:line
 	.column width:60
 	Left column, **Markdown** and $math$
 	.column width:40 valign:center align:center
@@ -716,7 +738,7 @@ The body has optional settings lines (`.data`, `.widths`, `.row`, `.col`, `.cell
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.table id:30 x:100 y:300 width:1200 height:400 header:yes borders:horizontal stripes:yes
+.table id:30 x:100 y:300 width:1200 height:400 header:yes borders:horizontal stripes:yes
 	.data {data/results.csv} sync:yes original:"/home/me/run/results.csv"
 	.widths 40,30,30
 	.row 1 bold:yes bg:#eeeeee
@@ -756,10 +778,10 @@ Elements grouped together. The body has the children, one level deeper, in the g
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.group id:10 x:200 y:100 width:800 height:400 frameWidth:400 frameHeight:200
-	.element.text id:11 x:0 y:0 width:400 height:100 fontSize:32
+.group id:10 x:200 y:100 width:800 height:400 frameWidth:400 frameHeight:200
+	.text id:11 x:0 y:0 width:400 height:100 fontSize:32
 		Text of the child (one more tab)
-	.element.shape id:12 x:0 y:120 width:400 height:80
+	.shape id:12 x:0 y:120 width:400 height:80
 ```
 
 | Parameter | Meaning |
@@ -775,9 +797,9 @@ A plot: **layers** drawn on shared axes, computed from formulas and data with th
 ```gl
 .project {Deck}
 .slide {Gauss} id:1
-.element.slider id:41 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
-.element.slider id:42 x:800 y:900 width:600 height:70 var:sigma min:0.5 max:3 increment:0.1 value:1 label:"$\sigma$"
-.element.plot id:40 x:100 y:100 width:1200 height:700 lang:python xmin:-6 xmax:6 ymin:0 ymax:0.85 xlabel:"$x$"
+.slider id:41 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
+.slider id:42 x:800 y:900 width:600 height:70 var:sigma min:0.5 max:3 increment:0.1 value:1 label:"$\sigma$"
+.plot id:40 x:100 y:100 width:1200 height:700 lang:python xmin:-6 xmax:6 ymin:0 ymax:0.85 xlabel:"$x$"
 	.hist samples:3000 bins:40 density:yes color:@muted label:"samples"
 	y = normal(mu, sigma)
 	.curve color:@primary width:4 label:"$\mathcal{N}(\mu,\sigma^2)$"
@@ -844,8 +866,8 @@ With `lang:matplotlib` the body is a script in matplotlib and numpy, as you woul
 ```gl
 .project {Deck}
 .slide {Gauss} id:1
-.element.slider id:41 x:100 y:960 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
-.element.plot id:40 x:100 y:60 width:1400 height:880 lang:matplotlib
+.slider id:41 x:100 y:960 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
+.plot id:40 x:100 y:60 width:1400 height:880 lang:matplotlib
 	import numpy as np
 	import matplotlib.pyplot as plt
 
@@ -877,7 +899,7 @@ A slider that sets a variable. Plots that use it are redrawn and values in text 
 ```gl
 .project {Deck}
 .slide {One} id:1
-.element.slider id:41 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$" format:%.1f
+.slider id:41 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$" format:%.1f
 ```
 
 | Parameter | Values | Built-in | Meaning |
@@ -898,10 +920,10 @@ Other inputs that set a variable, like the slider: on the canvas, while presenti
 ```gl
 .project {Deck}
 .slide {Inputs} id:1
-.element.checkbox id:3 var:show value:yes label:"Show the fit" x:100 y:100 width:500 height:60
-.element.numberbox id:4 var:n min:1 max:1000 increment:1 value:200 label:"Samples" x:100 y:200 width:500 height:70
-.element.textbox id:5 var:who value:"Ada" label:"Name" x:100 y:300 width:500 height:70
-.element.choice id:6 var:opts options:"Adam, SGD, NGD" value:"Adam, NGD" multiple:yes label:"Methods" x:100 y:400 width:400 height:220
+.checkbox id:3 var:show value:yes label:"Show the fit" x:100 y:100 width:500 height:60
+.numberbox id:4 var:n min:1 max:1000 increment:1 value:200 label:"Samples" x:100 y:200 width:500 height:70
+.textbox id:5 var:who value:"Ada" label:"Name" x:100 y:300 width:500 height:70
+.choice id:6 var:opts options:"Adam, SGD, NGD" value:"Adam, NGD" multiple:yes label:"Methods" x:100 y:400 width:400 height:220
 ```
 
 | Element | Its variable | Parameters |
@@ -916,8 +938,8 @@ All take `var`, `label` (Markdown and math), `accent` (a colour), `fontSize`, `f
 **A choice's options from a file**, so they match what your experiment wrote:
 
 ```gl
-.element.choice id:7 var:run source:data/runs.csv use:header original:"/home/me/exp/runs.csv" x:100 y:900 width:500 height:70
-.element.choice id:8 var:opt source:data/results.json use:keys x:700 y:900 width:500 height:70
+.choice id:7 var:run source:data/runs.csv use:header original:"/home/me/exp/runs.csv" x:100 y:900 width:500 height:70
+.choice id:8 var:opt source:data/results.json use:keys x:700 y:900 width:500 height:70
 ```
 
 | `use` | The options |
@@ -938,7 +960,7 @@ A button: its label (the indented body, Markdown and math) on a shape, and what 
 ```gl
 .project {Deck}
 .slide {Start} id:1
-.element.button id:3 shape:pill x:100 y:600 width:420 height:110 link:method.gl#results
+.button id:3 shape:pill x:100 y:600 width:420 height:110 link:method.gl#results
 	Read the **results**
 ```
 
@@ -955,7 +977,7 @@ Exported, it looks lighter when hovered and pressed when clicked, can be reached
 A colour key: keys (the runs of a file, written ones) each with a colour, shared by plots and objects so a run has the same colour everywhere. On the slide it is a legend; a click on a key turns it off and on while presenting.
 
 ```gl
-.element.colorkey id:30 var:runcol keys:"adam, sgd, ngd" x:1500 y:100 width:320 height:220
+.colorkey id:30 var:runcol keys:"adam, sgd, ngd" x:1500 y:100 width:320 height:220
 	sgd: #000000
 ```
 
@@ -979,9 +1001,9 @@ Use it with `colors:runcol` on a plot layer with `group:` (each value its colour
 A box that arranges the objects hanging from it (`on:`), in order: see [layouts.md](layouts.md). Seen only while editing.
 
 ```gl
-.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
-.element.shape id:21 on:row width:400 height:200
-.element.shape id:22 on:row width:200 height:200
+.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
+.shape id:21 on:row width:400 height:200
+.shape id:22 on:row width:200 height:200
 ```
 
 | Parameter | Values | Meaning |
@@ -1002,7 +1024,7 @@ Variables that move by themselves while presenting, all in step. In the editor i
 ```gl
 .project {Deck}
 .slide {Moving} id:1
-.element.animation id:20 duration:3 easing:inout repeat:once step:2 x:1400 y:900 width:400 height:120
+.animation id:20 duration:3 easing:inout repeat:once step:2 x:1400 y:900 width:400 height:120
 	mu: -2 -> 2
 	sigma: 1 -> 0.5
 	phase = 2*pi*t/4
@@ -1025,14 +1047,14 @@ It starts when its slide is shown, or at its build step (`step:2`: the second cl
 A scroll stepper, on a page only: a stretch of the page (its box) that counts steps as the reader scrolls through it. It is invisible on the published page; in the editor it is a band with a mark where each step starts. The elements whose top left corner is inside it are *in* it: their `step` and `until` are its steps (shown from step `step`, hidden after step `until`), and they hide again when the reader scrolls back. Its body moves variables with the scrolling, as an [animation](#animation)'s does over time:
 
 ```gl
-.element.stepper id:30 x:640 y:1400 width:500 height:1500 steps:3 pin:yes
+.stepper id:30 x:640 y:1400 width:500 height:1500 steps:3 pin:yes
 	a: 0 -> 360
 	n = step
-.element.text id:31 x:680 y:1420 width:420 height:180 until:1
+.text id:31 x:680 y:1420 width:420 height:180 until:1
 	First
-.element.text id:32 x:680 y:1420 width:420 height:180 step:2
+.text id:32 x:680 y:1420 width:420 height:180 step:2
 	Then
-.element.shape id:33 x:810 y:1660 width:160 height:160 rotate:"=a"
+.shape id:33 x:810 y:1660 width:160 height:160 rotate:"=a"
 ```
 
 - `name: from -> to`: from one value at its top to the other at its bottom;
@@ -1055,10 +1077,10 @@ A step starts when its part's top reaches the middle of the window; `p` is 0 whe
 ```gl
 .project {Deck}
 .define {card} width:600 height:400
-	.element.shape name:frame x:0 y:0 width:600 height:400 bg:#e0f2fe
-	.element.text name:title x:30 y:20 width:540 height:80 fontSize:40
+	.shape name:frame x:0 y:0 width:600 height:400 bg:#e0f2fe
+	.text name:title x:30 y:20 width:540 height:80 fontSize:40
 		Title
-	.element.text name:badge x:450 y:20 width:120 height:50 fontSize:20
+	.text name:badge x:450 y:20 width:120 height:50 fontSize:20
 		New
 
 .slide {Results} id:3
@@ -1088,6 +1110,8 @@ The body of a text box, a column or a table cell:
 - **Markdown**: `**bold**`, `*italic*`, lists, headings (`#`), links, `![](figures/plot.png)` images.
 - **Math** with KaTeX: `$…$` inline, `$$…$$` displayed (centred unless the project says `equations:text`). Macros from `macros.tex` work.
 - **Text commands**: `\textcolor{colour}{…}`, `\highlight{colour}{…}`, `\colorbox{colour}{…}`, `\textbf{…}`, `\textit{…}`, `\emph{…}`, `\underline{…}`, `\texttt{…}`. Colours here may also be CSS / xcolor names (`red`, `ForestGreen`), theme colours (`@accent`) and xcolor mixes (`red!60`, `red!50!blue`). Macros from `macros.tex` whose definition uses these commands work in text too.
+- **Functions**: `.highlight {words}`, a [function](#function) declared in the project or a library: its body, with the words in place of its parameter.
+- **Styles on words**: `.style key:value … {words}`, with `fontFamily`, `fontSize` (a number is pixels like the box's; `120%` or `1.2em` relative to the text around), `fontColor`, `bg` (a highlight), `bold:yes`, `italic:yes`, `underline:yes`; colours as in the text commands. A [text style](#styletype) is called by its name, `.important {words}`, and some of its values may be changed for once: `.important fontColor:@accent {words}`. Calls nest and their words can hold Markdown, math, variables and commands, within a paragraph. The dot goes where a variable's would (at the start, after a space or a bracket); `\.style` is written as it is. A text line starting with a call is written `\.important {…}` in the file (the escape of any body line starting with a dot).
 - **Fields**, replaced on each slide: `\slidenumber`, `\totalslides`, `\slidetitle`, `\sectiontitle`, `\presentationtitle`, `\author`, `\date`, `\tableofcontents`.
 - **Variables**: `.name`, or `.name[%.2f]` with a format (`%.2f`, `%.3e`, `%.4g`, `%d`, `%.1%`), or `.name[on|off]` (words for true / false), shows a [variable](#variables)'s value, in text and inside math; one moved by an input or an animation changes in place while presenting. Only existing variables are replaced (`.gl` stays text); `\.name` keeps a dot-word as written. The older `\var{name}` works too (an unknown name there shows as `[? name]`).
 - **Citations**: `\cite{key}`, `\citep`, `\citet`, `\parencite`, `\textcite`, `\fullcite`, `\cite[p.~5]{key}`, and `\printbibliography` (optionally `[9-]`, `[1-8]`, `[5]`), from `bibliography.bib`.

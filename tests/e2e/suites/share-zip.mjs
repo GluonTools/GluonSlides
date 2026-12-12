@@ -17,7 +17,7 @@ await page.addInitScript(() => {
     const ok = (o = {}) => Promise.resolve({ success: true, ...o });
     window.__zips = [];
     window.__opened = [];
-    const other = '.project {Other} version:2 width:1920 height:1080 grid:20 nextid:9\n.slide {Results} id:1\n.element.figure id:2 x:0 y:0 width:4 height:3 filePath:figures/b.png originalPath:/home/me/exp/b.png\n';
+    const other = '.project {Other} version:2 width:1920 height:1080 grid:20 nextid:9\n.slide {Results} id:1\n.figure id:2 x:0 y:0 width:4 height:3 filePath:figures/b.png originalPath:/home/me/exp/b.png\n';
     window.pywebview = { api: {
         save_share_zip: (files, texts, folders, name, start) => { window.__zips.push({ files, texts, folders, name, start }); return ok({ path: `/home/me/out/${name}`, written: 9, missing: ['talk/macros.tex', 'talk/figures/gone.png'] }); },
         open_containing_folder: (folder, path) => { window.__opened.push(path); return ok(); },

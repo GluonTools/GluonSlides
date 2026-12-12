@@ -16,18 +16,18 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 const GL = `.project {Find} version:2 width:1920 height:1080 grid:0 nextid:80
 .vars alpha:0.05 Banana:3
 .master {Main} id:70
-.element.text id:71 x:10 y:1000 width:400 height:60 fontSize:20
+.text id:71 x:10 y:1000 width:400 height:60 fontSize:20
 	footer banana
 
 .slide {One} id:1
-.element.text id:2 x:100 y:100 width:800 height:100 fontSize:40
+.text id:2 x:100 y:100 width:800 height:100 fontSize:40
 	The error is \\var{alpha} here
-.element.slider id:3 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 step:0.1 value:0
+.slider id:3 x:100 y:900 width:600 height:70 var:mu min:-3 max:3 step:0.1 value:0
 .slide {Two} id:4
-.element.group id:5 x:100 y:300 width:800 height:300 frameWidth:800 frameHeight:300
-	.element.text id:6 x:0 y:0 width:800 height:100 fontSize:40
+.group id:5 x:100 y:300 width:800 height:300 frameWidth:800 frameHeight:300
+	.text id:6 x:0 y:0 width:800 height:100 fontSize:40
 		A banana inside a group
-.element.plot id:7 x:900 y:100 width:900 height:700 lang:python xmin:-5 xmax:5
+.plot id:7 x:900 y:100 width:900 height:700 lang:python xmin:-5 xmax:5
 	.vline x:mu
 	.curve
 	y = exp(-(x - mu)**2 / 2) * alpha
@@ -262,7 +262,7 @@ check('Find is in Keyboard shortcuts', await app(async () => (await import('/cor
 // Ctrl+click on a macro instance, a layout or an import: their definitions
 const GL2 = `.project {Defs} version:2 width:1920 height:1080 grid:0 nextid:90
 .define {badge} width:400 height:160
-	.element.shape name:frame x:0 y:0 width:400 height:160 bg:#dbeafe
+	.shape name:frame x:0 y:0 width:400 height:160 bg:#dbeafe
 .master {Main} id:80 layouts:section,title-content
 .slide {One} id:81 layout:title-content
 .macro.badge id:82 x:100 y:300 width:400 height:160
@@ -278,7 +278,7 @@ const refs = await app(async (gl) => {
         N.definitionRefAt('.master {Main} id:80 layouts:section,title-content', 36),
         N.definitionRefAt('.master {Main} id:80 layouts:section,title-content', 45),
         N.definitionRefAt('.import {macros.gl}', 10),
-        N.definitionRefAt('.element.text id:2 x:0', 5),
+        N.definitionRefAt('.text id:2 x:0', 5),
     ];
 }, GL2);
 check('definitionRefAt: macro instance, layout:, layouts: item, .import, nothing on a text line',

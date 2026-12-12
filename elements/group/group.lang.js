@@ -3,8 +3,8 @@
 // box holding child elements in its own frameWidth x frameHeight space,
 // written as its indented body. No state, no DOM.
 //
-//   .element.group id:10 x:200 y:100 width:800 height:400 frameWidth:400 frameHeight:200
-//   	.element.shape id:12 x:0 y:120 width:400 height:80 ...
+//   .group id:10 x:200 y:100 width:800 height:400 frameWidth:400 frameHeight:200
+//   	.shape id:12 x:0 y:120 width:400 height:80 ...
 // ============================================================
 
 import { registerElementLang, BOX, BOX_STYLE } from '../../core/gl/elements.js';

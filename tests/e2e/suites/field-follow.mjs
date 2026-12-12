@@ -19,11 +19,11 @@ const GL = `.project {F} version:2 width:1920 height:1080
 .res = {adam: 0.91, sgd: 0.85}
 
 .slide {S} id:1
-.element.slider id:2 var:mu min:0 max:10 step:1 value:3 x:100 y:950 width:500 height:70
-.element.choice id:3 var:pick options:"adam, sgd" value:adam x:700 y:950 width:400 height:70
-.element.colorkey id:5 var:runcol keys:"adam, sgd" x:1500 y:100 width:300 height:150
-.element.shape id:4 x:100 y:100 width:200 height:150 bg:#93c5fd
-.element.plot id:6 x:600 y:100 width:800 height:500 lang:python
+.slider id:2 var:mu min:0 max:10 step:1 value:3 x:100 y:950 width:500 height:70
+.choice id:3 var:pick options:"adam, sgd" value:adam x:700 y:950 width:400 height:70
+.colorkey id:5 var:runcol keys:"adam, sgd" x:1500 y:100 width:300 height:150
+.shape id:4 x:100 y:100 width:200 height:150 bg:#93c5fd
+.plot id:6 x:600 y:100 width:800 height:500 lang:python
 	.hist bins:30 samples:500
 	y = normal(0, 1)
 `;

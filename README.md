@@ -54,13 +54,13 @@ Instead of an opaque JSON blob, a GluonSlides project is a text file heavily ins
 .project {My Deck} glversion:2 width:1920 height:1080 grid:20 darkmode:no nextid:3
 
 .slide {Introduction} id:1
-.element.text id:1 x:200 y:200 width:800 height:160 fontSize:42 fontFamily:sans-serif fontColor:#0f172a textAlign:center verticalAlign:center bg:transparent borderCol:transparent borderWidth:0 borderStyle:solid
+.text id:1 x:200 y:200 width:800 height:160 fontSize:42 fontFamily:sans-serif fontColor:#0f172a textAlign:center verticalAlign:center bg:transparent borderCol:transparent borderWidth:0 borderStyle:solid
 	Welcome to **GluonSlides** with math: $x^2 + y^2 = r^2$
 
-.element.shape id:2 x:100 y:900 width:300 height:40 bg:#3366ff borderCol:#1e40af borderWidth:2 borderStyle:solid
+.shape id:2 x:100 y:900 width:300 height:40 bg:#3366ff borderCol:#1e40af borderWidth:2 borderStyle:solid
 
 .slide {Results} id:2
-.element.figure id:3 x:400 y:150 width:600 height:450 filePath:figures/plot.png originalPath:/home/me/plot.png bg:transparent borderCol:transparent borderWidth:0 borderStyle:dashed
+.figure id:3 x:400 y:150 width:600 height:450 filePath:figures/plot.png originalPath:/home/me/plot.png bg:transparent borderCol:transparent borderWidth:0 borderStyle:dashed
 ```
 
 Figures are stored by path only (imported images are copied into the project's `figures/` folder); image data is loaded at runtime and never written into the `.gl` file.
@@ -70,7 +70,7 @@ The rules are simple:
 - `.project` is the header: name, canvas size, grid, theme, citation style, and the next available ID (slides and elements share one ID counter).
 - Each `.slide {Title}` starts a slide.
 - Each `.element.<type> id:n k:v k:v ...` places an element; the parameters are exactly the properties you see in the editor's right-hand panel.
-- Lines following a `.element.text` directive are its body — Markdown and LaTeX verbatim.
+- Lines following a `.text` directive are its body — Markdown and LaTeX verbatim.
 
 Because the format is deterministic (fixed property order, stable IDs, no timestamps), the file plays nicely with `git diff`, and every position change in the GUI translates into a tiny, reviewable edit. You can also hand-edit the file and reopen it — the parser reports friendly, actionable errors.
 
@@ -91,7 +91,7 @@ A page holds the same objects as a slide:
 ```
 .project {Method} type:page width:1200
 .page {The method} id:1
-.element.text id:2 x:60 y:40 width:1000 height:100
+.text id:2 x:60 y:40 width:1000 height:100
 	# How we measured, see [the results](results.gl)
 ```
 
@@ -120,13 +120,13 @@ A file can declare versions (a language, an audience…), the first value the de
 
 .slide {Results} id:3
 	::lang:fr {Résultats}
-.element.text id:5 x:100 y:80 width:1200 height:120
+.text id:5 x:100 y:80 width:1200 height:120
 	The model converges
 	::lang:fr
 		Le modèle converge
 	::audience:expert width:1400
 		The loss is convex, so gradient descent converges
-.element.figure id:6 x:100 y:300 width:800 height:500 filePath:figures/proof.png
+.figure id:6 x:100 y:300 width:800 height:500 filePath:figures/proof.png
 	::audience:general hidden:yes
 ```
 
@@ -189,10 +189,16 @@ What comes next, roughly in order:
 - **TODO: build steps as pages to edit.** A slide with many clicks (`step:`, `until:`) packs every state on one canvas, where objects of different clicks overlap and can no longer be reached. The editor could show the steps as a sequence of parallel slides, each a view of one click that depends on the original (not a copy): an object moved or edited in one of them changes the original slide, and a new object gets that click. To think through before building.
 - **Speed on large talks** (done in 0.6.2: thumbnails drawn only in view and only when changed, plots computed once, typeset texts kept, pictures read in the background). Still to watch: the first visit of a slide with a large heatmap or contour (~0.2 s), and opening a talk with many pictures in the desktop app (they pass through the Python bridge).
 - **TODO: a talk split into files.** As in Slidev (`src:` pages), a section or even a single slide could live in its own `.gl` file that the talk includes (`.import` today only brings macros and layouts). Each part stays self-consistent (its macros, citations, data and figures next to it), can be reused in another talk as it is, and is small enough to read, diff and review on its own. The editor would still show and edit the whole talk as one, and write each change back to the file it came from.
-- **TODO: styles inside a text.** Today the font, size and colour are properties of the whole box. The box should only hold what is the box's (its size, background, border, padding), and the text inside it its own styles, run by run, as in Google Slides: a word in another font, a line larger, a phrase in a colour, in any element that holds text (text, shapes with text, table cells, columns, plot labels). Written in the `.gl` as inline marks that stay readable, the box's settings becoming the default its text starts from.
+- **TODO: styles inside a text, and functions** (done for words: the short elements, the styles on words, `.function`, the format bar; what follows is next). Shorter elements: `.text`, `.shape`, `.figure`… instead of `.element.text` (the long form still read). Styles on words, written in the text: `.style fontColor:@accent fontSize:120% {these words}` (sizes in % are relative to the text around), a named text style called by its name (`.style.text {important} …`, then `.important {these words}`), the same style usable on a whole box (`style:important`). `.function {name}` declares a function with parameters, as in Quarkdown (`body:` on its first line, `.body` in it), called inline (`.highlight {words}`), in the project or in a library. The format bar applies a style to the selected words; the box's own settings are where its text starts from. The LaTeX text commands (`\textcolor`, `\textbf`…) keep working. Then:
+  - functions whose body is elements, with parameters, taking the place of `.define` macros (`.card {Results} x:100 …`);
+  - headings (`.markdown h1:…`) as the text styles `h1`…`h6`; table rows, columns and cells, and a plot's title and labels, taking a text style;
+  - optional parameters with defaults (`color?:`), as in Quarkdown;
+  - `bold`, `italic`, `underline` of a text style on a whole box too (now on words only);
+  - functions and text styles copied with the objects using them when pasting into another project;
+  - the PowerPoint importer keeping a run's own font, size and colour as `.style … {…}`.
 - **Infinite canvas**: a new kind of document, a board without pages.
 - **Dashboards**: `gluon serve` to publish a file read-only, then buttons that set variables and run actions.
-- **The live engine split by element** (started: the plots have their own live file, `elements/plot/plot.live.js`, half of what was `core/liveEngine.js`). Next, as elements need it: animations, inputs and connectors each in their own live file, the engine keeping only what they share (formulas, variables, colours); an exported page could then carry only the live files of the elements it has.
+- **The live engine split by element** (done: `core/liveEngine.js` keeps the formula language and what the core uses; the plots, the colour keys and the lines attached to shapes have their own live files, the latter one copy for the editor and the export). Later: an exported page carrying only the live files of the elements it has.
 - Smaller:
   - Ctrl+click on a `link:` in the source view opens its target;
   - site pages in the recent files;

@@ -20,24 +20,24 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 
 const A = `.project {A} type:page width:1200
 .page {Page A} id:1
-.element.text id:2 name:top x:60 y:40 width:1000 height:100
+.text id:2 name:top x:60 y:40 width:1000 height:100
 	# Page A
-.element.text id:3 x:60 y:200 width:1000 height:100
+.text id:3 x:60 y:200 width:1000 height:100
 	Go [to B](sub/b.gl), [to the deck](deck.gl#second), [nowhere](missing.gl), [out](https://example.org).
 `;
 const B = `.project {B} type:page width:1200
 .page {Page B} id:1
-.element.text id:2 x:60 y:40 width:1000 height:100
+.text id:2 x:60 y:40 width:1000 height:100
 	# Page B
-.element.text id:3 x:60 y:200 width:1000 height:100
+.text id:3 x:60 y:200 width:1000 height:100
 	Back [to A](../a.gl#top).
 `;
 const DECK = `.project {Deck}
 .slide {One} id:1
-.element.text id:2 x:100 y:100 width:600 height:100
+.text id:2 x:100 y:100 width:600 height:100
 	Slide one
 .slide {Two} id:2
-.element.text id:3 name:second x:100 y:100 width:600 height:100
+.text id:3 name:second x:100 y:100 width:600 height:100
 	Slide two
 `;
 

@@ -68,10 +68,10 @@ const sl = await app(async () => {
     const { parseGl, serializeGl } = await import('/core/gl/glformat.js');
     const gl = `.project {S} type:slides glversion:2 width:1920 height:1080
 .slide {One} id:1
-.element.slider id:2 step:2 x:0 y:0 width:600 height:70 var:a min:0 max:10 increment:0.5 value:1
-.element.slider id:3 x:0 y:100 width:600 height:70 var:b min:0 max:1 step:0.05 value:0
-.element.slider id:4 x:0 y:200 width:600 height:70 var:c min:1 max:61 step:2 value:1
-.element.numberbox id:5 var:n min:1 max:10 step:1 value:3 label:"n" x:0 y:300 width:400 height:70
+.slider id:2 step:2 x:0 y:0 width:600 height:70 var:a min:0 max:10 increment:0.5 value:1
+.slider id:3 x:0 y:100 width:600 height:70 var:b min:0 max:1 step:0.05 value:0
+.slider id:4 x:0 y:200 width:600 height:70 var:c min:1 max:61 step:2 value:1
+.numberbox id:5 var:n min:1 max:10 step:1 value:3 label:"n" x:0 y:300 width:400 height:70
 `;
     const p = parseGl(gl);
     const els = p.slides[0].elements;

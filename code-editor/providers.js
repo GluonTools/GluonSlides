@@ -4,7 +4,7 @@
 // directives and parameters, a document type's, citations, variables,
 // fields, macros, layouts, plots… The editor itself knows only text.
 //
-// A provider is { name, complete?, definition?, variables?, directives?, bodyText? }:
+// A provider is { name, complete?, definition?, variables?, calls?, directives?, bodyText? }:
 //   directives(ctx)  [{ text, displayText }]: the directives it adds,
 //                    offered at a line start (directivesProvider)
 //   complete(ctx)    suggestions at the cursor: undefined/null to leave
@@ -14,6 +14,8 @@
 //   definition(ctx)  what is under a Ctrl+click: a reference
 //                    { kind, name } the host goes to, or null
 //   variables()      names shown as variables (a Set or an array)
+//   calls()          names called on words in a text (.name … {words}),
+//                    shown as calls (a Set or an array)
 //   bodyText         true: it is also asked in an element's text outside
 //                    the source (a text box on the canvas: ctx.inText),
 //                    where no line is a directive or an override
@@ -92,6 +94,13 @@ export function definitionAt(ctx) {
         if (ref) return ref;
     }
     return null;
+}
+
+/** Every name a provider shows as a call on words (.style, a text style). */
+export function callNames() {
+    const names = new Set();
+    providers.forEach(p => { if (typeof p.calls === 'function') for (const n of p.calls() || []) names.add(n); });
+    return names;
 }
 
 /** Every name a provider shows as a variable. */

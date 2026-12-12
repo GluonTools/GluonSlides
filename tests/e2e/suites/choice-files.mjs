@@ -166,7 +166,7 @@ check('✕: back to written options (the ones it had)', cleared.source === undef
 
 // ---------- the file ----------
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-check('written in the .gl: source and use', /\.element\.choice id:2 [^\n]*source:data\/runs\.csv[^\n]*use:header/.test(gl), gl.split('\n').filter(l => l.includes('choice')));
+check('written in the .gl: source and use', /\.choice id:2 [^\n]*source:data\/runs\.csv[^\n]*use:header/.test(gl), gl.split('\n').filter(l => l.includes('choice')));
 
 // ---------- long format: a line per value of a column ----------
 await app(async () => {

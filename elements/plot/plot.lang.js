@@ -3,7 +3,7 @@
 // axes as parameters, its layers (or matplotlib script) as the indented
 // body, written as typed. No state, no DOM (core/liveEngine.js draws it).
 //
-//   .element.plot x:100 y:100 width:1000 height:600 xmin:-5 xmax:5 xlabel:"$x$"
+//   .plot x:100 y:100 width:1000 height:600 xmin:-5 xmax:5 xlabel:"$x$"
 //   	.curve color:@primary width:4
 //   	y = exp(-x**2 / 2)
 // ============================================================

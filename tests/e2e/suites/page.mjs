@@ -16,13 +16,13 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Results explained} type:page version:2 width:1200 height:600 nextid:20
 .page {Results explained} id:1
-.element.text id:2 x:60 y:40 width:1080 height:120
+.text id:2 x:60 y:40 width:1080 height:120
 	# Results explained
-.element.text id:3 x:60 y:200 width:1080 height:200
+.text id:3 x:60 y:200 width:1080 height:200
 	Some words.
-.element.text id:4 x:60 y:1500 width:1080 height:100
+.text id:4 x:60 y:1500 width:1080 height:100
 	## Further down
-.element.text id:5 x:60 y:1700 width:1080 height:300 step:2
+.text id:5 x:60 y:1700 width:1080 height:300 step:2
 	Appears when scrolled to.
 `;
 
@@ -235,15 +235,15 @@ const caretOn = (head) => app((head) => {
     cm.setCursor({ line, ch: 0 });
 }, head);
 const offBefore = !(await seen(81));
-await caretOn('.element.button id:81 ');
+await caretOn('.button id:81 ');
 await page.waitForTimeout(400);
 const sel = await app(async () => { const { state, session } = await import('/tests/e2e/page-api.js'); return state.slides[0].elements[session.selectedElementIndices[0]]?.id; });
 check('a page, the caret on an object\'s line in the source: it is selected and scrolled into view', offBefore && sel === 81 && await seen(81), JSON.stringify({ offBefore, sel }));
 const top = await app(() => document.getElementById('workspace-area').scrollTop);
-await caretOn('.element.text id:80 ');
+await caretOn('.text id:80 ');
 await page.waitForTimeout(300);
 check('…one already in view: the page stays where it is', (await app(() => document.getElementById('workspace-area').scrollTop)) === top && await seen(80), '');
-await caretOn('.element.text id:2 ');
+await caretOn('.text id:2 ');
 await page.waitForTimeout(300);
 check('…and back up to the first', await seen(2), '');
 }

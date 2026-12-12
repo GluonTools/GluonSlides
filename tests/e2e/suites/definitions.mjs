@@ -32,13 +32,13 @@ const GL = `.project {Defs} version:2 width:1920 height:1080
 .vars legacy:3 who:Ada
 
 .slide {S} id:1
-.element.numberbox id:2 var:err value:0.012 x:100 y:900 width:400 height:70
-.element.choice id:3 var:pick options:"adam, sgd" value:adam x:600 y:900 width:400 height:70
-.element.text id:4 x:100 y:100 width:1700 height:80 fontSize:36
+.numberbox id:2 var:err value:0.012 x:100 y:900 width:400 height:70
+.choice id:3 var:pick options:"adam, sgd" value:adam x:600 y:900 width:400 height:70
+.text id:4 x:100 y:100 width:1700 height:80 fontSize:36
 	Accuracy .res[pick][%.2f] with .method; error .err_pct[%.1f]%, best .best
-.element.text id:5 x:100 y:250 width:1700 height:80 fontSize:36
+.text id:5 x:100 y:250 width:1700 height:80 fontSize:36
 	Keep data.csv, the .gl file, \\.method as written; keys: .names; $a = .alpha$
-.element.shape id:6 x:"=res.pick" y:400 width:100 height:100
+.shape id:6 x:"=res.pick" y:400 width:100 height:100
 `;
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();

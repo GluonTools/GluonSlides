@@ -23,21 +23,21 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 const DECK = `.project {Talk} glversion:2 width:1920 height:1080 nextid:20
 .version {lang} label:Language values:en,fr
 .slide {One} id:1
-.element.text id:3 x:100 y:80 width:1200 height:120
+.text id:3 x:100 y:80 width:1200 height:120
 	The model converges
 	::lang:fr
 		Le modèle converge
-.element.text id:4 x:100 y:400 width:800 height:120
+.text id:4 x:100 y:400 width:800 height:120
 	Shared words
-.element.shape id:5 x:10 y:10 width:100 height:100
+.shape id:5 x:10 y:10 width:100 height:100
 	::lang:fr hidden:yes
-.element.text id:6 x:100 y:600 width:800 height:120 visible:"=lang == 'fr'"
+.text id:6 x:100 y:600 width:800 height:120 visible:"=lang == 'fr'"
 	Only in French
 `;
 const PAGE = `.project {Page} type:page glversion:2 width:1200 height:600 nextid:20
 .version {lang} label:Language values:en,fr
 .page {P} id:1
-.element.text id:3 x:100 y:100 width:800 height:100
+.text id:3 x:100 y:100 width:800 height:100
 	Hello
 	::lang:fr y:1500
 		Bonjour

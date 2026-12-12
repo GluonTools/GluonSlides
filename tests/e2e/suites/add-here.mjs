@@ -34,11 +34,11 @@ await page.waitForTimeout(400);
 const GL = `.project {A} version:2 width:1920 height:1080
 
 .slide {Results} id:1 layout:text-figure split:40
-.element.text id:3 on:text content:"Adam converges faster than SGD on every run."
+.text id:3 on:text content:"Adam converges faster than SGD on every run."
 
 .slide {Glues} id:6
-.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
-.element.shape id:21 on:row width:400 height:200
+.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
+.shape id:21 on:row width:400 height:200
 `;
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();

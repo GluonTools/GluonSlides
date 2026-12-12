@@ -13,8 +13,8 @@ page.on('dialog', d => { errors.push('dialog: ' + d.message()); d.dismiss(); });
 await page.addInitScript(() => {
     const files = {
         '/p/Site/theme.gl': '.palette primary:#112233 accent:#445566\n.defaults.text fontFamily:"Georgia" fontColor:@primary\n.style.text {title} fontSize:64 fontColor:@accent\n',
-        '/p/Site/a.gl': '.project {A} type:page width:1200\n.import {theme.gl}\n.palette accent:#ff0000\n.page {A} id:1\n.element.text id:2 x:0 y:0 width:600 height:100 style:title\n\tHello\n.element.text id:3 x:0 y:200 width:600 height:100\n\tPlain\n',
-        '/p/Site/b.gl': '.project {B}\n.import {theme.gl}\n.slide {One} id:1\n.element.text id:2 x:0 y:0 width:600 height:100 style:title\n\tTitle\n',
+        '/p/Site/a.gl': '.project {A} type:page width:1200\n.import {theme.gl}\n.palette accent:#ff0000\n.page {A} id:1\n.text id:2 x:0 y:0 width:600 height:100 style:title\n\tHello\n.text id:3 x:0 y:200 width:600 height:100\n\tPlain\n',
+        '/p/Site/b.gl': '.project {B}\n.import {theme.gl}\n.slide {One} id:1\n.text id:2 x:0 y:0 width:600 height:100 style:title\n\tTitle\n',
     };
     window.__files = files;
     const ok = (o = {}) => Promise.resolve({ success: true, ...o });

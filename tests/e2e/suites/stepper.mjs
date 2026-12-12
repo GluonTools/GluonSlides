@@ -19,20 +19,20 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Stepper} type:page version:2 width:1200 height:600 nextid:50
 .page {Stepper} id:1
-.element.text id:2 x:60 y:40 width:1080 height:100 fontSize:40
+.text id:2 x:60 y:40 width:1080 height:100 fontSize:40
 	# Top
-.element.stepper id:10 x:60 y:400 width:1080 height:2400 steps:3
+.stepper id:10 x:60 y:400 width:1080 height:2400 steps:3
 	k: 0 -> 10
 	n = step
-.element.shape id:11 x:100 y:420 width:300 height:200 bg:#3b82f6
-.element.shape id:12 x:100 y:420 width:300 height:200 bg:#ef4444 step:2 until:2
-.element.shape id:13 x:100 y:420 width:300 height:200 bg:#22c55e step:3
-.element.text id:14 x:500 y:420 width:600 height:100 fontSize:30
+.shape id:11 x:100 y:420 width:300 height:200 bg:#3b82f6
+.shape id:12 x:100 y:420 width:300 height:200 bg:#ef4444 step:2 until:2
+.shape id:13 x:100 y:420 width:300 height:200 bg:#22c55e step:3
+.text id:14 x:500 y:420 width:600 height:100 fontSize:30
 	k is .k[%.1f], step .n[%.0f]
-.element.stepper id:20 x:60 y:3000 width:1080 height:2000 steps:2 pin:yes
-.element.shape id:21 x:100 y:3020 width:400 height:300 bg:#a855f7
-.element.shape id:22 x:600 y:3020 width:400 height:300 bg:#f59e0b step:2
-.element.text id:23 x:60 y:6000 width:1080 height:100 fontSize:30
+.stepper id:20 x:60 y:3000 width:1080 height:2000 steps:2 pin:yes
+.shape id:21 x:100 y:3020 width:400 height:300 bg:#a855f7
+.shape id:22 x:600 y:3020 width:400 height:300 bg:#f59e0b step:2
+.text id:23 x:60 y:6000 width:1080 height:100 fontSize:30
 	End
 `;
 
@@ -52,7 +52,7 @@ check('a page: Interactive ▾ → Scroll stepper', onPage, '');
 
 // ---------- the file ----------
 const file = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().split('\n').filter(l => /stepper|^\t(k:|n =)/.test(l)));
-check('written back as read: steps, pin, its lines', JSON.stringify(file) === JSON.stringify(['.element.stepper id:10 x:60 y:400 width:1080 height:2400 steps:3', '\tk: 0 -> 10', '\tn = step', '.element.stepper id:20 x:60 y:3000 width:1080 height:2000 steps:2 pin:yes']), JSON.stringify(file));
+check('written back as read: steps, pin, its lines', JSON.stringify(file) === JSON.stringify(['.stepper id:10 x:60 y:400 width:1080 height:2400 steps:3', '\tk: 0 -> 10', '\tn = step', '.stepper id:20 x:60 y:3000 width:1080 height:2000 steps:2 pin:yes']), JSON.stringify(file));
 
 // ---------- the canvas ----------
 const band = await app(() => {

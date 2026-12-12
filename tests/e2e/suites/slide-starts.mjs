@@ -19,17 +19,17 @@ await page.waitForTimeout(300);
 // slide 1: r starts at 0; slide 2: none (b only); slide 3: r at 0.5; slide 4: r at 0.2
 const GL = `.project {Starts} type:slides glversion:2 width:1920 height:1080
 .slide {One} id:1
-.element.slider id:11 x:100 y:100 width:600 height:70 var:r min:-1 max:1 step:0.05 value:0
-.element.text id:12 x:100 y:300 width:600 height:80
+.slider id:11 x:100 y:100 width:600 height:70 var:r min:-1 max:1 step:0.05 value:0
+.text id:12 x:100 y:300 width:600 height:80
 	r = \\var{r}
 .slide {Two} id:2
-.element.text id:21 x:100 y:300 width:600 height:80
+.text id:21 x:100 y:300 width:600 height:80
 	r = \\var{r}, b = \\var{b}
 .slide {Three} id:3
-.element.slider id:31 x:100 y:100 width:600 height:70 var:r min:-1 max:1 step:0.05 value:0.5
+.slider id:31 x:100 y:100 width:600 height:70 var:r min:-1 max:1 step:0.05 value:0.5
 .slide {Four} id:4
-.element.slider id:41 x:100 y:100 width:600 height:70 var:r min:-1 max:1 step:0.05 value:0.2
-.element.slider id:42 x:100 y:200 width:600 height:70 var:b min:0 max:10 step:1 value:7
+.slider id:41 x:100 y:100 width:600 height:70 var:r min:-1 max:1 step:0.05 value:0.2
+.slider id:42 x:100 y:200 width:600 height:70 var:b min:0 max:10 step:1 value:7
 `;
 
 // ---------- the values on each slide ----------

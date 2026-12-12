@@ -24,10 +24,10 @@ const DEFINITIONS = [
     {
         instance: { link: REPOSITORY_URL },
         gl: `.define {powered-by} width:520 height:262
-	.element.text name:label x:0 y:0 width:520 height:48 fontSize:30 fontColor:#8A93A3 textAlign:center verticalAlign:center bg:transparent borderWidth:0
+	.text name:label x:0 y:0 width:520 height:48 fontSize:30 fontColor:#8A93A3 textAlign:center verticalAlign:center bg:transparent borderWidth:0
 		Powered by
-${Object.entries(POWERED_BY).map(([lang, words]) => `\t\t::lang:${lang}\n\t\t\t${words}\n`).join('')}	.element.figure name:icon x:0 y:62 width:200 height:200 filePath:gluon:icon fileDark:gluon:icon-dark bg:transparent borderWidth:0 borderStyle:none
-	.element.figure name:name x:212 y:62 width:308 height:200 filePath:gluon:wordmark fileDark:gluon:wordmark-dark bg:transparent borderWidth:0 borderStyle:none
+${Object.entries(POWERED_BY).map(([lang, words]) => `\t\t::lang:${lang}\n\t\t\t${words}\n`).join('')}	.figure name:icon x:0 y:62 width:200 height:200 filePath:gluon:icon fileDark:gluon:icon-dark bg:transparent borderWidth:0 borderStyle:none
+	.figure name:name x:212 y:62 width:308 height:200 filePath:gluon:wordmark fileDark:gluon:wordmark-dark bg:transparent borderWidth:0 borderStyle:none
 `,
     },
 ];

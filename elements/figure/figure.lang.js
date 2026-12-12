@@ -2,7 +2,7 @@
 // elements/figure/figure.lang.js — The figure element (a picture) in
 // the language. No state, no DOM.
 //
-//   .element.figure x:100 y:100 width:800 height:600 filePath:figures/plot.png originalPath:/home/me/plot.png sync:yes
+//   .figure x:100 y:100 width:800 height:600 filePath:figures/plot.png originalPath:/home/me/plot.png sync:yes
 //
 // filePath: the copy in the project's figures/ folder; originalPath: the
 // file it came from, followed while sync is yes. fileDark: a version for

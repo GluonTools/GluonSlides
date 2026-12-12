@@ -16,16 +16,16 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const DECK = `.project {Deck}
 .master {Plain} id:50
-.element.text id:51 x:100 y:1000 width:600 height:60
+.text id:51 x:100 y:1000 width:600 height:60
 	Footer
 .slide {One} id:1
-.element.text id:2 x:100 y:100 width:600 height:100
+.text id:2 x:100 y:100 width:600 height:100
 	One
-.element.glue id:3 name:col x:100 y:300 width:600 height:500
-.element.text id:4 on:col x:0 y:0 width:600 height:100
+.glue id:3 name:col x:100 y:300 width:600 height:500
+.text id:4 on:col x:0 y:0 width:600 height:100
 	Hangs
 .slide {Two} id:5
-.element.text id:6 x:100 y:100 width:600 height:100
+.text id:6 x:100 y:100 width:600 height:100
 	Two
 `;
 await page.addInitScript(({ DECK }) => {

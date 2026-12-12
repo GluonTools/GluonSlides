@@ -15,7 +15,7 @@ const check = (n, c, x = '') => out.push(`${c ? 'PASS' : 'FAIL'} ${n}${x !== '' 
 // ---------- the rules ----------
 // A module matching `from` may not import a module matching any of `not`.
 const PURE = [ // no global state, no DOM: they will move into packages as they are
-    'core/liveEngine.js', 'elements/plot/plot.live.js', 'elements/plot/plot.mpl.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
+    'core/liveEngine.js', 'core/connectors.live.js', 'elements/colorkey/colorkey.live.js', 'elements/plot/plot.live.js', 'elements/plot/plot.mpl.js', 'core/codeSpans.js', 'core/plotLayers.js', 'core/plotSchema.js',
     'core/arrange.js', 'core/steps.js', 'core/registry.js', 'core/shortcuts.js', 'core/gl/glformat.js',
     'code-editor/tokenizer.js', 'code-editor/params.js', 'code-editor/providers.js', 'editor/inspector/glNavigation.js',
     'core/gl/doctypes.js', 'core/gl/glue.js', 'core/gl/elements.js', 'core/draw.js', 'types/slides/lang.js', 'elements/lang.js',

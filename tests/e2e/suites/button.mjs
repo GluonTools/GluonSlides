@@ -21,13 +21,13 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const DECK = `.project {Deck}
 .slide {One} id:1
-.element.button id:2 x:100 y:100 width:420 height:110 shape:pill link:#third
+.button id:2 x:100 y:100 width:420 height:110 shape:pill link:#third
 	Go to **three**
 .slide {Two} id:3
-.element.text id:4 x:100 y:100 width:600 height:100
+.text id:4 x:100 y:100 width:600 height:100
 	Two
 .slide {Three} id:5
-.element.text id:6 name:third x:100 y:100 width:600 height:100
+.text id:6 name:third x:100 y:100 width:600 height:100
 	Three
 `;
 await page.addInitScript(({ DECK }) => {
@@ -56,10 +56,10 @@ const fmt = await app(async (DECK) => {
     state.slides = p.slides;
     const gl = serializeProject();
     state.slides = saved;
-    return { b: { type: b.type, shape: b.shape, link: b.link, content: b.content }, line: gl.split('\n').find(l => l.startsWith('.element.button')), body: gl.split('\n')[gl.split('\n').findIndex(l => l.startsWith('.element.button')) + 1] };
+    return { b: { type: b.type, shape: b.shape, link: b.link, content: b.content }, line: gl.split('\n').find(l => l.startsWith('.button')), body: gl.split('\n')[gl.split('\n').findIndex(l => l.startsWith('.button')) + 1] };
 }, DECK);
 check('.gl: read (shape, link, its label as the body)', JSON.stringify(fmt.b) === JSON.stringify({ type: 'button', shape: 'pill', link: '#third', content: 'Go to **three**' }), JSON.stringify(fmt.b));
-check('.gl: written back', /^\.element\.button id:2 .*shape:pill/.test(fmt.line) && /link:#third/.test(fmt.line) && fmt.body === '\tGo to **three**', JSON.stringify([fmt.line, fmt.body]));
+check('.gl: written back', /^\.button id:2 .*shape:pill/.test(fmt.line) && /link:#third/.test(fmt.line) && fmt.body === '\tGo to **three**', JSON.stringify([fmt.line, fmt.body]));
 
 // ---------- the editor ----------
 await app(async () => { await (await import('/ui/project.js')).openProjectByPath('/w/deck.gl'); });

@@ -16,24 +16,24 @@ const text = (id) => page.$eval(`#slide-canvas [data-element-id="${id}"]`, n => 
 
 const GL = String.raw`.project {Field Trip} version:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:30 author:"Ada Lovelace" date:2026-03-14
 .slide {Title} id:1
-.element.text id:2 x:100 y:100 width:1700 height:300
+.text id:2 x:100 y:100 width:1700 height:300
 	# \presentationtitle
 	\author — \date
 
 .section {Introduction}
 
 .slide {Motivation} id:3
-.element.text id:4 x:100 y:900 width:1700 height:80
+.text id:4 x:100 y:900 width:1700 height:80
 	\sectiontitle · \slidetitle · \slidenumber / \totalslides
 
 .slide {Outline} id:5
-.element.text id:6 x:100 y:100 width:1700 height:600
+.text id:6 x:100 y:100 width:1700 height:600
 	\tableofcontents
 
 .section {Results}
 
 .slide {Accuracy} id:7
-.element.text id:8 x:100 y:900 width:1700 height:80
+.text id:8 x:100 y:900 width:1700 height:80
 	\sectiontitle · \slidenumber / \totalslides
 
 .section

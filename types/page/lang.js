@@ -5,7 +5,7 @@
 //
 //   .project {Results explained} type:page width:1200
 //   .page {Results explained} id:1
-//   .element.text id:2 x:60 y:40 width:1080 height:120
+//   .text id:2 x:60 y:40 width:1080 height:120
 //   	# Results explained
 //
 // One page, as wide as the project's width; as tall as what is on it

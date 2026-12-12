@@ -114,13 +114,13 @@ for (const [name, gl] of Object.entries(decks)) {
     const q = (p) => JSON.stringify(p.split('\\').join('/'));
     const glText = `.project {Linked} version:2 width:1920 height:1080 nextid:20
 .slide {One} id:1
-.element.table id:2 x:100 y:100 width:800 height:300 header:yes
+.table id:2 x:100 y:100 width:800 height:300 header:yes
 \t.data {data/table.csv} sync:yes original:${q(join(orig, 'table.csv'))}
 \t| name | value |
 \t| old | 1 |
-.element.plot id:3 x:100 y:500 width:800 height:500
+.plot id:3 x:100 y:500 width:800 height:500
 \t.line data:{data/curve.csv} original:${q(join(orig, 'curve.csv'))} x:x y:y
-.element.figure id:4 x:1000 y:100 width:400 height:300 filePath:figures/pic.png originalPath:${q(join(orig, 'pic.png'))} sync:yes
+.figure id:4 x:1000 y:100 width:400 height:300 filePath:figures/pic.png originalPath:${q(join(orig, 'pic.png'))} sync:yes
 `;
     writeFileSync(gl, glText);
     const r = build(gl);

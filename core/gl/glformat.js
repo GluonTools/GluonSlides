@@ -10,11 +10,11 @@
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
 import { parseLayouts, serializeLayout, sizedByGlue } from './glue.js';
 import { elementLang, elementLangs, glSpecOf } from './elements.js';
-import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, DEFAULT_DOC_TYPE } from './doctypes.js';
+import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, bodyText, DEFAULT_DOC_TYPE } from './doctypes.js';
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, readVersionLine, versionLines, checkVersions } from './versions.js';
 
-export const GL_FORMAT_VERSION = 2;
-// the newest edition this version reads: 3 writes elements by their type alone (.text …), read already
+export const GL_FORMAT_VERSION = 3; // 3: elements written by their type alone (.text …); 2 still read
+// the newest edition this version reads
 export const GL_FORMAT_READS = 3;
 
 const BODY_INDENT = '\t';
@@ -28,7 +28,7 @@ const POWERED_BY_PARAM = 'poweredby';
 // a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
 const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
 // the language's own directives; each document type adds its own (core/gl/doctypes.js)
-const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'vars', 'layout', 'version'];
+const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'function', 'vars', 'layout', 'version'];
 let directiveRe = null;
 let directiveWords = '';
 /**
@@ -259,7 +259,7 @@ export function serializeGl(project) {
 
     const lines = [];
     lines.push('# Gluon slide project — saved by GluonSlides');
-    lines.push('# Indented lines after an .element.* directive form its body.');
+    lines.push('# Indented lines after an element (.text, .shape, .figure…) form its body.');
 
     const docType = getDocType(project.docType) || getDocType(DEFAULT_DOC_TYPE);
     if (!docType) throw new Error('No document type is registered (types/index.js)');
@@ -445,7 +445,8 @@ function serializeElementDirective(el) {
         if (typeof v === 'string' && v.startsWith('data:')) return;
         parts.push(`${key}:${encodeParamValue(v)}`);
     });
-    const directive = spec.directive ? spec.directive(el) : `element.${el.type}`;
+    // by its type alone (.text …) when the reader takes it so; an unknown type keeps .element.
+    const directive = spec.directive ? spec.directive(el) : shortElementTypes().includes(el.type) ? el.type : `element.${el.type}`;
     return `.${directive} ${parts.join(' ')}`.trimEnd();
 }
 
@@ -532,6 +533,10 @@ export function parseGl(text) {
             ctx.container = null;
             return null;
         }
+        if (kind === 'function') {
+            ctx.container = null;
+            return functionHolder(project, braceArg, lineNo);
+        }
         if (readThemeDirective(project, { kind, subtype, braceArg, params, lineNo })) {
             ctx.container = null;
             return null;
@@ -541,7 +546,7 @@ export function parseGl(text) {
             throw new Error(`Line ${lineNo}: .${kind} isn't part of a ${docType.label || docType.name} project`);
         }
         if (!ctx.container) {
-            throw new Error(`Line ${lineNo}: .${kind}.${subtype ?? '?'} appears before any .${docType.container || 'slide'}`);
+            throw new Error(`Line ${lineNo}: .${kind === 'element' ? subtype : `${kind}.${subtype ?? '?'}`} appears before any .${docType.container || 'slide'}`);
         }
         const el = buildElementFromDirective(kind, subtype, params, lineNo);
         ctx.container.elements.push(el);
@@ -552,6 +557,7 @@ export function parseGl(text) {
     project.layouts = finishLayouts(library.layouts, 'project');
     project.defaults = project.defaults || {};
     project.styles = project.styles || {};
+    project.functions = project.functions || {};
     project.varFiles = project.varFiles || [];
     project.vars = project.vars || {};
     if (project.palette === undefined) project.palette = null; // project uses the starter palette
@@ -592,18 +598,19 @@ export function parseGlLibrary(text, source = '') {
     const library = { imports: [], defines: [] };
     const theme = {};
     parseBlock(normalizeGlText(text).split('\n'), 0, ({ kind, subtype, braceArg, params, lineNo }) => {
+        if (kind === 'function') return functionHolder(theme, braceArg, lineNo);
         if (readThemeDirective(theme, { kind, subtype, braceArg, params, lineNo })) return null;
         const item = handleLibraryDirective(library, { kind, braceArg, params, lineNo });
         if (item === undefined) {
-            throw new Error(`Line ${lineNo}: a library holds .import, .palette, .markdown, .defaults, .style, .define and .layout only.`);
+            throw new Error(`Line ${lineNo}: a library holds .import, .palette, .markdown, .defaults, .style, .function, .define and .layout only.`);
         }
         return item;
     });
-    const hasTheme = Boolean(theme.palette || theme.styles || theme.defaults || theme.markdown);
+    const hasTheme = Boolean(theme.palette || theme.styles || theme.defaults || theme.markdown || theme.functions);
     return {
         imports: library.imports, macros: finishDefines(library.defines), layouts: finishLayouts(library.layouts, source),
         // its theme (a shared look for several files): under the project's own (core/theme.js)
-        theme: hasTheme ? { palette: theme.palette || null, styles: theme.styles || {}, defaults: theme.defaults || {}, ...(theme.markdown ? { markdown: theme.markdown } : {}) } : null,
+        theme: hasTheme ? { palette: theme.palette || null, styles: theme.styles || {}, defaults: theme.defaults || {}, ...(theme.markdown ? { markdown: theme.markdown } : {}), ...(theme.functions ? { functions: theme.functions } : {}) } : null,
     };
 }
 
@@ -661,7 +668,7 @@ function readMarkdownStyle(params, lineNo) {
 }
 
 /** The theme's lines of `source` ({ palette, styles, defaults, markdown }), as read by readThemeDirective. */
-function themeLines({ palette = null, styles = {}, defaults = {}, markdown = null } = {}, { palettePart = true, rest = true } = {}) {
+function themeLines({ palette = null, styles = {}, defaults = {}, markdown = null, functions = {} } = {}, { palettePart = true, rest = true } = {}) {
     const lines = [];
     // Theme colors, e.g. .palette primary:#1d4ed8 accent:#f59e0b
     if (palettePart && Array.isArray(palette) && palette.length) {
@@ -682,7 +689,38 @@ function themeLines({ palette = null, styles = {}, defaults = {}, markdown = nul
             lines.push(`.style.${type} {${encodeBraceArg(name)}}${params ? ' ' + params : ''}`);
         });
     });
+    // Functions, e.g. .function {highlight} + "body:" + .style fontColor:@accent {.body}
+    Object.entries(functions || {}).forEach(([name, fn]) => {
+        lines.push(`.function {${encodeBraceArg(name)}}`);
+        lines.push(`${BODY_INDENT}${(fn.params || []).join(' ')}:`);
+        if (fn.body) lines.push(fn.body.split('\n').map(indentBodyLine).join('\n'));
+    });
     return lines;
+}
+
+export const FUNCTION_NAME_RE = /^[A-Za-z][\w-]*$/;
+const FUNCTION_PARAMS_RE = /^[ \t]*((?:[A-Za-z_]\w*[ \t]+)*[A-Za-z_]\w*)?[ \t]*:$/;
+
+/** A function's text read: its first line the parameters ("a b:", ":" for none), then its body. */
+export function readFunctionText(text) {
+    const lines = String(text ?? '').split('\n');
+    while (lines.length && !lines[0].trim()) lines.shift();
+    const head = lines.length ? FUNCTION_PARAMS_RE.exec(lines[0]) : null;
+    if (head) lines.shift();
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    return { params: head && head[1] ? head[1].trim().split(/\s+/) : [], body: lines.join('\n') };
+}
+
+/** A .function block: its indented text read when it ends (into target.functions). */
+function functionHolder(target, braceArg, lineNo) {
+    const name = braceArg.value || '';
+    if (!FUNCTION_NAME_RE.test(name)) {
+        throw new Error(`Line ${lineNo}: .function needs a name of letters, digits, - or _, e.g. .function {highlight}`);
+    }
+    target.functions = target.functions || {};
+    if (target.functions[name]) throw new Error(`Line ${lineNo}: .function {${name}} is declared twice`);
+    target.functions[name] = { params: [], body: '' };
+    return bodyText((text) => { target.functions[name] = readFunctionText(text); });
 }
 
 /**

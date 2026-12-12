@@ -4,7 +4,7 @@
 // what moves as the reader scrolls through it as the indented body (as
 // an animation's lines). No state, no DOM (core/stepper.js).
 //
-//   .element.stepper id:30 x:60 y:1200 width:1080 height:1800 steps:3 pin:yes
+//   .stepper id:30 x:60 y:1200 width:1080 height:1800 steps:3 pin:yes
 //   	k: 0.5 -> 4
 //   	n = step
 // ============================================================

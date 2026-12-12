@@ -54,8 +54,8 @@ check('children relative', g && g.children[1].x === 300 && g.children[1].y === 2
 check('group selected after grouping', JSON.stringify(st.sel) === '[0]', JSON.stringify(st.sel));
 
 // 2. .gl format
-check('gl has group directive', /^\.element\.group id:\d+ x:100 y:100 width:500 height:450 frameWidth:500 frameHeight:450/m.test(st.gl));
-check('children indented one tab', /^\t\.element\.shape /m.test(st.gl) && /^\t\.element\.text /m.test(st.gl));
+check('gl has group directive', /^\.group id:\d+ x:100 y:100 width:500 height:450 frameWidth:500 frameHeight:450/m.test(st.gl));
+check('children indented one tab', /^\t\.shape /m.test(st.gl) && /^\t\.text /m.test(st.gl));
 check('child body indented two tabs (dot escaped)', st.gl.includes('\t\tLine one\n\t\t\\.starts with dot\n\n\t\t# heading'));
 const rt = await page.evaluate(async (gl) => {
     const f = await import('/core/gl/glformat.js');
@@ -143,7 +143,7 @@ await page.waitForTimeout(300);
 const childId = st.els.find(e => e.type === 'group').children[2].id;
 await page.evaluate((id) => {
     const cm = document.querySelector('.CodeMirror').CodeMirror;
-    const line = cm.getValue().split('\n').findIndex(l => l.startsWith(`\t.element.text id:${id} `));
+    const line = cm.getValue().split('\n').findIndex(l => l.startsWith(`\t.text id:${id} `));
     cm.focus(); cm.setCursor({ line, ch: 3 });
 }, childId);
 await page.waitForTimeout(400 /* the canvas follows the resting cursor (FOLLOW_DELAY_MS) */);

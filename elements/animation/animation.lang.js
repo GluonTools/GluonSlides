@@ -3,7 +3,7 @@
 // over time) in the language: its timing as parameters, its tracks as
 // the indented body. No state, no DOM (core/liveEngine.js plays it).
 //
-//   .element.animation x:100 y:900 width:420 height:110 duration:2 easing:inout repeat:once
+//   .animation x:100 y:900 width:420 height:110 duration:2 easing:inout repeat:once
 //   	t: 0 -> 1
 // ============================================================
 

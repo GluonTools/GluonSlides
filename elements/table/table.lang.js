@@ -3,7 +3,7 @@
 // rows of cells (| a | b |), column widths, cell / row / column styles
 // and a linked CSV file, written as its indented body. No state, no DOM.
 //
-//   .element.table x:100 y:200 width:1000 height:320 header:yes borders:horizontal
+//   .table x:100 y:200 width:1000 height:320 header:yes borders:horizontal
 //   	.data {data/runs.csv} sync:yes rows:20
 //   	.widths 2,1,1
 //   	.col 2 align:right format:.2f

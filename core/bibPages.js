@@ -80,7 +80,7 @@ export function bibliographyPages(el, p = state) {
     // (the key holds everything the measure depends on: another project measures apart)
     const key = JSON.stringify([el.content, el.width, el.height, el.fontSize, el.fontFamily, el.style,
         p.citestyle, p._citationOrder, hash(p.rawBib || ''), p.slideWidth,
-        hash(JSON.stringify(p.defaults || {})), hash(JSON.stringify(p.styles || {})), hash(JSON.stringify(p.palette || null)), hash(JSON.stringify(p.markdown || null)), hash(JSON.stringify(p.theme || null)), document.fonts && document.fonts.size]);
+        hash(JSON.stringify(p.defaults || {})), hash(JSON.stringify(p.styles || {})), hash(JSON.stringify(p.functions || {})), hash(JSON.stringify(p.palette || null)), hash(JSON.stringify(p.markdown || null)), hash(JSON.stringify(p.theme || null)), document.fonts && document.fonts.size]);
     if (cache.has(key)) return cache.get(key);
 
     const plain = { ...el };

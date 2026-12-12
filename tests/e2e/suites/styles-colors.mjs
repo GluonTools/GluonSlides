@@ -105,7 +105,7 @@ check('↺ returns to the style', (await page.$$eval('#slide-canvas .element-tex
 
 // File format + round-trip
 st = await S();
-check('.gl: style definition + use', /^\.style\.text \{title\} fontSize:64 (textAlign:left )?fontColor:@primary$/m.test(st.gl) && /^\.element\.text id:\d+ style:title x:/m.test(st.gl), st.gl.split('\n').filter(l => /^\.style|style:/.test(l)).join(' | '));
+check('.gl: style definition + use', /^\.style\.text \{title\} fontSize:64 (textAlign:left )?fontColor:@primary$/m.test(st.gl) && /^\.text id:\d+ style:title x:/m.test(st.gl), st.gl.split('\n').filter(l => /^\.style|style:/.test(l)).join(' | '));
 const rt = await page.evaluate(async (gl) => { const f = await import('/core/gl/glformat.js'); const p = f.parseGl(gl); return f.serializeGl({ ...p, projectName: p.name }) === gl; }, st.gl);
 check('round-trip stable', rt);
 
@@ -138,7 +138,7 @@ await page.click('#slide-canvas .element-text >> nth=1', { button: 'right' });
 await page.click('#gl-context-menu button');
 await page.waitForTimeout(300);
 await page.evaluate(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; cm.focus(); cm.setCursor({ line: cm.lineCount() - 1, ch: 0 }); });
-await page.keyboard.type('.element.shape bg:@');
+await page.keyboard.type('.shape bg:@');
 await page.waitForTimeout(150);
 const h = await page.$$eval('.CodeMirror-hint', ns => ns.map(n => n.textContent));
 check('autocomplete offers theme colors', h.includes('@primary') && h.includes('@accent') === false, h.join(','));

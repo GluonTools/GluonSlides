@@ -33,6 +33,8 @@ check('the element types are registered', registered.length === TYPES.length, `$
 const results = await page.evaluate(async (blocks) => {
     const { parseProjectContent, applyProjectData, serializeProject } = await import('/core/state.js');
     const { ElementRegistry } = await import('/core/registry.js');
+    const { shortElementTypes } = await import('/core/gl/glformat.js');
+    const SHORT = shortElementTypes();
     const HEAD = ['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'on', 'ratio', 'link'];
     const res = [];
     for (const [i, raw] of blocks.entries()) {
@@ -40,7 +42,7 @@ const results = await page.evaluate(async (blocks) => {
         const first = text.split('\n').find(l => l.trim() && !l.startsWith('#')) || '';
         const complete = /^\.(project|import)\b/.test(first);
         if (!complete) {
-            if (/^\.(element|macro)\./.test(first)) text = `.project {T}\n.slide {S} id:9000\n${text}`;
+            if (/^\.(element|macro)\./.test(first) || SHORT.includes((first.match(/^\.([\w-]+)/) || [])[1])) text = `.project {T}\n.slide {S} id:9000\n${text}`;
             else text = `.project {T}\n${text}`;
         }
         if (!/^\.(slide|page)\b/m.test(text) && !/type:site/.test(text)) text += '\n.slide {S} id:9001\n';
@@ -72,10 +74,14 @@ const results = await page.evaluate(async (blocks) => {
         } catch (e) {
             r.errors.push(e.message);
         }
-        // every key on an .element.<type> line is read by that type
+        // every key on an element line (.text … or .element.text …) is read by that type;
+        // inside a plot or a table, .text and .line are its layers and parts, not elements
+        let top = null;
         for (const line of text.split('\n')) {
-            const m = line.trim().match(/^\.element\.(\w+)\s+(.*)$/);
-            if (!m) continue;
+            const m = line.match(/^\t*\.(?:element\.)?(\w+)\s+(.*)$/);
+            if (!m || !(SHORT.includes(m[1]) || /^\t*\.element\./.test(line))) continue;
+            if (!line.startsWith('\t')) top = m[1];
+            else if (top === 'plot' || top === 'table') continue;
             const def = ElementRegistry.get(m[1]);
             if (!def) { r.errors.push(`unknown type ${m[1]}`); continue; }
             const known = new Set([...HEAD, ...(def.gl.props || [])]);

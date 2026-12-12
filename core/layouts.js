@@ -4,9 +4,9 @@
 // A GLUE is a box that arranges the objects hanging from it, in order,
 // one after the other in its direction:
 //
-//   .element.glue id:20 name:body x:96 y:220 width:1728 height:780 dir:right gap:40
-//   .element.text id:21 on:body          ← hangs from it: no x / y written
-//   .element.figure id:22 on:body
+//   .glue id:20 name:body x:96 y:220 width:1728 height:780 dir:right gap:40
+//   .text id:21 on:body          ← hangs from it: no x / y written
+//   .figure id:22 on:body
 //
 //   dir    down | right            the order's direction
 //   align  start | center | end    across it (left / center / right going down,

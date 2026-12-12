@@ -7,7 +7,7 @@
 // ============================================================
 
 import { ElementRegistry } from '../../../core/registry.js';
-import { STYLE_KEYS, styleNames } from '../../../core/defaults.js';
+import { STYLE_KEYS, styleNames, functionNames } from '../../../core/defaults.js';
 import { palette } from '../../../core/colors.js';
 import { docTypes } from '../../../core/gl/doctypes.js';
 import { COLOR_PARAMS } from '../../../core/gl/elements.js';
@@ -79,6 +79,19 @@ function lineParams(text) {
 
 export const formatProvider = {
     name: 'format',
+    // styles and functions on words in a text: .style … {…}, .important {…}, .highlight {…} (core/inlineCalls.js)
+    calls: () => ['style', ...styleNames('text'), ...functionNames()],
+    // Ctrl+click on a call: the function's .function line, the text style's .style.text line
+    definition(ctx) {
+        const w = ctx.word;
+        if (!w) return null;
+        const i = ctx.lineText.lastIndexOf(w, ctx.ch);
+        const dotted = i > 0 && ctx.lineText[i - 1] === '.' && !/[\w.]/.test(ctx.lineText[i - 2] || '');
+        if (!dotted) return null;
+        if (functionNames().includes(w)) return { kind: 'function', name: w };
+        if (styleNames('text').includes(w)) return { kind: 'style', name: w };
+        return null;
+    },
     directives: () => [
         { text: '.define {', displayText: '.define {name} width: height:' },
         { text: '.import {', displayText: '.import {macros.gl}' },
@@ -86,12 +99,13 @@ export const formatProvider = {
         ...Object.keys(STYLE_KEYS).map(t => ({ text: `.defaults.${t} `, displayText: `.defaults.${t}  (project defaults)` })),
         ...Object.keys(STYLE_KEYS).map(t => ({ text: `.style.${t} {`, displayText: `.style.${t} {name}  (named style)` })),
         { text: '.palette ', displayText: '.palette name:#hex ...  (theme colors)' },
+        { text: '.function {', displayText: '.function {name}, then "body:" and its text  (a function: .name {words})' },
         { text: '.markdown ', displayText: '.markdown h1:1.6 h2:1.3 color:@primary  (headings in texts)' },
         { text: '.version {', displayText: '.version {lang} label:Language values:en,fr  (versions: a language, an audience…)' },
         { text: '.vars {', displayText: '.vars {data/file.json} sync:yes  (variables from a file)' },
         { text: '.vars ', displayText: '.vars name:value ...  (variables)' },
         ...ElementRegistry.types().filter(def => def.type !== 'macro')
-            .map(def => ({ text: `.element.${def.type} `, displayText: `.element.${def.type}` })),
+            .map(def => ({ text: `.${def.type} `, displayText: `.${def.type}` })),
     ],
     complete(ctx) {
         const line = lineParams(ctx.lineText.trim());

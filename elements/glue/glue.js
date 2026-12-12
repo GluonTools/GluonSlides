@@ -2,8 +2,8 @@
 // elements/glue/glue.js — Glue: a box that arranges the objects
 // hanging from it (core/layouts.js, docs/layouts.md).
 //
-//   .element.glue id:20 name:body x:96 y:220 width:1728 height:780 dir:right gap:40
-//   .element.text id:21 on:body
+//   .glue id:20 name:body x:96 y:220 width:1728 height:780 dir:right gap:40
+//   .text id:21 on:body
 //
 // Seen only while editing (a dashed outline, its direction's arrow):
 // never on the slides, in thumbnails or in the export. Unset settings

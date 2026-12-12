@@ -34,16 +34,16 @@ const DECK = `.project {Talk} glversion:2 width:1920 height:1080 nextid:20
 	Start with the number.
 	::lang:fr
 		Commencer par le chiffre.
-.element.text id:3 x:100 y:80 width:1200 height:120
+.text id:3 x:100 y:80 width:1200 height:120
 	\\slidetitle · \\sectiontitle
 
 .slide {English only} id:2
 	::lang:fr hidden:yes
-.element.text id:4 x:100 y:80 width:1200 height:120
+.text id:4 x:100 y:80 width:1200 height:120
 	Only for English readers
 
 .slide {End} id:5
-.element.text id:6 x:100 y:80 width:1200 height:120
+.text id:6 x:100 y:80 width:1200 height:120
 	Thanks
 `;
 await page.addInitScript(() => {

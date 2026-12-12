@@ -2,7 +2,7 @@
 // elements/slider/slider.lang.js — A slider that sets a variable, in the
 // language. No state, no DOM.
 //
-//   .element.slider id:41 x:100 y:850 width:600 height:80 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
+//   .slider id:41 x:100 y:850 width:600 height:80 var:mu min:-3 max:3 increment:0.1 value:0 label:"$\mu$"
 //
 // `value` is where it starts (saved); moving it changes the value shown,
 // not the file.

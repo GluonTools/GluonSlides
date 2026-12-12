@@ -105,7 +105,7 @@ check('slide 3 shows the second master, not the first', JSON.stringify(await onC
 
 // ---------- .gl format ----------
 const saved = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-check('.gl: .master blocks before the slides', /\.master \{Corporate\} id:\d+\n\.element\.text id:\d+ .*\n\t\\slidenumber/.test(saved) && saved.indexOf('.master {Corporate}') < saved.indexOf('.slide {Title}'), saved.slice(0, 600));
+check('.gl: .master blocks before the slides', /\.master \{Corporate\} id:\d+\n\.text id:\d+ .*\n\t\\slidenumber/.test(saved) && saved.indexOf('.master {Corporate}') < saved.indexOf('.slide {Title}'), saved.slice(0, 600));
 check('.gl: master:none / master:Name on slides, nothing for the default', /\.slide \{Title\} id:1 master:none/.test(saved) && /\.slide \{One\} id:3\n/.test(saved) && new RegExp(`\\.slide \\{Two\\} id:5 master:"?${s.masters[1].name}`).test(saved), saved.split('\n').filter(l => l.startsWith('.slide')).join(' | '));
 const back = await app(async (txt) => {
     const m = await import('/tests/e2e/page-api.js');

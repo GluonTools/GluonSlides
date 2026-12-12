@@ -15,9 +15,9 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Bind} version:2 width:1920 height:1080 grid:0 nextid:80
 .slide {One} id:1
-.element.slider id:2 x:100 y:950 width:600 height:70 var:mu min:-2 max:2 step:0.1 value:0
-.element.shape id:3 rotate:"=30*mu" x:"=860 + 300*mu" y:400 width:"=200 + 50*mu" height:200 bg:#93c5fd
-.element.text id:4 visible:"=mu > 0" opacity:0.5 x:100 y:100 width:600 height:80 fontSize:40
+.slider id:2 x:100 y:950 width:600 height:70 var:mu min:-2 max:2 step:0.1 value:0
+.shape id:3 rotate:"=30*mu" x:"=860 + 300*mu" y:400 width:"=200 + 50*mu" height:200 bg:#93c5fd
+.text id:4 visible:"=mu > 0" opacity:0.5 x:100 y:100 width:600 height:80 fontSize:40
 	Only while mu is positive
 `;
 await page.goto(`${BASE_URL}/index.html`);
@@ -34,7 +34,7 @@ const els = () => app(async () => JSON.parse(JSON.stringify((await import('/test
 let e = await els();
 check('read: formulas kept, values computed at mu = 0', e[1].formulas.x === '860 + 300*mu' && e[1].x === 860 && e[1].width === 200 && (e[1].rotate || 0) === 0 && e[2].formulas.visible === 'mu > 0' && e[2]._hidden === true && e[2].opacity === 0.5, [e[1], e[2]]);
 const saved = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-check('written back as typed', saved.includes('.element.shape id:3 rotate:"=30*mu" x:"=860 + 300*mu" y:400 width:"=200 + 50*mu"') && saved.includes('visible:"=mu > 0"') && saved.includes('opacity:0.5'), saved.split('\n').filter(l => l.startsWith('.element')).join(' | '));
+check('written back as typed', saved.includes('.shape id:3 rotate:"=30*mu" x:"=860 + 300*mu" y:400 width:"=200 + 50*mu"') && saved.includes('visible:"=mu > 0"') && saved.includes('opacity:0.5'), saved.split('\n').filter(l => l.startsWith('.element')).join(' | '));
 
 // ---------- moving the constant ----------
 const shifts = await app(async () => {
@@ -121,10 +121,10 @@ const source = await app(async () => {
     (await import('/editor/inspector/index.js')).toggleGlInspector();
     await new Promise(r => setTimeout(r, 200));
     const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror;
-    const line = cm.getValue().split('\n').findIndex(l => l.startsWith('.element.shape id:3'));
+    const line = cm.getValue().split('\n').findIndex(l => l.startsWith('.shape id:3'));
     const vars = cm.getLineTokens(line).filter(t => (t.type || '').includes('gl-var')).map(t => t.string);
     const { glHints } = await import('/code-editor/providers.js');
-    const doc = ['.project {P}', '.slide {S} id:1', '.element.shape id:9 x:"=100 + m', '.element.shape id:9 x:"=100 + '];
+    const doc = ['.project {P}', '.slide {S} id:1', '.shape id:9 x:"=100 + m', '.shape id:9 x:"=100 + '];
     const r = glHints({ getCursor: () => ({ line: 2, ch: doc[2].length }), getLine: (i) => doc[i], lineCount: () => 4 });
     const r2 = glHints({ getCursor: () => ({ line: 3, ch: doc[3].length }), getLine: (i) => doc[i], lineCount: () => 4 });
     (await import('/editor/inspector/index.js')).closeGlInspector();

@@ -117,7 +117,7 @@ await app(async () => (await import('/elements/figure/figure.js')).syncLinkedFig
 await page.waitForTimeout(100);
 check('unchecked: not updated automatically', (await src30() || '').endsWith('#v3'));
 const saved = await app(async () => (await import('/core/state.js')).serializeProject());
-check('.gl: sync:no written when unchecked', /\.element\.figure id:30 [^\n]*sync:no/.test(saved));
+check('.gl: sync:no written when unchecked', /\.figure id:30 [^\n]*sync:no/.test(saved));
 await page.click('#slide-canvas [data-element-id="30"]');
 await page.click('[data-element-action="refresh"]');
 await page.waitForTimeout(150);

@@ -99,7 +99,7 @@ check('legacy: unindented body read', legacy.project.slides[0].elements[0].conte
 check('legacy: saved with indentation', legacy.saved.includes('\tBody text written without indentation,'));
 
 // Friendly errors
-const bad = await parse('.project {X}\n.element.text id:1 x:0 y:0 width:1 height:1\n');
+const bad = await parse('.project {X}\n.text id:1 x:0 y:0 width:1 height:1\n');
 check('error for element before any slide', /before any \.slide/.test(bad.error || ''), bad.error);
 
 // ---------- Fixed: round-trip losses and text found by a scan ----------
@@ -141,7 +141,7 @@ check('error for element before any slide', /before any \.slide/.test(bad.error 
 
     const macro = await page.evaluate(async () => {
         const { parseProjectContent, applyProjectData, serializeProject } = await import('/core/state.js');
-        const gl = '.project {M} version:2\n.define {card} width:400 height:200\n\t.element.text name:title x:0 y:0 width:400 height:200\n\t\tDefault title\n.slide {A} id:1\n.macro.card id:2 x:0 y:0 width:400 height:200\n';
+        const gl = '.project {M} version:2\n.define {card} width:400 height:200\n\t.text name:title x:0 y:0 width:400 height:200\n\t\tDefault title\n.slide {A} id:1\n.macro.card id:2 x:0 y:0 width:400 height:200\n';
         const p = parseProjectContent(gl);
         p.slides[0].elements[0].overrides = [{ target: 'title', props: {}, body: '' }];
         applyProjectData(p);
@@ -160,7 +160,7 @@ const typed = await page.evaluate(async () => {
     const plain = tryParse('.project {P}\n.slide {S} id:1\n');
     const alias = tryParse('.project {P} type:slide\n.slide {S} id:1\n');
     const board = tryParse('.project {B} type:board\n.board {Plane}\n');
-    const stray = tryParse('.project {P}\n.element.shape id:2 x:0 y:0 width:10 height:10\n');
+    const stray = tryParse('.project {P}\n.shape id:2 x:0 y:0 width:10 height:10\n');
     const state = await import('/core/state.js');
     state.applyProjectData(plain);
     const saved = state.serializeProject();
@@ -171,7 +171,7 @@ const typed = await page.evaluate(async () => {
     };
 });
 check('document types: slides, page and site registered; no type: means slides; type:slide is the same', JSON.stringify(typed.types) === '["slides","page","site"]' && typed.plain === 'slides' && typed.alias === 'slides', JSON.stringify(typed));
-check('type:slides is written first in the header and read back', /^\.project \{P\} type:slides glversion:2 /.test(typed.header) && typed.reread === 'slides', typed.header);
+check('type:slides is written first in the header and read back', /^\.project \{P\} type:slides glversion:3 /.test(typed.header) && typed.reread === 'slides', typed.header);
 check('an unknown type: a clear message, not a parse error', /“board” document \(type:board\); this version of GluonSlides reads slides, page, site only/.test(typed.board || ''), typed.board);
 check('an element before any container names the type\'s container', /appears before any \.slide/.test(typed.stray || ''), typed.stray);
 
@@ -181,14 +181,14 @@ const nan = await page.evaluate(async () => {
     const { ElementRegistry } = await import('/core/registry.js');
     m.applyProjectData(m.parseProjectContent(`.project {N} version:2 width:1920 height:1080 nextid:300
 .slide {Slide 5} id:229 master:none
-.element.text id:230 x:NaN y:NaN width:NaN height:NaN
+.text id:230 x:NaN y:NaN width:NaN height:NaN
 \tType **markdown** or math like $x^2 + y^2 = r^2$
-.element.columns id:231 x:NaN y:NaN width:NaN height:NaN gap:48
+.columns id:231 x:NaN y:NaN width:NaN height:NaN gap:48
 \t.column width:34
 \tLeft column
 \t.column width:66
 \tRight column
-.element.text id:232 width:870 height:63
+.text id:232 width:870 height:63
 \tHung from a glue: no x, y (left alone)
 `));
     m.resetSelection();

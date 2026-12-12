@@ -22,23 +22,23 @@ await page.waitForTimeout(300);
 const GL = `.project {L} version:2 width:1920 height:1080
 
 .slide {Results} id:1 layout:text-figure split:40
-.element.text id:3 on:text content:"Adam converges faster than SGD on every run."
-.element.shape id:4 on:figure ratio:1.333 bg:#93c5fd
-.element.text id:5 x:1500 y:1000 width:300 height:50 content:"credit"
+.text id:3 on:text content:"Adam converges faster than SGD on every run."
+.shape id:4 on:figure ratio:1.333 bg:#93c5fd
+.text id:5 x:1500 y:1000 width:300 height:50 content:"credit"
 
 .slide {Glues} id:6
-.element.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
-.element.shape id:21 on:row width:400 height:200
-.element.shape id:22 on:row width:200 height:200
-.element.glue id:30 name:col x:100 y:100 width:900 height:450 dir:down align:start gap:10 fit:none
-.element.text id:31 on:col width:800 height:80 content:"Type **markdown**"
-.element.text id:32 on:col width:600 height:80 content:"Type more"
-.element.glue id:40 name:outer x:1000 y:100 width:800 height:400 dir:right gap:0 fit:none
-.element.glue id:41 name:left on:outer width:400 height:400 dir:down align:start fit:none
-.element.glue id:42 name:right on:outer width:400 height:400 dir:down fit:none
-.element.glue id:60 name:plain x:100 y:950 width:1000 height:120
-.element.text id:61 on:plain width:300 height:40 content:"Constrained"
-.element.shape id:43 on:right width:100 height:100
+.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
+.shape id:21 on:row width:400 height:200
+.shape id:22 on:row width:200 height:200
+.glue id:30 name:col x:100 y:100 width:900 height:450 dir:down align:start gap:10 fit:none
+.text id:31 on:col width:800 height:80 content:"Type **markdown**"
+.text id:32 on:col width:600 height:80 content:"Type more"
+.glue id:40 name:outer x:1000 y:100 width:800 height:400 dir:right gap:0 fit:none
+.glue id:41 name:left on:outer width:400 height:400 dir:down align:start fit:none
+.glue id:42 name:right on:outer width:400 height:400 dir:down fit:none
+.glue id:60 name:plain x:100 y:950 width:1000 height:120
+.text id:61 on:plain width:300 height:40 content:"Constrained"
+.shape id:43 on:right width:100 height:100
 `;
 await app(async (gl) => {
     await (await import('/ui/project.js')).openSampleProject();
@@ -72,7 +72,7 @@ check('on:text — the text in the layout\'s text glue (5% / 21%, 40% wide: spli
 check('on:figure — the shape in the figure glue, its proportions kept, centred', e[4].x > 900 && Math.abs(e[4].w / e[4].h - 1.333) < 0.02, e[4]);
 check('the free one stays where it was written', e[5].x === 1500 && e[5].y === 1000 && !e[5].on, e[5]);
 let gl = await text();
-check('written back: layout:text-figure split:40; on: without x / y; the free one with them', /\.slide \{Results\} id:1 layout:text-figure split:40/.test(gl) && /\.element\.text id:3 on:text\n/.test(gl) && /id:5[^\n]*x:1500/.test(gl), gl.split('\n').filter(l => /id:[345]\b|\{Results\}/.test(l)));
+check('written back: layout:text-figure split:40; on: without x / y; the free one with them', /\.slide \{Results\} id:1 layout:text-figure split:40/.test(gl) && /\.text id:3 on:text\n/.test(gl) && /id:5[^\n]*x:1500/.test(gl), gl.split('\n').filter(l => /id:[345]\b|\{Results\}/.test(l)));
 
 // ---------- glue elements: a row, a line, nesting ----------
 await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(1));
@@ -82,9 +82,9 @@ check('a row glue: side by side, from the left, 40 apart, centred across', e[21]
 check('a column glue, their own size: texts 800 and 600 wide, one under the other, left', e[31].w === 800 && e[32].w === 600 && e[31].x === 100 && e[32].x === 100 && e[31].y === 100 && e[32].y === 190, { a: e[31], b: e[32] });
 check('nested: the two column glues share the row glue, the shape in the right one', e[41].x === 1000 && e[42].x === 1400 && e[43].x === 1400 + 150 && e[43].y === 100, { l: e[41], r: e[42], s: e[43] });
 gl = await text();
-check('glues written: .element.glue … dir:right gap:40; a nested glue: its size, no x / y', /\.element\.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none/.test(gl) && /\.element\.glue id:41 name:left on:outer width:400 height:400 dir:down align:start fit:none/.test(gl), gl.split('\n').filter(l => /glue id:(20|41)/.test(l)));
-check('a glue says nothing: constrained (the default) — the text as wide as the glue, its size not written', e[61].w === 1000 && e[61].x === 100 && /\.element\.text id:61 on:plain\n/.test(gl), { e61: e[61], line: gl.split('\n').find(l => /id:61/.test(l)) });
-check('their own size (fit:none): written (width / height), not x / y', /\.element\.text id:31 on:col width:800 height:80/.test(gl) && /\.element\.text id:32 on:col width:600 height:80/.test(gl), gl.split('\n').filter(l => /text id:3[12]/.test(l)));
+check('glues written: .glue … dir:right gap:40; a nested glue: its size, no x / y', /\.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none/.test(gl) && /\.glue id:41 name:left on:outer width:400 height:400 dir:down align:start fit:none/.test(gl), gl.split('\n').filter(l => /glue id:(20|41)/.test(l)));
+check('a glue says nothing: constrained (the default) — the text as wide as the glue, its size not written', e[61].w === 1000 && e[61].x === 100 && /\.text id:61 on:plain\n/.test(gl), { e61: e[61], line: gl.split('\n').find(l => /id:61/.test(l)) });
+check('their own size (fit:none): written (width / height), not x / y', /\.text id:31 on:col width:800 height:80/.test(gl) && /\.text id:32 on:col width:600 height:80/.test(gl), gl.split('\n').filter(l => /text id:3[12]/.test(l)));
 const reread = await app(async (gl) => {
     const { parseProjectContent, applyProjectData, state, serializeProject, session } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
@@ -93,7 +93,7 @@ const reread = await app(async (gl) => {
     return { w: [el(31).width, el(32).width], y: [el(31).y, el(32).y], same: serializeProject() === gl };
 }, gl);
 check('…closed and opened again: the same widths and places, the same file', reread.w.join() === '800,600' && reread.y.join() === '100,190' && reread.same, reread);
-check('a glue sizing them (built-in layouts: constrained): their size not written', /\.element\.text id:3 on:text\n/.test(gl), gl.split('\n').find(l => /text id:3\b/.test(l)));
+check('a glue sizing them (built-in layouts: constrained): their size not written', /\.text id:3 on:text\n/.test(gl), gl.split('\n').find(l => /text id:3\b/.test(l)));
 const glueShown = await app(() => {
     const n = document.querySelector('#slide-canvas [data-element-id="20"]');
     return { tag: n && n.querySelector('.glue-tag')?.textContent, thumb: [...document.querySelectorAll('.thumb-container')][1]?.querySelector('.element-glue')?.style.display };
@@ -456,23 +456,23 @@ const glNow = () => app(async () => (await import('/tests/e2e/page-api.js')).ser
 const slideNow = () => app(async () => JSON.parse(JSON.stringify((await import('/tests/e2e/page-api.js')).state.slides[0], (k, v) => (k.startsWith('_') ? undefined : v))));
 
 // a layout that isn't loaded keeps what hangs from it (and shows it)
-await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:notloaded\n.element.text id:3 on:text content:"hello"\n`);
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:notloaded\n.text id:3 on:text content:"hello"\n`);
 let sl = await slideNow();
 const kept = await glNow();
-check('a layout not loaded: its objects keep on: (saved), shown in a column meanwhile', /\.element\.text id:3 on:text/.test(kept) && sl.elements[0].x > 0 && sl.elements[0].width > 100, { line: kept.split('\n').find(l => l.includes('id:3')), el: sl.elements[0] });
+check('a layout not loaded: its objects keep on: (saved), shown in a column meanwhile', /\.text id:3 on:text/.test(kept) && sl.elements[0].x > 0 && sl.elements[0].width > 100, { line: kept.split('\n').find(l => l.includes('id:3')), el: sl.elements[0] });
 
 // grouping hanging objects: the group places them (their positions are saved)
-await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1\n.element.glue id:20 name:col x:100 y:100 width:800 height:600\n.element.text id:21 on:col content:"one"\n.element.text id:22 on:col content:"two"\n`);
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1\n.glue id:20 name:col x:100 y:100 width:800 height:600\n.text id:21 on:col content:"one"\n.text id:22 on:col content:"two"\n`);
 await app(async () => {
     const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
     setSelectedElementIndices([1, 2], 2);
     (await import('/tests/e2e/editor-api.js')).groupSelected();
 });
 const grouped = await glNow();
-check('grouping hanging objects: freed, their positions written in the group', !/^\t\.element\.text[^\n]*on:col/m.test(grouped) && /^\t\.element\.text id:21 x:\d/m.test(grouped), grouped.split('\n').filter(l => l.includes('id:2')).join(' | '));
+check('grouping hanging objects: freed, their positions written in the group', !/^\t\.text[^\n]*on:col/m.test(grouped) && /^\t\.text id:21 x:\d/m.test(grouped), grouped.split('\n').filter(l => l.includes('id:2')).join(' | '));
 
 // Edit this layout → Save as new: the new layout has the parameters its formulas use
-await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:text-figure split:40\n.element.text id:3 on:text content:"words words words"\n.element.shape id:4 on:figure ratio:1.5\n`);
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:text-figure split:40\n.text id:3 on:text content:"words words words"\n.shape id:4 on:figure ratio:1.5\n`);
 await app(async () => document.querySelector('[data-layout-op="edit"]').click());
 await page.waitForTimeout(150);
 const asNew = await app(async () => {
@@ -486,7 +486,7 @@ const asNew = await app(async () => {
 check('Save as new: the new layout keeps the parameters (split, space) and the slide its values', !asNew.err && asNew.params && asNew.params.split !== undefined && asNew.params.space !== undefined && asNew.layout === 'mine' && Number(asNew.split) === 40 && asNew.text > 500 && asNew.fig > 500, asNew);
 
 // the slide's own glues stay its own: not saved into the layout; Cancel removes only glues drawn meanwhile
-await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:title-content\n.element.glue id:30 name:extra x:1500 y:900 width:300 height:100\n.element.text id:31 on:body content:"body"\n`);
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1 layout:title-content\n.glue id:30 name:extra x:1500 y:900 width:300 height:100\n.text id:31 on:body content:"body"\n`);
 await app(async () => document.querySelector('[data-layout-op="edit"]').click());
 await page.waitForTimeout(150);
 await app(async () => {
@@ -509,7 +509,7 @@ const savedTC = await app(async () => {
 check('Save: the layout gets its own glues, not the slide\'s (which stays on the slide)', !savedTC.err && JSON.stringify(savedTC.glues) === '["body"]' && JSON.stringify(savedTC.own) === '["extra"]', savedTC);
 
 // pasting glues with what hangs from them: the copies hang from the pasted glues
-await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1\n.element.glue id:20 x:100 y:100 width:800 height:300\n.element.text id:21 on:20 content:"a"\n.element.glue id:22 name:row x:100 y:500 width:800 height:300 dir:right\n.element.text id:23 on:row content:"b"\n`);
+await load(`.project {S} version:2 width:1920 height:1080\n.slide {A} id:1\n.glue id:20 x:100 y:100 width:800 height:300\n.text id:21 on:20 content:"a"\n.glue id:22 name:row x:100 y:500 width:800 height:300 dir:right\n.text id:23 on:row content:"b"\n`);
 await app(async () => { const { setSelectedElementIndices } = await import('/tests/e2e/page-api.js'); setSelectedElementIndices([0, 1, 2, 3], 3); document.activeElement?.blur?.(); });
 await page.keyboard.press('Control+c');
 await page.keyboard.press('Control+v');

@@ -258,6 +258,7 @@ function snapshotObject() {
         macrosComplete: true,
         defaults: state.defaults,
         styles: state.styles,
+        functions: state.functions,
         palette: state.palette,
         markdown: state.markdown,
         versions: state.versions,
@@ -284,6 +285,7 @@ export function serializeProject() {
         layouts: (state.layouts || []).filter(l => l.source === 'project'),
         defaults: state.defaults,
         styles: state.styles,
+        functions: state.functions,
         palette: state.palette,
         markdown: state.markdown,
         versions: state.versions,
@@ -372,6 +374,7 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.imports = [];
     state.defaults = {};
     state.styles = {};
+    state.functions = {};
     state.palette = null;
     state.markdown = null;
     state.versions = [];
@@ -428,6 +431,7 @@ export function applyProjectData(data, p = state) {
     applyMacroData(data, p);
     if (data.defaults !== undefined) p.defaults = structuredClone(data.defaults || {});
     if (data.styles !== undefined) p.styles = structuredClone(data.styles || {});
+    if (data.functions !== undefined) p.functions = structuredClone(data.functions || {});
     if (data.palette !== undefined) p.palette = data.palette ? structuredClone(data.palette) : null;
     if (data.markdown !== undefined) p.markdown = data.markdown ? structuredClone(data.markdown) : null;
     if (data.versions !== undefined) p.versions = structuredClone(data.versions || []);

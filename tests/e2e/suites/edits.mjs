@@ -13,10 +13,10 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Edits} version:2 width:1920 height:1080 grid:0 nextid:80
 .slide {One} id:1
-.element.text id:2 x:100 y:100 width:800 height:100 fontSize:40
+.text id:2 x:100 y:100 width:800 height:100 fontSize:40
 	First
 .slide {Two} id:4
-.element.text id:5 x:100 y:100 width:800 height:100 fontSize:40
+.text id:5 x:100 y:100 width:800 height:100 fontSize:40
 	Second
 .slide {Three} id:6
 `;
@@ -129,7 +129,7 @@ check('redraw "all": the panel drawn again too', r.panelAgain && r.left.startsWi
 // the other pages' thumbnails follow, the panel kept
 const MASTER = `.project {Masters} version:2 width:1920 height:1080 grid:0 nextid:80
 .master {Footer} id:50
-.element.shape id:51 x:100 y:900 width:600 height:100
+.shape id:51 x:100 y:900 width:600 height:100
 .slide {One} id:1
 .slide {Two} id:2
 .slide {Three} id:3

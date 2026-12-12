@@ -187,7 +187,7 @@ function buildDrawer() {
             e.preventDefault();
             openMenu({ x: e.clientX, y: e.clientY }, entries);
         },
-        // Ctrl+click (the providers say on what): a variable, a macro, a layout or an imported file: its definition
+        // Ctrl+click (the providers say on what): a variable, a macro, a layout, a function, a text style or an imported file: its definition
         onDefinition: (ref) => {
             if (ref.kind === 'variable') return goToVariable(ref.name);
             setTimeout(() => goToDefinition(ref));
@@ -557,6 +557,25 @@ function goToDefinition(ref) {
         return;
     }
     if (ref.kind === 'layout') openLayoutDefinition(ref.name);
+    if (ref.kind === 'function' || ref.kind === 'style') openNamedDefinition(ref);
+}
+
+/** Opens the file declaring function / text style `name` (the project's or a library), at its line. */
+async function openNamedDefinition({ kind, name }) {
+    const { functionLibrary, styleLibrary } = await import('../../core/theme.js');
+    const lib = kind === 'function' ? functionLibrary(state, name) : styleLibrary(state, 'text', name);
+    if (lib) {
+        await openLibraryFile(lib);
+    } else {
+        if (!isOpen) openGlInspector({});
+        hasUnappliedDraft = false;
+        activeFile = 'project';
+        refreshFromState({ force: true });
+    }
+    const head = kind === 'function' ? `.function {${name}}` : `.style.text {${name}}`;
+    const idx = editor.getValue().split('\n').findIndex(l => l.startsWith(head));
+    if (idx >= 0) editor.jumpToLine(idx);
+    setStatus(`${kind === 'function' ? 'Function' : 'Text style'} ${name} — ${lib || 'project file'}`);
 }
 
 /** Opens the inspector on the file defining layout `name`, at its .layout line (the app's own: shown in layouts.gl, as comments to copy). */

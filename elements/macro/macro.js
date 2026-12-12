@@ -6,7 +6,7 @@
 //   		Results             addressed by the element's name
 //   	::frame bg:#fee2e2
 //   	::badge hidden:yes
-//   	.element.text x:10 ...  then extra elements (this instance only)
+//   	.text x:10 ...  then extra elements (this instance only)
 //
 // The definition's elements are laid out in its width x height frame
 // and drawn scaled to the instance's size, exactly like a group.

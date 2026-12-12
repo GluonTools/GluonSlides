@@ -12,8 +12,9 @@ import { resolveFields } from './fields.js';
 import { resolveVars } from './variables.js';
 import { ElementRegistry } from './registry.js';
 import { fontStack } from './fonts.js';
-import { forDrawing } from './defaults.js';
-import { applyTextCommands } from './textCommands.js';
+import { forDrawing, styleNames, getStyle, functionNames, getFunction } from './defaults.js';
+import { applyTextCommands, textColor } from './textCommands.js';
+import { expandInlineCalls } from './inlineCalls.js';
 import { protectCode } from './codeSpans.js';
 import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles } from './draw.js';
 import { renderContext } from './renderContext.js';
@@ -192,6 +193,28 @@ if (typeof document !== 'undefined') {
     on(EVENT.projectShown, () => forgetDrawnTexts());
 }
 
+/**
+ * Styles on words (.style fontColor:red {…}, .important {…}) as <span>s and functions
+ * (.highlight {…}) as their bodies (core/inlineCalls.js), before the fields and variables
+ * (which would read .style as one); math left as it is.
+ */
+export function applyInlineCalls(text, p = state) {
+    const src = String(text ?? '');
+    if (!src.includes('{') || !src.includes('.')) return src;
+    const names = new Set([...styleNames('text', p), ...functionNames(p)]);
+    const ctx = {
+        isCall: (name) => name === 'style' || names.has(name),
+        fn: (name) => getFunction(name, p),
+        style: (name) => getStyle('text', name, p),
+        color: (v) => textColor(v, p),
+        family: (f) => fontStack(f),
+    };
+    const { text: withoutMath, pieces } = protectMath(src);
+    return expandInlineCalls(withoutMath, ctx)
+        .replace(MATH_TOKEN_RE, (t, i) => (pieces[Number(i)] !== undefined ? pieces[Number(i)] : t))
+        .split(DOLLAR_TOKEN).join('\\$');
+}
+
 export function renderMarkdownAndKatex(element, rawText, p = state) {
     // Citations are resolved at render time only — the stored content
     // keeps the raw \cite{...} markers for round-trip fidelity.
@@ -200,7 +223,7 @@ export function renderMarkdownAndKatex(element, rawText, p = state) {
     let processed;
     try {
         // Fields first (\slidenumber ...), variables (\var{x}), then citations.
-        processed = resolveCitations(resolveVars(resolveFields(code.text, p), p), p);
+        processed = resolveCitations(resolveVars(resolveFields(applyInlineCalls(code.text, p), p), p), p);
     } catch (e) {
         console.error('Citation resolution error:', e);
         processed = code.text;

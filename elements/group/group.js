@@ -2,10 +2,10 @@
 // elements/group/group.js — Group element: a box holding child
 // elements in its own coordinate frame.
 //
-//   .element.group id:10 x:200 y:100 width:800 height:400 frameWidth:400 frameHeight:200
-//   	.element.text id:11 x:0 y:0 width:400 height:100 fontSize:32 ...
+//   .group id:10 x:200 y:100 width:800 height:400 frameWidth:400 frameHeight:200
+//   	.text id:11 x:0 y:0 width:400 height:100 fontSize:32 ...
 //   		Body text of the child (one more tab)
-//   	.element.shape id:12 x:0 y:120 width:400 height:80 ...
+//   	.shape id:12 x:0 y:120 width:400 height:80 ...
 //
 // Children are positioned in a frameWidth x frameHeight space. The
 // group draws that frame scaled to its width x height, so resizing a

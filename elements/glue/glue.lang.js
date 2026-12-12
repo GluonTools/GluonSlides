@@ -3,7 +3,7 @@
 // in order) in the language. No state, no DOM (core/gl/glue.js reads a
 // layout's glue; core/layouts.js places the objects).
 //
-//   .element.glue name:body x:100 y:200 width:800 height:600 dir:down pack:start gap:24
+//   .glue name:body x:100 y:200 width:800 height:600 dir:down pack:start gap:24
 // ============================================================
 
 import { registerElementLang, BOX } from '../../core/gl/elements.js';

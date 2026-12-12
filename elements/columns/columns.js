@@ -3,7 +3,7 @@
 // column edited like a text box (Markdown, math, lists, citations,
 // ![](figures/x.png) images).
 //
-//   .element.columns id:12 x:100 y:200 width:1700 height:600 gap:40 divider:line
+//   .columns id:12 x:100 y:200 width:1700 height:600 gap:40 divider:line
 //   	.column width:60
 //   	Left column, **Markdown** and $math$
 //   	.column width:40 valign:center align:center

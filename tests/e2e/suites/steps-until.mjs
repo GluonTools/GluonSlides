@@ -13,13 +13,13 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 
 const GL = `.project {Switch} version:2 width:1920 height:1080 nextid:20
 .slide {Options} id:1
-.element.text id:2 x:100 y:100 width:800 height:100
+.text id:2 x:100 y:100 width:800 height:100
 	Always here
-.element.text id:3 x:100 y:300 width:800 height:100 step:1 until:1
+.text id:3 x:100 y:300 width:800 height:100 step:1 until:1
 	First option
-.element.text id:4 x:100 y:300 width:800 height:100 step:2 until:2
+.text id:4 x:100 y:300 width:800 height:100 step:2 until:2
 	Second option
-.element.text id:5 x:100 y:300 width:800 height:100 step:3
+.text id:5 x:100 y:300 width:800 height:100 step:3
 	Third, stays
 `;
 

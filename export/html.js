@@ -58,6 +58,8 @@ async function embedKatexFonts(css) {
 /** What an exported page runs, in this order: the engine, then the elements' live parts. */
 export const LIVE_FILES = [
     ['core/liveEngine.js', 'the live engine'],
+    ['core/connectors.live.js', 'the lines attached to shapes'],
+    ['elements/colorkey/colorkey.live.js', 'the colour keys'],
     ['elements/plot/plot.live.js', 'the plot engine'],
 ];
 

@@ -14,7 +14,7 @@ let DIRECTIVE_HEAD_RE;
 let BODY_DIRECTIVE_RE; // lines after these directives are an element body (text, points, children)
 let DOC_WORDS = [];
 let DOC_BODY_WORDS = [];
-// elements written by their type alone (.text … as .element.text …), given by setElementDirectives
+// elements written by their type alone (.text … as .text …), given by setElementDirectives
 let ELEMENT_WORDS = new Set(['text', 'shape', 'figure', 'plot', 'table', 'columns', 'path', 'group', 'slider', 'choice', 'checkbox', 'numberbox', 'textbox', 'animation', 'button', 'stepper', 'colorkey', 'glue']);
 
 /**
@@ -27,7 +27,7 @@ export function setDocumentDirectives(words, bodyWords = []) {
     STRUCTURAL_DIRECTIVES = new Set([...LANGUAGE_STRUCTURAL, ...words]);
     const elements = [...ELEMENT_WORDS].filter(w => !STRUCTURAL_DIRECTIVES.has(w));
     DIRECTIVE_HEAD_RE = new RegExp(`^\\.(${['element', 'macro', ...elements, ...STRUCTURAL_DIRECTIVES].join('|')})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
-    BODY_DIRECTIVE_RE = new RegExp(`^\\.(element|macro|define)[.\\s{]|^\\.(${[...elements].join('|')})(?=\\s|$)|^\\.(${['define', ...bodyWords].join('|')})$`);
+    BODY_DIRECTIVE_RE = new RegExp(`^\\.(element|macro|define|function)[.\\s{]|^\\.(${[...elements].join('|')})(?=\\s|$)|^\\.(${['define', ...bodyWords].join('|')})$`);
 }
 
 /** The element types written alone as directives (.text …); the app passes core/gl/glformat.js shortElementTypes. */
