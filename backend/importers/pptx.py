@@ -139,7 +139,19 @@ class Converter:
 
     # ---------- text ----------
 
-    def run_md(self, run, base=None):
+    def run_colour(self, run):
+        try:
+            f = run.font
+            return self.colour(f.color) if f.color and f.color.type is not None else None
+        except Exception:
+            return None
+
+    def run_md(self, run, base=None, box=None, before=""):
+        """A run's words in Markdown; what it has of its own over the box
+        (`box`: its colour and font) as .style … {…}: its colour, size
+        (relative to the box's `base` pt, so the box can still be resized
+        as a whole), font, underline. Bold and italic stay Markdown."""
+        box = box or {}
         t = model.md_escape(run.text)
         if not t.strip():
             return t
@@ -149,20 +161,28 @@ class Converter:
             core = f"**{core}**"
         if f.italic:
             core = f"*{core}*"
-        if f.underline:
-            core = f"<u>{core}</u>"
-        try:
-            c = self.colour(f.color) if f.color and f.color.type is not None else None
-        except Exception:
-            c = None
-        if c and c not in ("#000000",):
-            core = model.coloured(model.escape_braces(core), c)
-        # a size other than the box's: relative to it (the box can still be resized as a whole)
+        c = self.run_colour(run)
+        colour = c if c and c != (box.get("colour") or "#000000") else None
+        size = None
         try:
             if base and f.size and abs(f.size.pt - base) > 0.4:
-                core = f'<span style="font-size:{f.size.pt / base:.2f}em">{core}</span>'
+                size = f.size.pt / base
         except Exception:
             pass
+        family = f.name if f.name and box.get("family") and f.name != box.get("family") else None
+        look = model.styled(core, {
+            "fontColor": colour, "fontSize": f"{round(size * 100)}%" if size else None,
+            "fontFamily": family, "underline": "yes" if f.underline else None,
+        }, (before + lead)[-1:])
+        if look:
+            core = look
+        else:  # joined to a word before it: as LaTeX and HTML, which may be anywhere
+            if f.underline:
+                core = f"<u>{core}</u>"
+            if colour:
+                core = model.coloured(model.escape_braces(core), colour)
+            if size:
+                core = f'<span style="font-size:{size:.2f}em">{core}</span>'
         try:
             if run.hyperlink and run.hyperlink.address:
                 core = f"[{core}]({run.hyperlink.address})"
@@ -173,7 +193,6 @@ class Converter:
     def text_of(self, tf, bulleted_default):
         """(markdown, first size pt or None, alignment, colour)."""
         lines, size, align, numbers = [], None, "left", {}
-        run_colours = []
         # the box's size: the one most of its characters have
         chars = {}
         for p in tf.paragraphs:
@@ -182,8 +201,12 @@ class Converter:
                     chars[r.font.size.pt] = chars.get(r.font.size.pt, 0) + len(r.text)
         base = max(chars, key=chars.get) if chars else None
         size = base
+        box = self.box_look(tf)
         for p in tf.paragraphs:
-            text = "".join(self.run_md(r, base) for r in p.runs).rstrip()
+            text = ""
+            for r in p.runs:
+                text += self.run_md(r, base, box, text[-1:])
+            text = text.rstrip()
             # fields: the slide number (shown as <number> / ‹#›) and the date
             for fld in p._p.findall("a:fld", NS):
                 kind = fld.get("type") or ""
@@ -213,22 +236,26 @@ class Converter:
                 else:
                     text = f"{indent}- {text}"
             lines.append(text)
-            for r in p.runs:
-                if r.text.strip():
-                    try:
-                        has = r.font.color and r.font.color.type is not None
-                        run_colours.append(self.colour(r.font.color) if has else None)
-                    except Exception:
-                        run_colours.append(None)
             if p.alignment in (PP_ALIGN.CENTER,):
                 align = "center"
             elif p.alignment in (PP_ALIGN.RIGHT,):
                 align = "right"
         md = "\n".join(lines).strip("\n")
         md = re.sub(r"\n{3,}", "\n\n", md)
-        # one colour for the whole box only if every run has it (else it stays on its runs)
-        colour = run_colours[0] if run_colours and all(c == run_colours[0] for c in run_colours) else None
-        return md, size, align, colour
+        return md, size, align, box["colour"]
+
+    def box_look(self, tf):
+        """The box's own colour (only if every run has it: else it stays on
+        its runs) and font (the one most of its characters have)."""
+        colours, fonts = [], {}
+        for p in tf.paragraphs:
+            for r in p.runs:
+                if r.text.strip():
+                    colours.append(self.run_colour(r))
+                    if r.font.name:
+                        fonts[r.font.name] = fonts.get(r.font.name, 0) + len(r.text)
+        colour = colours[0] if colours and all(c == colours[0] for c in colours) else None
+        return {"colour": colour, "family": max(fonts, key=fonts.get) if fonts else None}
 
     # ---------- shapes ----------
 
@@ -347,10 +374,7 @@ class Converter:
             anchor = sh.text_frame.vertical_anchor
             valign = "center" if anchor == MSO_ANCHOR.MIDDLE or (anchor is None and ph in (PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE)) \
                 else "bottom" if anchor == MSO_ANCHOR.BOTTOM else "top"
-            family = None
-            for p in sh.text_frame.paragraphs:
-                for r in p.runs:
-                    family = family or r.font.name
+            family = self.box_look(sh.text_frame)["family"]
             out.append(model.text(x, y, w, h, md, size * self.pt, colour=colour or "#000000", align=align,
                                   valign=valign, family=family, **extra))
 

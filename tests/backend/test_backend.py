@@ -1023,7 +1023,7 @@ class PptxImportTest(TempDirTest):
         lines = body.split("\n")
         self.assertEqual(lines[0], "- First point")
         self.assertEqual(lines[1], "    - **bold sub**")
-        self.assertEqual(lines[2], '- [\\textcolor{#ff0000}{red link}](https://example.org)')
+        self.assertEqual(lines[2], '- [.style fontColor:#ff0000 {red link}](https://example.org)')
         self.assertEqual(lines[3], "1. Numbered")
         boxed = next(e for e in self.els(self.content, "text") if e["content"] == "In a box")
         self.assertEqual(boxed["textAlign"], "center")
@@ -1085,7 +1085,7 @@ class PptxDrawingsTest(TempDirTest):
         self.assertRegex(tri, r'd="M[^"]*L[^"]*Z')
         self.assertIn(" C", Path(res["folder"], svgs[1]["filePath"]).read_text())
         texts = [e["content"] for e in els if e["type"] == "text"]
-        self.assertIn("Bibliography &#91;4&#93; costs 5\\$ <span style=\"font-size:0.50em\">small print</span>", texts)
+        self.assertIn("Bibliography &#91;4&#93; costs 5\\$ .style fontSize:50% {small print}", texts)
         self.assertIn("\\slidenumber", texts)
         # no PDF: the chart is a dashed box saying so
         self.assertTrue(any("Chart (not imported)" in t for t in texts))
@@ -1096,6 +1096,27 @@ class PptxDrawingsTest(TempDirTest):
         boxes = [e for e in els if e["type"] == "shape" and e.get("kind", "rect") == "rect" and e["width"] < 400 and e["y"] > 700]
         link = next(e for e in els if e["type"] == "path" and e.get("from"))
         self.assertEqual((link["from"], link["to"], link["route"]), (f"{boxes[0]['id']}@right", f"{boxes[1]['id']}@left", "straight"))
+
+    def test_a_runs_own_look_as_a_style_on_its_words(self):
+        """A run's colour, size, font and underline over the box's: .style … {…}; glued to a word: the older forms."""
+        from pptx import Presentation
+        from pptx.dml.color import RGBColor
+        from pptx.util import Inches, Pt
+        prs = Presentation()
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        p = s.shapes.add_textbox(Inches(1), Inches(1), Inches(8), Inches(1)).text_frame.paragraphs[0]
+        for text, font, colour, under in [("Plain words and ", "Arial", None, False), ("a quote", "Times New Roman", None, True),
+                                          (" then H", "Arial", None, False), ("2", "Arial", RGBColor(0xCC, 0, 0), False)]:
+            r = p.add_run()
+            r.text, r.font.name, r.font.size, r.font.underline = text, font, Pt(20), under
+            if colour:
+                r.font.color.rgb = colour
+        path = os.path.join(self.tmp, "src", "runs.pptx")
+        prs.save(path)
+        _res, els = self.run_import(path, "Runs")
+        box = next(e for e in els if e["type"] == "text")
+        self.assertEqual(box["fontFamily"], "Arial")
+        self.assertEqual(box["content"], 'Plain words and .style fontFamily:"Times New Roman" underline:yes {a quote} then H\\textcolor{#cc0000}{2}')
 
     def test_the_decks_pdf_gives_the_chart(self):
         try:

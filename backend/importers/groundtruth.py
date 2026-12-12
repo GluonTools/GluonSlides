@@ -39,6 +39,8 @@ def _strip_source(text):
     t = re.sub(r"\$\$.*?\$\$|\$[^$]*\$", " ", text, flags=re.S)       # math (rendered as glyphs)
     t = re.sub(r"\\(cite|ref|label|eqref|url|includegraphics)\*?(\[[^\]]*\])?\{[^}]*\}", " ", t)
     t = re.sub(r"\\(textcolor|highlight|colorbox)\{[^{}]*\}", " ", t)        # a colour is not a word on the slide
+    # a call on words, .style fontSize:50% {…} or .important {…}: its name and settings are not words on the slide
+    t = re.sub(r'(?<![\w.])\.[A-Za-z][\w-]*(?:[ \t]+[A-Za-z]\w*:(?:"(?:[^"\\\n]|\\.)*"|[^\s{}"]+))*[ \t]*\{', " ", t)
     t = re.sub(r"\\[A-Za-z]+\*?", " ", t)                              # other commands: keep their arguments
     t = re.sub(r"</?(?!https?:|mailto:)[A-Za-z][^>]*>|!\[[^\]]*\]\([^)]*\)|\]\([^)]*\)", " ", t)  # html tags (not <https://…>), images, link targets
     t = re.sub(r"[<>]", " ", t)

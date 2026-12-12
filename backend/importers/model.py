@@ -34,6 +34,24 @@ def coloured(text, colour):
 def escape_braces(text):
     return re.sub(r"(?<!\\)([{}])", r"\\\1", text)
 
+
+# what may come right before a call on words (core/inlineCalls.js BEFORE_OK); else it is part of a word
+CALL_MAY_FOLLOW = re.compile(r"[\s(\[{>=,;+\-*/|\"'«]")
+
+
+def styled(text, props, before=""):
+    """Words with their own look, as GluonSlides writes it:
+    .style fontColor:#c00 fontSize:120% {words} (core/inlineCalls.js).
+    None when it can't be written so: no settings, or `before` (the
+    character just before) would join it to a word."""
+    props = {k: v for k, v in props.items() if v not in (None, "")}
+    if not props or not text or (before and not CALL_MAY_FOLLOW.match(before)):
+        return None
+    def value(v):
+        v = str(v)
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"' if re.search(r'[\s{}"]', v) else v
+    return ".style " + " ".join(f"{k}:{value(v)}" for k, v in props.items()) + " {" + escape_braces(text) + "}"
+
 # xcolor base colours and the common dvipsnames.
 NAMED = {
     "black": "000000", "white": "ffffff", "red": "ff0000", "green": "00ff00", "blue": "0000ff",
