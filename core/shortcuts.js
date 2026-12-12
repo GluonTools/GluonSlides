@@ -50,7 +50,7 @@ export const FIXED = [
     ['← → ↑ ↓', 'Move the selection (Alt: finely, without snapping); with nothing selected, change slide'],
     ['Shift+↑ / ↓', 'Select more slides'],
     ['Esc', 'Stop editing text, leave a group or master slide, cancel drawing'],
-    ['Double-click', 'Edit a text, a cell or a column; enter a group or macro'],
+    ['Double-click', 'Edit a text, a cell or a column; enter a group or component'],
     ['Ctrl+click', 'Add to the selection; on a variable\'s name (source view, formulas): go to its definition'],
     ['Shift (resizing, drawing)', 'Keep proportions; 45° lines; 15° turns'],
     ['Alt (dragging)', 'Place freely, without guides or grid'],

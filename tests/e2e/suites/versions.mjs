@@ -66,7 +66,7 @@ const reread = await app(async (gl) => { const m = await import('/tests/e2e/page
 check('written back: .version lines after .project, blocks under the text, nested one level in', r.written.includes('.version {lang} label:Language values:en,fr\n.version {audience} values:general,expert\n')
     && r.written.includes('\tThe model converges\n\t\\::lang:fr is text here\n\t::lang:fr\n\t\tLe modèle converge\n\t::audience:expert width:1400\n\t\tThe loss is convex\n\t\t::lang:fr\n\t\t\tLa perte est convexe\n')
     && r.written.includes('\t::audience:general hidden:yes') && reread === 2, r.written.split('\n').filter(l => !l.startsWith('#')).slice(0, 18).join(' ⏎ '));
-check('glversion: written (version: of older files still read)', /^\.project \{Versions\} type:slides glversion:3 /m.test(r.written) && !/ version:/.test(r.written), (r.written.match(/^\.project.*$/m) || [''])[0]);
+check('glversion: written (version: of older files still read)', /^\.project \{Versions\} type:slides glversion:4 /m.test(r.written) && !/ version:/.test(r.written), (r.written.match(/^\.project.*$/m) || [''])[0]);
 
 // kept through an edit and undo (the project's state)
 const kept = await app(async () => {

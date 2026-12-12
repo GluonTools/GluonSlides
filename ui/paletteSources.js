@@ -64,7 +64,7 @@ function addEntries() {
     return toolbarEntries().map(e => {
         const macro = e.category === 'macros';
         return {
-            kind: macro ? 'Macro' : 'Add', icon: e.icon, title: e.label,
+            kind: macro ? 'Component' : 'Add', icon: e.icon, title: e.label,
             hint: macro ? 'place an instance' : e.categoryLabel,
             keywords: [...(KEYWORDS[`${e.type}:${e.variant}`] || []), ...(KEYWORDS[e.type] || []), e.categoryLabel, e.type],
             add: { type: e.type, variant: e.variant }, // right-click → Add here → Search (editor/addHere.js)
@@ -128,7 +128,7 @@ function actionEntries() {
         ...a(open && can('pdf'), '📄', 'Export PDF', 'export-pdf', null, ['pdf', 'print', 'share', 'save as']),
         ...a(open, '📦', 'Share as a zip', 'share-zip', null, ['zip', 'share', 'send', 'archive', 'colleague', 'another computer']),
         ...a(open, '🌙', 'Night mode (dark / light)', 'toggle-dark-mode', null, ['dark', 'light', 'theme']),
-        ...a(open && selected() > 0, '🧩', 'Make a macro of the selection', 'make-macro', null, ['macro', 'reuse', 'component']),
+        ...a(open && selected() > 0, '🧩', 'Make a component of the selection', 'make-macro', null, ['component', 'macro', 'reuse']),
         ...a(open && hasLang, '🌐', 'Translations', 'open-translations', null, ['language', 'translate', 'missing', 'csv'], ''),
         ...a(open, '🏠', 'Back to Home', 'go-home', null, ['home', 'start', 'recent', 'close']),
         // the drawing caches (core/caches.js): off to see if a display problem comes from them

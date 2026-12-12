@@ -25,10 +25,10 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
   - [Shapes](#shapes)
   - [Lines & curves](#lines--curves)
   - [Connectors and rotation](#connectors-and-rotation)
-- [Structure: masters and macros](#structure-masters-and-macros)
+- [Structure: masters and components](#structure-masters-and-components)
   - [Master slides](#master-slides)
   - [Layouts and glue](#layouts-and-glue)
-  - [Macros (reusable components)](#macros-reusable-components)
+  - [Components (reusable pieces)](#components-reusable-pieces)
 - [Presenting and exporting](#presenting-and-exporting)
   - [Presenting, builds and speaker notes](#presenting-builds-and-speaker-notes)
   - [Exporting](#exporting)
@@ -48,7 +48,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
 
 **Adding**: the toolbar (or the search box, Ctrl+K) puts a new object in the middle of what the canvas shows, free (also on a slide with a layout; drag it onto a glue to hang it), a second one a little lower and to the right. **Right-click → ＋ Add here** puts it where you clicked instead (its top-left corner, on the grid): choose a kind (Text, Shapes, Plots…), then what to add (← Back), or *Search…* to type it; clicked inside a glue, it hangs from that glue. On an empty part of the canvas *Add here* comes first in the menu, on an object after the object's own entries. Lines and curves are drawn: their tool starts.
 
-Select an object with a click; **Ctrl+click** (or dragging a rectangle on an empty part of the slide) selects several. **An object under others**: right-click where they overlap, and the menu ends with **Select**, every object under the pointer from the top one down (by name, or kind and first words; more than three: *Select among N overlapping objects*, their list to scroll); or select any object and press **Tab** for the next one in drawing order (the one drawn over it), **Shift+Tab** for the previous, around to the start, which also reaches an object hidden completely. Drag to move, drag the handles to resize (**Shift** keeps the proportions), the round handle above to turn. **Double-click** a text to edit it (the double-clicked word is selected), a group or a macro instance to edit inside it; **Esc** or a click outside finishes. The **properties panel** on the right shows what is selected; with nothing selected it shows the slide (title, section, master, speaker notes). **Right-click** a slide or an object for *Go to Gluon file*; a slide's thumbnail for *Add a slide after this one*; an object for *Hang from …* a glue or *Free it* ([layouts](#layouts-and-glue)); a picture for *Convert to LaTeX*.
+Select an object with a click; **Ctrl+click** (or dragging a rectangle on an empty part of the slide) selects several. **An object under others**: right-click where they overlap, and the menu ends with **Select**, every object under the pointer from the top one down (by name, or kind and first words; more than three: *Select among N overlapping objects*, their list to scroll); or select any object and press **Tab** for the next one in drawing order (the one drawn over it), **Shift+Tab** for the previous, around to the start, which also reaches an object hidden completely. Drag to move, drag the handles to resize (**Shift** keeps the proportions), the round handle above to turn. **Double-click** a text to edit it (the double-clicked word is selected), a group or a component instance to edit inside it; **Esc** or a click outside finishes. The **properties panel** on the right shows what is selected; with nothing selected it shows the slide (title, section, master, speaker notes). **Right-click** a slide or an object for *Go to Gluon file*; a slide's thumbnail for *Add a slide after this one*; an object for *Hang from …* a glue or *Free it* ([layouts](#layouts-and-glue)); a picture for *Convert to LaTeX*.
 
 Everything can be undone (**Ctrl+Z** / **Ctrl+Shift+Z**), objects and slides can be cut, copied and pasted (also between projects, see [tabs](#several-projects-tabs)), and the project is saved by itself as you work.
 
@@ -87,7 +87,7 @@ Here the children live in a 400×200 frame drawn at 800×400, i.e. at 2× scale.
 .defaults.path stroke:#0f172a strokeWidth:4
 ```
 
-Older projects store every value in each element; *Use project defaults for existing elements* (in the dialog) makes elements whose values are just the standard ones follow the defaults, keeping values you changed on purpose. Elements inside macros inherit the defaults too.
+Older projects store every value in each element; *Use project defaults for existing elements* (in the dialog) makes elements whose values are just the standard ones follow the defaults, keeping values you changed on purpose. Elements inside components inherit the defaults too.
 
 ### Styles and theme colors
 
@@ -109,15 +109,15 @@ Older projects store every value in each element; *Use project defaults for exis
 
 ### Integrated source editor
 
-The editor includes a built-in **source view with syntax highlighting** for `.gl` files (**Ctrl+E**, *Help → The .gl file of this project*, or right-click a slide or an object → *Go to Gluon file*, which opens it at that line), so you can flip between the canvas and the code that generates it. Adjust coordinates by typing instead of dragging, batch-rename colors, or paste in a slide written by a colleague — the canvas re-renders from the text instantly. Tabs switch between the project file and imported macro libraries.
+The editor includes a built-in **source view with syntax highlighting** for `.gl` files (**Ctrl+E**, *Help → The .gl file of this project*, or right-click a slide or an object → *Go to Gluon file*, which opens it at that line), so you can flip between the canvas and the code that generates it. Adjust coordinates by typing instead of dragging, batch-rename colors, or paste in a slide written by a colleague — the canvas re-renders from the text instantly. Tabs switch between the project file and imported libraries.
 
-**Autocomplete** suggests what can come next, from the live element types and macro library: directives after `.`, an element's parameters, enum values (and colors already used in the file) after `key:`, and a macro's element names after `::` inside a `.macro.<name>` block. **Enter** or **Tab** accepts a suggestion; Ctrl+Space shows them on demand.
+**Autocomplete** suggests what can come next, from the live element types and components: directives after `.`, an element's parameters, enum values (and colors already used in the file) after `key:`, a component's parameters on an instance line, and its element names after `::` inside an instance (`.card …`). **Enter** or **Tab** accepts a suggestion; Ctrl+Space shows them on demand.
 
-**Variables** are coloured in the source view: `\var{name}` in text, and in a plot's body every name that is a variable (in its formulas and in settings like `x:mu`). Typing in a plot's formula suggests them, with their values. **Ctrl+click** a variable's name (in the source view, in a plot's formula or script editor, or *a slider* in Project settings → Variables) goes to where it is defined: the slider, selected on its slide, or Project settings → Variables, at the file or the value it comes from. In the source view, **Ctrl+click** also goes to other definitions: on a macro or drawing instance (`.macro.badge`), to its `.define`; on a slide's `layout:` (or a master's `layouts:`), to its `.layout` (a built-in one is shown in `layouts.gl` as comments to copy); on an `.import {file}`, to that file. **Right-click** in the source view opens, in the system's file manager, the folder of the `.gl` file shown; on a file path (a figure, a data file, an import), also the folder holding that file, and for a file inside the project the file itself.
+**Variables** are coloured in the source view: `\var{name}` in text, and in a plot's body every name that is a variable (in its formulas and in settings like `x:mu`). Typing in a plot's formula suggests them, with their values. **Ctrl+click** a variable's name (in the source view, in a plot's formula or script editor, or *a slider* in Project settings → Variables) goes to where it is defined: the slider, selected on its slide, or Project settings → Variables, at the file or the value it comes from. In the source view, **Ctrl+click** also goes to other definitions: on a component or drawing instance (`.badge`), to its `.function {badge}` line; on a slide's `layout:` (or a master's `layouts:`), to its `.layout` (a built-in one is shown in `layouts.gl` as comments to copy); on an `.import {file}`, to that file. **Right-click** in the source view opens, in the system's file manager, the folder of the `.gl` file shown; on a file path (a figure, a data file, an import), also the folder holding that file, and for a file inside the project the file itself.
 
 ### Find
 
-**Ctrl+F** finds, **Ctrl+R** finds and replaces. By default it looks in the **Text**: what you wrote (slides' and sections' names, notes, text boxes, labels, columns, table cells), in the version shown. **The whole .gl** looks in the project's whole `.gl` text instead: formulas, settings and file names too (from the source view, Ctrl+F looks there). Each match is shown where it is: the object selected on its slide (also on a master slide, or inside a group, which is opened), flashed. A match that isn't on a slide (project settings, macro definitions) opens the source view at it, and while the source view is open it follows every match. **Enter** / **Shift+Enter**: next / previous; **Aa**: match case; **Word**: whole words only; **.\***: a regular expression (`$1`… in the replacement); **Whole talk / This section / This slide**: where to look; **{ }**: show it in the source view; **Esc**: close. In the replacement field, **Enter** replaces the match shown and goes to the next, **Ctrl+Enter** (or **All**) replaces them all, as one undo step. A replacement in the whole `.gl` is applied as an edit in the source view: if the file would not read afterwards, nothing is replaced.
+**Ctrl+F** finds, **Ctrl+R** finds and replaces. By default it looks in the **Text**: what you wrote (slides' and sections' names, notes, text boxes, labels, columns, table cells), in the version shown. **The whole .gl** looks in the project's whole `.gl` text instead: formulas, settings and file names too (from the source view, Ctrl+F looks there). Each match is shown where it is: the object selected on its slide (also on a master slide, or inside a group, which is opened), flashed. A match that isn't on a slide (project settings, component definitions) opens the source view at it, and while the source view is open it follows every match. **Enter** / **Shift+Enter**: next / previous; **Aa**: match case; **Word**: whole words only; **.\***: a regular expression (`$1`… in the replacement); **Whole talk / This section / This slide**: where to look; **{ }**: show it in the source view; **Esc**: close. In the replacement field, **Enter** replaces the match shown and goes to the next, **Ctrl+Enter** (or **All**) replaces them all, as one undo step. A replacement in the whole `.gl` is applied as an edit in the source view: if the file would not read afterwards, nothing is replaced.
 
 The [Gluon format reference](gluon-format.md) describes everything the file can hold.
 
@@ -230,7 +230,7 @@ While an image or a table is being imported (a large PDF figure takes a moment),
 
 **Files are copied once.** Linking or importing a file that the project already has, the same original or a file with the same content in `data/` or `figures/` (compared by size, then by a SHA-256 fingerprint), reuses that copy instead of making `run_1.csv`. A file already inside the project folder is used where it is. Two different originals that happen to be equal today (two experiments' `results.csv`) still get a copy each, so each follows its own. **🗂 Project files** in the sidebar lists every file of `figures/` and `data/` with what uses it (*slide 2 · plot*; a click goes there), the ones nothing uses, and **the same file twice** (*same content as run.csv*). The button shows how many could be cleaned up. ↗ opens a file, 📁 its folder (*Open figures/*, *Open data/*: the folder). **Merge** makes what uses a duplicate use the other copy and deletes it (only when both follow the same original, or none); **🔗 Merge all safe duplicates** does that for every such one at once; unused files can be ticked and moved to the trash (it asks once more). Removed files go to the project's `.trash/` folder: *Recently removed* lists them with **Restore** (a merged file comes back and what used it uses it again) and *Empty the trash* deletes them for good. **Project settings → Files** lists the unused ones too.
 
-**Big drawings live in `drawings.gl`.** A path of more than 20 points (an imported outline, a logo, a long freehand stroke) is kept out of the slides: imports move them to the project's drawings library, `drawings.gl` (a macro library), each distinct drawing defined once, and the slide keeps one line, an instance (`.macro.drawing-3 x:… y:… width:… height:…`). For an existing project, **🧹 Move big drawings to drawings.gl** in 🗂 Project files does it. Double-click an instance to edit inside it, as with any macro.
+**Big drawings live in `drawings.gl`.** A path of more than 20 points (an imported outline, a logo, a long freehand stroke) is kept out of the slides: imports move them to the project's drawings library, `drawings.gl` (a library of components), each distinct drawing defined once, and the slide keeps one line, an instance (`.drawing-3 x:… y:… width:… height:…`). For an existing project, **🧹 Move big drawings to drawings.gl** in 🗂 Project files does it. Double-click an instance to edit inside it, as with any component.
 
 **A path drawn from a CSV**: a path's panel has **📄 Points from a CSV file…**: the line (or shape) takes its points from two columns (an outline, a trajectory, a contour your script writes), fitted to its box, y up as in a plot, and follows the file when it changes. **✕** keeps the points as they are, without the file.
 
@@ -363,7 +363,7 @@ An end names the shape by id or, when it has a unique name, by `{name}`; sides a
 
 **Rotation.** The round handle above a selected object turns it (**Shift**: 15° steps; square angles stick), or type the angle in the panel (`rotate:30` in the file). Turned objects resize along their own sides; aligning and the guides use the box they cover; connectors attach to their turned sides. Lines turn their points. PowerPoint rotations are kept.
 
-## Structure: masters and macros
+## Structure: masters and components
 
 ### Master slides
 
@@ -389,24 +389,27 @@ Drag an object onto another glue to hang it there (the glues show while you drag
 
 Eleven layouts come with the app (`layouts/default.gl`). **✎ Edit this layout** puts a layout's glues on the slide to change, then **Save the layout** (every slide using it) or **Save as new**; a slide's own glues can be saved as a layout too — **to this project** (its `layouts.gl`) or **for all my projects** (*My layouts*, in your settings folder; one named like an app layout replaces it everywhere). **✎ This project's layouts** / **✎ My layouts** (or *Project files › Libraries*, also for `drawings.gl` and `macros.gl`) open them as text in the source editor. A slide can **make its layout its own** to change it there only, and a master can say which layouts it offers (**Layouts it offers**, while editing it). The details: [layouts.md](layouts.md).
 
-### Macros (reusable components)
+### Components (reusable pieces)
 
-Select some objects (or a group), type a name under **Make Macro** in the properties panel and press Enter. The objects are saved as a definition in `macros.gl` and replaced by an *instance*; insert more instances from the **Macros ▾** menu (each shown with a small preview). Every instance follows its definition.
+Select some objects (or a group), type a name under **Make Component** in the properties panel and press Enter. The objects are saved as a component in `macros.gl` and replaced by an *instance*; insert more instances from the **Components ▾** menu (each shown with a small preview). Every instance follows its definition.
+
+A component can have **parameters**, like a function on words ([Coloured and formatted text](#coloured-and-formatted-text)): what changes from one instance to the next (a card's title, its colour). Its definition names them on its first line (`title color=#e0f2fe:`) and its elements use them, `.title` in a text, `bg:.color` in a setting. Each instance gives them on its line (`.card … title:Results color:#fee2e2`), or a title as its words; the instance's properties show a field for each, empty for the default.
 
 Editing on the canvas:
 
-- **Double-click an instance** (or *Edit this instance*) to move, restyle, add or delete its elements. Changes are saved as overrides of that instance only: a moved element becomes `::name x:…`, a deleted one `::name hidden:yes`, a new one an extra element. The selected element shows its `::name` and what is overridden, with *Reset to macro*.
-- **Edit definition (all instances)** opens the macro itself: every instance follows. Element names (used by overrides) can be renamed there.
-- **Go to definition** opens the `.define` block in the inspector; the instance's properties also list its element names.
+- **Double-click an instance** (or *Edit this instance*) to move, restyle, add or delete its elements. Changes are saved as overrides of that instance only: a moved element becomes `::name x:…`, a deleted one `::name hidden:yes`, a new one an extra element. The selected element shows its `::name` and what is overridden, with *Reset to component*.
+- **Edit definition (all instances)** opens the component itself: every instance follows. Element names (used by overrides) can be renamed there.
+- **Go to definition** opens its `.function {name} width:… height:…` block in the source view; the instance's properties also list its element names.
 
-**Powered by** (in the **Macros ▾** menu of every project): "Powered by", the GluonSlides icon and name, for a closing slide. A click on it, presenting or in the exported file, opens the project's page. Its drawings are black on a light background and white on a dark one, chosen by what is behind it (the slide, its master, a shape under it, night mode); *Background* in its properties sets *Light* or *Dark* yourself, for a photograph behind it. It is the app's own: nothing is added to your files, and a macro of yours called `powered-by` replaces it (*Edit definition* on it makes that copy in your project for you). A new presentation starts with it in the middle of its second slide, after a blank first one: delete that slide, or move it to the end. A new page or site has it small under each exported page instead, like a footnote; Project settings → Presentation → *Powered by GluonSlides under the exported page* turns it off (`poweredby:yes` in the `.project` line); a page exported with its site follows the site's setting.
+**Powered by** (in the **Components ▾** menu of every project): "Powered by", the GluonSlides icon and name, for a closing slide. A click on it, presenting or in the exported file, opens the project's page. Its drawings are black on a light background and white on a dark one, chosen by what is behind it (the slide, its master, a shape under it, night mode); *Background* in its properties sets *Light* or *Dark* yourself, for a photograph behind it. It is the app's own: nothing is added to your files, and a component of yours called `powered-by` replaces it (*Edit definition* on it makes that copy in your project for you). A new presentation starts with it in the middle of its second slide, after a blank first one: delete that slide, or move it to the end. A new page or site has it small under each exported page instead, like a footnote; Project settings → Presentation → *Powered by GluonSlides under the exported page* turns it off (`poweredby:yes` in the `.project` line); a page exported with its site follows the site's setting.
 
 ```
 # macros.gl
-.define {card} width:600 height:400
-	.shape name:frame x:0 y:0 width:600 height:400 radius:24 bg:#e0f2fe
+.function {card} width:600 height:400
+	title color=#e0f2fe:
+	.shape name:frame x:0 y:0 width:600 height:400 radius:24 bg:.color
 	.text name:title x:30 y:20 width:540 height:80 fontSize:40
-		Title
+		\.title
 ```
 
 ```
@@ -415,19 +418,17 @@ Editing on the canvas:
 .project {Deck} ...
 
 .slide {Results} id:3
-.macro.card id:20 x:100 y:100 width:600 height:400
-.macro.card id:21 x:800 y:100 width:900 height:600
-	::title
-		Results
-	::frame bg:#fee2e2
-	::badge hidden:yes
+.card id:20 x:100 y:100 width:600 height:400 title:Methods
+.card id:21 x:800 y:100 width:900 height:600 color:#fee2e2
+	Results
+	::title fontSize:48
 	.text x:10 y:10 width:200 height:40 fontSize:18
 		Only on this instance
 ```
 
-- `.define {name} width:W height:H` holds elements laid out in a W×H frame; an instance is drawn scaled to its own size, like a group. Definitions can live in the project file itself or in any imported file (`.import {file.gl}`); `macros.gl` is just where **Make Macro** puts them.
-- Elements inside a definition have a `name` instead of an id. In an instance, `::name key:value` overrides properties of that element, an indented body replaces its text, and `hidden:yes` hides it. Overrides come first, then any extra elements that only this instance has.
-- Overrides whose element no longer exists in the definition are flagged (⚠) instead of silently dropped; a missing macro shows a placeholder.
+- `.function {name} width:W height:H` holds elements laid out in a W×H frame, after its parameters' line; an instance is drawn scaled to its own size, like a group. Definitions can live in the project file itself or in any imported file (`.import {file.gl}`); `macros.gl` is just where **Make Component** puts them. Files before 0.6.5 wrote `.define {name} …` and `.macro.name …`: they are read, and written in the new form when saved.
+- Elements inside a definition have a `name` instead of an id. In an instance, `::name key:value` overrides properties of that element, an indented body replaces its text, and `hidden:yes` hides it. The instance's words come first, then the overrides, then any extra elements that only this instance has.
+- Overrides whose element no longer exists in the definition are flagged (⚠) instead of silently dropped; a missing component shows a placeholder.
 - **Detach** turns an instance into an ordinary group with the overrides applied; **Reset all overrides** returns it to the definition.
 
 ## Presenting and exporting
@@ -515,7 +516,7 @@ The start screen makes three kinds of document: **New slides** (a presentation),
 
 **Links.** Any object can link to another file (a page or slides: `method.gl`), to an object in it (`method.gl#results`: the object named *results*, Name in the panel), to one here (`#results`) or to an address (`https://…`): select it and fill **Link to** in the panel (it suggests this file's named objects). In a text, write a link as in Markdown: `[the method](method.gl)`. On the canvas a linked object shows 🔗: click it to go there (another file opens in a tab), or use **Open ↗** next to the field; Alt+click follows a link in a text (a plain click just selects). In the exported HTML a click follows them. Exported as **one file** (the default), the file holds every `.gl` the page links to, and what those link to: a click shows the other page inside it, the address says which (`site.html#method`), the browser's Back works, a talk opens full screen with ← Back (or Esc), and a link to a file that isn't there is reported at export and when clicked. Exported as **a folder of files**, links to `.gl` files point to their `.html`: put each next to the others (a site does this for you: its folder holds all its pages, links rewritten). While presenting, a link to another file ends the show and opens it.
 
-A page is 1200 wide; the canvas fits the window's width and scrolls, always a screen past the content (more as you scroll), so you can keep going down even on an empty page. The exported page ends under the lowest object: a dashed line marks where. New objects go in the middle of the part shown (or where you right-click → *Add here*). The sidebar shows the page's **minimap**, the whole page drawn small with a frame on the part the canvas shows (a click or a drag on it scrolls there; scrolling moves the frame), and under it the **outline**: texts that start with `#` (headings), a click goes there. Select an object and set **On the page** to *Appears when scrolled into view* to have it fade in as the reader reaches it (its animations start then). A **scroll stepper** (Interactive ▾ → Scroll stepper) goes further: a band down the page, cut in steps by its marks. Objects in it (their top left inside the band) get **Appears at step** and **Until step** in the panel: on the published page they show at those steps as the reader scrolls through, and hide again going back. Its lines move variables with the scrolling (`k: 0.5 -> 4` from its top to its bottom, or `n = step`), so plots, texts and formulas such as a rotation `=a` follow; its scrubber in the panel, and scrolling the canvas, show them in the editor. **While scrolling: what it holds stays on screen** pins its objects until the band has gone by (a figure that changes as the text beside it goes on). **HTML** (bottom left) exports the page: as one file with every page and talk it links to (to share), or a folder of files (to put online); on a narrower screen it is scaled down to fit, and on a phone (under 700 px) it is laid out again so the text stays readable: objects side by side go one under the other (the left one first), a glue going across becomes a column, texts take the whole width, objects inside a shape (a card) stay inside it. With nothing selected, **On a phone** in the panel can keep the page as it is, scaled down, instead; a glue's own **On a phone** can keep that glue as it is (a row of icons). **▶ Preview → Phone** shows it. **PDF** prints it as one long page. **▶ Preview** (toolbar, or **F5**) shows it as exported without writing anything, unsaved changes included: links to other pages work inside it, and the bar on top switches between full, tablet and phone width. **Esc** returns to the editor. Everything else (text, figures, plots, sliders, variables, macros, styles) works as on slides.
+A page is 1200 wide; the canvas fits the window's width and scrolls, always a screen past the content (more as you scroll), so you can keep going down even on an empty page. The exported page ends under the lowest object: a dashed line marks where. New objects go in the middle of the part shown (or where you right-click → *Add here*). The sidebar shows the page's **minimap**, the whole page drawn small with a frame on the part the canvas shows (a click or a drag on it scrolls there; scrolling moves the frame), and under it the **outline**: texts that start with `#` (headings), a click goes there. Select an object and set **On the page** to *Appears when scrolled into view* to have it fade in as the reader reaches it (its animations start then). A **scroll stepper** (Interactive ▾ → Scroll stepper) goes further: a band down the page, cut in steps by its marks. Objects in it (their top left inside the band) get **Appears at step** and **Until step** in the panel: on the published page they show at those steps as the reader scrolls through, and hide again going back. Its lines move variables with the scrolling (`k: 0.5 -> 4` from its top to its bottom, or `n = step`), so plots, texts and formulas such as a rotation `=a` follow; its scrubber in the panel, and scrolling the canvas, show them in the editor. **While scrolling: what it holds stays on screen** pins its objects until the band has gone by (a figure that changes as the text beside it goes on). **HTML** (bottom left) exports the page: as one file with every page and talk it links to (to share), or a folder of files (to put online); on a narrower screen it is scaled down to fit, and on a phone (under 700 px) it is laid out again so the text stays readable: objects side by side go one under the other (the left one first), a glue going across becomes a column, texts take the whole width, objects inside a shape (a card) stay inside it. With nothing selected, **On a phone** in the panel can keep the page as it is, scaled down, instead; a glue's own **On a phone** can keep that glue as it is (a row of icons). **▶ Preview → Phone** shows it. **PDF** prints it as one long page. **▶ Preview** (toolbar, or **F5**) shows it as exported without writing anything, unsaved changes included: links to other pages work inside it, and the bar on top switches between full, tablet and phone width. **Esc** returns to the editor. Everything else (text, figures, plots, sliders, variables, components, styles) works as on slides.
 
 ### Versions: languages and audiences
 
@@ -529,7 +530,7 @@ Each version gets a selector in the toolbar: it chooses the version **shown and 
 
 **Right-click** an object → **See in version…** lists every version's values (✓ the one shown, • where the object differs): choosing one shows the file in it with the object selected, ready to edit there.
 
-Columns and tables are translated like texts: in another language, typing in a column or a cell writes that language's words. A column's width stays the same in every language. A macro's parts (a card's title) are translated in the instance.
+Columns and tables are translated like texts: in another language, typing in a column or a cell writes that language's words. A column's width stays the same in every language. A component's parts (a card's title) are translated in the instance.
 
 **Slide names, sections and notes** are translated the same way. With French shown, type in the slide's name, its **Section** or its **Speaker notes**, and you write the French. The slide list shows the names in the language shown, with a dotted underline on those not translated yet. `\slidetitle`, `\sectiontitle` and the table of contents follow. To leave a slide out of a version (a proof only for experts), write `hidden:yes` under the slide in that version (see [the format](gluon-format.md#version)). The slide list then greys it, and it is skipped there when presenting and exporting.
 
@@ -537,7 +538,7 @@ Columns and tables are translated like texts: in another language, typing in a c
 
 **Translate** (at the top of a language's column) translates everything still missing in that language from the default's words, on your computer: nothing is sent anywhere. The first time it asks to download the translator (about 25 MB) and a model for the pair of languages (about 65 MB; a pair without its own model goes through English, two models). Math, `\var{…}`, citations, code, addresses and a line's `#` or `-` are kept as written; words in **bold**, *italic*, `\textbf{…}`, `\textcolor{…}{…}`, `.style … {…}` or a link's text are translated and stay inside their marks. **↻** in a cell (shown when the mouse is over it) translates that row again from the default's words, replacing what is there (if you erased too much, or want the machine's version back). It gives a first draft: each translation is marked **to review** (a dashed blue cell with a ✓, a dotted blue outline on the canvas, **N to review** in the toolbar), and the mark is kept in the file (`review:yes`) until you edit the translation or accept it as it is (✓ in the table, or right-click the object → **Translation revised**). **Only what is missing or to review** shows the rows still to look at. Exports ignore the mark. A translation is also marked **to review** when its original changes (you edit the English after translating: the French says the old words).
 
-Macros say what differs in a version the same way. If a macro (one of this file's, or one from a file it imports) names a language or a value this file doesn't declare, the app says so when the file opens, and **Project settings → Versions** lists each one with where it comes from: **＋ Add** the language here, or **Remove from the macro** (in an imported file, that changes the file for every project importing it).
+Components say what differs in a version the same way. If a component (one of this file's, or one from a file it imports) names a language or a value this file doesn't declare, the app says so when the file opens, and **Project settings → Versions** lists each one with where it comes from: **＋ Add** the language here, or **Remove from the component** (in an imported file, that changes the file for every project importing it).
 
 **Exporting.** **HTML** asks which values to include, all ticked at first. With more than one, the file holds them all and the reader chooses at the top right. It starts in the language given in the address (`talk.html?lang=fr`), then the one the reader last chose, then their browser's language, and otherwise the default. Leave one value ticked and the file is in that one, with no menu. A page has its own height and phone layout in each language. **PDF** asks which versions too, and makes one PDF for each: `talk.pdf` in the default, `talk.fr.pdf` in French.
 
@@ -547,7 +548,7 @@ The version's name is also a variable (`lang`, `audience`): `visible:"=audience 
 
 ### Several projects: tabs
 
-Opening, creating or importing a project while one is open puts it in a **tab** of its own (the strip at the top; **+** opens the start screen for another one, **×** or **Ctrl+W** closes, **Ctrl+Tab** goes to the next). Opening a project that is open already shows its tab. Leaving a tab saves its project; each keeps its own undo history. Objects and slides **copied in one tab paste into another** with what they use: figures and images in text are copied into the project's `figures/` (still following their original), linked tables into `data/`, and macro definitions, named styles, the functions and text styles their words call, and theme colours the project lacks are added.
+Opening, creating or importing a project while one is open puts it in a **tab** of its own (the strip at the top; **+** opens the start screen for another one, **×** or **Ctrl+W** closes, **Ctrl+Tab** goes to the next). Opening a project that is open already shows its tab. Leaving a tab saves its project; each keeps its own undo history. Objects and slides **copied in one tab paste into another** with what they use: figures and images in text are copied into the project's `figures/` (still following their original), linked tables into `data/`, and component definitions, named styles, the functions and text styles their words call, and theme colours the project lacks are added.
 
 ## Help and shortcuts
 
@@ -556,7 +557,7 @@ Opening, creating or importing a project while one is open puts it in a **tab** 
 **Ctrl+K**, or the field at the top right, opens a box where you type what you want; Enter does it:
 
 - **an object to add**: *text* lists Text first, then columns, tables…; *grid* finds the tables, *arrow* the lines (each object answers to a few other words too). It is added as from the toolbar;
-- **how to do something**: *how languages*, *help styles*, or just *macro*: the "Show me how" tours;
+- **how to do something**: *how languages*, *help styles*, or just *component*: the "Show me how" tours;
 - **a command**: *present*, *export pdf*, *group*, *night*, with its keyboard shortcut shown;
 - **a place**: *styles* opens Project settings on Styles; *bibliography*, *project files*;
 - **in your file**: a slide by its name, an object by its name (or a page's heading), a variable (its slider or checkbox is selected).
@@ -568,7 +569,7 @@ Letters need not be next to each other (*colm* finds columns), and what you pick
 The **?** button at the right end of the toolbar opens **Help**:
 
 - **Quick tour**: spotlights the parts of the window one after the other (the toolbar, the slides, the canvas, the properties, the source). It starts by itself the first time the editor opens.
-- **Show me how…** (**Ctrl+K**, then *how …*): short tours, one task each: languages and translations, styles, macros, builds, master slides and fields, making something follow a variable, figures and tables that follow your files, citations, exporting, presenting, a page, the .gl file, tables, plots. The tour opens what it talks about for you (Project settings on the right tab, a toolbar menu, the right-click menu) and lights it up, one step at a time (Next / Back, Esc stops). A tour about an object uses one of yours, or opens a scratch project with one: it never changes your file.
+- **Show me how…** (**Ctrl+K**, then *how …*): short tours, one task each: languages and translations, styles, components, builds, master slides and fields, making something follow a variable, figures and tables that follow your files, citations, exporting, presenting, a page, the .gl file, tables, plots. The tour opens what it talks about for you (Project settings on the right tab, a toolbar menu, the right-click menu) and lights it up, one step at a time (Next / Back, Esc stops). A tour about an object uses one of yours, or opens a scratch project with one: it never changes your file.
 - **Tutorial presentation**: a short presentation that teaches by doing: each slide explains something and has objects to try it on. It opens in a new tab and is not saved (it's a scratch project). In the app it comes with a sample CSV, `runs.csv`, in a temporary folder that its *Try it* slide names: drop the file on that slide to see what it can become. The start screen's **🎓 Tutorial** button offers it too, with the two below.
 - **Tutorial: a page**: a page that teaches pages by doing (the minimap and outline, objects where you are, appearing on scroll, a plot with a slider, a glue that becomes a column on a phone, links and buttons, Preview and export). Not saved, like the presentation.
 - **Tutorial: a site**: a small site (a home page, a group of pages, a talk) written in a temporary folder and opened: its pages explain the cards, the menu, links between files, Preview and the exports, and the site in several languages (its menu's titles translated).
@@ -608,12 +609,12 @@ These keys are fixed (listed in the dialog too):
 |---|---|
 | Arrows | move the selection (Alt: by one pixel, without snapping); with nothing selected, change slide |
 | Shift+↑ / Shift+↓ | select more slides |
-| Esc | finish editing; leave a group, a macro or a master; close a menu |
+| Esc | finish editing; leave a group, a component or a master; close a menu |
 | Enter, Tab, Shift+Tab | in a table or columns being edited: next cell or column |
 | Shift while resizing or drawing | keep proportions, 45° angles, 15° turns |
 | Alt while dragging | place freely, without guides or grid |
 | Ctrl+click | add to the selection |
 | Tab / Shift+Tab | an object selected: the next / previous object (drawing order) |
 | Right-click → Select | an object under others (all those under the pointer) |
-| Double-click | edit a text, a cell or a column; enter a group or a macro instance |
+| Double-click | edit a text, a cell or a column; enter a group or a component instance |
 | While presenting | see [Presenting](#presenting-builds-and-speaker-notes) |

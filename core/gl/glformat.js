@@ -13,9 +13,11 @@ import { elementLang, elementLangs, glSpecOf } from './elements.js';
 import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, bodyText, DEFAULT_DOC_TYPE } from './doctypes.js';
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, readVersionLine, versionLines, checkVersions } from './versions.js';
 
-export const GL_FORMAT_VERSION = 3; // 3: elements written by their type alone (.text …); 2 still read
+// 3: elements written by their type alone (.text …); 4: components are .function {card} width:… height:…,
+// placed as .card … (.define / .macro.card still read)
+export const GL_FORMAT_VERSION = 4;
 // the newest edition this version reads
-export const GL_FORMAT_READS = 3;
+export const GL_FORMAT_READS = 4;
 
 const BODY_INDENT = '\t';
 const PROJECT_PARAMS = ['type', 'glversion', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid'];
@@ -39,6 +41,11 @@ export function shortElementTypes() {
     const taken = new Set([...LANGUAGE_DIRECTIVES, ...docTypeDirectives()]);
     return elementLangs().map(l => l.type).filter(t => t && !taken.has(t));
 }
+/** True when `.name` is one of the format's words (a directive, an element type): a component of that name is placed as .macro.name. */
+export function isDirectiveWord(name) {
+    return [...LANGUAGE_DIRECTIVES, ...docTypeDirectives(), ...shortElementTypes()].includes(name);
+}
+
 function DIRECTIVE_RE() {
     const words = [...LANGUAGE_DIRECTIVES, ...docTypeDirectives(), ...shortElementTypes()].join('|');
     if (words !== directiveWords) {
@@ -101,6 +108,8 @@ function getElementGlSpec(type) {
         omit: typeof gl?.omit === 'function' ? gl.omit : null,
         // Optional: completes an element just read (e.g. a circle's box from cx, cy, r).
         afterParse: typeof gl?.afterParse === 'function' ? gl.afterParse : null,
+        // Optional: the property its other settings are kept in (a component's arguments)
+        args: typeof gl?.args === 'string' ? gl.args : null,
     };
 }
 
@@ -346,11 +355,12 @@ export function serializeGlElements(elements) {
     return lines;
 }
 
-/** `.define {name} width:W height:H` + its indented elements, as lines. */
+/** A component: `.function {name} width:W height:H`, its parameter line (":" alone for none), its elements, as lines. */
 export function serializeGlDefine(def) {
-    const head = `.define {${encodeBraceArg(def.name)}} width:${encodeParamValue(def.width)} height:${encodeParamValue(def.height)}`;
-    const body = serializeGlElements(def.children || []);
-    return body.length ? [head, indentGlBlock(body)] : [head];
+    const head = `.function {${encodeBraceArg(def.name)}} width:${encodeParamValue(def.width)} height:${encodeParamValue(def.height)}`;
+    // its parameters' line (none: no line; elements' lines start with a dot)
+    const body = [...((def.params || []).length ? [`${functionParamLine(def)}:`] : []), ...serializeGlElements(def.children || [])];
+    return [head, indentGlBlock(body)];
 }
 
 /** A macro library file (e.g. macros.gl): imports + definitions. */
@@ -445,6 +455,8 @@ function serializeElementDirective(el) {
         if (typeof v === 'string' && v.startsWith('data:')) return;
         parts.push(`${key}:${encodeParamValue(v)}`);
     });
+    // a component's arguments (title:Results), after its settings
+    if (spec.args && el[spec.args]) Object.entries(el[spec.args]).forEach(([k, v]) => { if (v !== undefined && v !== null) parts.push(`${k}:${encodeParamValue(v)}`); });
     // by its type alone (.text …) when the reader takes it so; an unknown type keeps .element.
     const directive = spec.directive ? spec.directive(el) : shortElementTypes().includes(el.type) ? el.type : `element.${el.type}`;
     return `.${directive} ${parts.join(' ')}`.trimEnd();
@@ -598,7 +610,7 @@ export function parseGlLibrary(text, source = '') {
     const library = { imports: [], defines: [] };
     const theme = {};
     parseBlock(normalizeGlText(text).split('\n'), 0, ({ kind, subtype, braceArg, params, lineNo }) => {
-        if (kind === 'function') return functionHolder(theme, braceArg, lineNo);
+        if (kind === 'function' && !isComponentLine(params)) return functionHolder(theme, braceArg, lineNo);
         if (readThemeDirective(theme, { kind, subtype, braceArg, params, lineNo })) return null;
         const item = handleLibraryDirective(library, { kind, braceArg, params, lineNo });
         if (item === undefined) {
@@ -778,6 +790,22 @@ function handleLibraryDirective(library, { kind, braceArg, params, lineNo }) {
         library.imports.push(braceArg.value);
         return null;
     }
+    if (kind === 'function' && isComponentLine(params)) {
+        // a component: .function {card} width:600 height:400, its parameter line, then its elements
+        const name = braceArg.value || '';
+        if (!/^[A-Za-z][\w-]*$/.test(name)) {
+            throw new Error(`Line ${lineNo}: .function needs a name of letters, digits, - or _, e.g. .function {card} width:600 height:400`);
+        }
+        if (library.defines.some(d => d.name === name)) throw new Error(`Line ${lineNo}: .function {${name}} is declared twice`);
+        const entry = { holder: { type: 'group', children: [] }, name, width: Number(params.width) || 0, height: Number(params.height) || 0 };
+        library.defines.push(entry);
+        return bodyText((text) => {
+            const fn = readFunctionText(text);
+            entry.params = fn.params;
+            if (fn.defaults) entry.defaults = fn.defaults;
+            entry.holder.children = fn.body.trim() ? parseGlElements(fn.body, lineNo) : [];
+        });
+    }
     if (kind === 'define') {
         if (!/^[A-Za-z][\w-]*$/.test(braceArg.value || '')) {
             throw new Error(`Line ${lineNo}: .define needs a name of letters, digits, - or _, e.g. .define {card}`);
@@ -795,12 +823,19 @@ function handleLibraryDirective(library, { kind, braceArg, params, lineNo }) {
 }
 
 function finishDefines(defines) {
-    return defines.map(({ holder, name, width, height }) => ({
+    return defines.map(({ holder, name, width, height, params, defaults }) => ({
         name,
         width: width || 100,
         height: height || 100,
+        ...(params && params.length ? { params } : {}),
+        ...(defaults ? { defaults } : {}),
         children: holder.children,
     }));
+}
+
+/** A .function line with a frame (width:, height:): a component of elements, not a function for words. */
+function isComponentLine(params) {
+    return params.width !== undefined || params.height !== undefined;
 }
 
 function buildElementFromDirective(kind, subtype, params, lineNo) {
@@ -818,7 +853,13 @@ function buildElementFromDirective(kind, subtype, params, lineNo) {
 /** Directive match for a line, but only at column 0 (indented = body). */
 function matchTopLevelDirective(line) {
     if (/^[ \t]/.test(line)) return null;
-    return line.replace(/^\p{Cf}+/u, '').match(DIRECTIVE_RE());
+    const clean = line.replace(/^\p{Cf}+/u, '');
+    const m = clean.match(DIRECTIVE_RE());
+    if (m) return m;
+    // any other .name: a component placed (.card id:21 … as .macro.card id:21 …), its definition
+    // perhaps in a library read later (none: a placeholder, core/macros.js)
+    const other = /^\.([A-Za-z][\w-]*)(?=\s|$)/.exec(clean);
+    return other && !DEFINITION_RE.test(clean) ? Object.assign([other[0], 'macro', other[1]], { index: 0 }) : null;
 }
 
 /**
@@ -1024,6 +1065,12 @@ function buildElement(type, params) {
     if (spec.registered && spec.props.includes('increment') && params.increment === undefined && params.step !== undefined) {
         el.increment = Number(params.step) || 0;
         delete el.step;
+    }
+    // its other settings (a component's arguments: title:Results), kept as they are
+    if (spec.args) {
+        const head = new Set(['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'visible', 'link', 'on', 'ratio', ...spec.props]);
+        const rest = Object.fromEntries(Object.entries(params).filter(([k]) => !head.has(k)));
+        if (Object.keys(rest).length) el[spec.args] = rest;
     }
     if (spec.afterParse) spec.afterParse(el);
     return el;

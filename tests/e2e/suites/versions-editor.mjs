@@ -214,7 +214,7 @@ const macroSync = await app(async () => {
     part.versions[0].body = 'Les résultats';
     mac.syncSession(inst);
     delete inst.children; delete inst._session;
-    return m.serializeProject().split('.macro.badge')[1];
+    return m.serializeProject().split('\n.badge')[1];
 });
 check('a part\'s French changed in the instance: written under ::title, its own English kept', macroSync.includes('\t::title\n\t\tResults\n\t\t::lang:fr\n\t\t\tLes résultats'), macroSync);
 const undeclared = await app(async () => {

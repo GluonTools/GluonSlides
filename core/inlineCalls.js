@@ -91,14 +91,24 @@ export function functionBody(fn, call) {
     // given in {…} in order, else its default (name=value), else empty (name? or nothing)
     positional(fn, call.params).forEach((p, k) => { values[p] = call.args[k] ?? defaults[p] ?? ''; });
     (fn.params || []).forEach(p => { if (p in call.params) values[p] = call.params[p]; });
-    const body = String(fn.body ?? '');
+    return substituteParams(fn.body, values);
+}
+
+/**
+ * A text with the parameters (.name, name a key of values) replaced by their values: a
+ * function's body, a component's texts and settings. A dot as a variable's (at the start,
+ * after a space or a bracket); \.name and longer names (.titles) kept.
+ */
+export function substituteParams(text, values) {
+    const body = String(text ?? '');
+    if (!body.includes('.')) return body;
     let out = '';
     let i = 0;
     for (let k = body.indexOf('.'); k >= 0; k = body.indexOf('.', k + 1)) {
         if (k > 0 && !BEFORE_OK.test(body[k - 1])) continue;
         NAME_RE.lastIndex = k + 1;
         const m = NAME_RE.exec(body);
-        if (!m || !(m[0] in values) || /[\w-]/.test(body[NAME_RE.lastIndex] || '')) continue;
+        if (!m || !Object.prototype.hasOwnProperty.call(values, m[0]) || /[\w-]/.test(body[NAME_RE.lastIndex] || '')) continue;
         out += body.slice(i, k) + values[m[0]];
         i = NAME_RE.lastIndex;
         k = i - 1;

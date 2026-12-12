@@ -10,15 +10,16 @@
 // ============================================================
 
 export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
-.project {GluonSlides tutorial} glversion:2 width:1920 height:1080 grid:20 nextid:200
+.project {GluonSlides tutorial} glversion:4 width:1920 height:1080 grid:20 nextid:200
 .version {lang} label:Language values:en,fr,es
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left verticalAlign:center
 .style.text {hint} fontSize:30 fontColor:@muted textAlign:left verticalAlign:top
 
-.define {badge} width:400 height:160
-	.shape name:frame x:0 y:0 width:400 height:160 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
+.function {badge} width:400 height:160
+	caption=Badge color=#dbeafe:
+	.shape name:frame x:0 y:0 width:400 height:160 radius:24 bg:.color borderCol:@primary borderWidth:3
 	.text name:label x:0 y:0 width:400 height:160 fontSize:44 textAlign:center verticalAlign:center
-		Badge
+		\.caption
 
 .master {Tutorial} id:1
 .shape id:2 x:0 y:1040 width:1920 height:40 bg:@light
@@ -578,37 +579,36 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		Éléments réutilisables et bibliothèques
 	::lang:es
 		Piezas reutilizables y bibliotecas
-.macro.badge id:162 x:100 y:230 width:400 height:160
-.macro.badge id:163 x:560 y:230 width:400 height:160
-	::label
-		Mine
-	::frame bg:#fef3c7 borderCol:@accent
+.badge id:162 x:100 y:230 width:400 height:160
+.badge id:163 x:560 y:230 width:400 height:160 color:#fef3c7
+	Mine
+	::frame borderCol:@accent
 .text id:164 style:hint x:100 y:440 width:1720 height:560
-	The two badges are **instances of a macro**: select one, and *Edit definition (all instances)* in its panel changes both; **double-click** one to change it alone (the yellow one has its own colour and text). **Make Macro** in the panel turns any selection into a macro, and **Macros ▾** in the toolbar inserts more.
+	The two badges are **instances of a component**: select one, and *Edit definition (all instances)* in its panel changes both. The yellow one gives the component's parameters its own words and colour (its panel's fields); **double-click** one to change anything else in it alone. **Make Component** in the panel turns any selection into a component, and **Components ▾** in the toolbar inserts more.
 
-	Macros, drawings and layouts live in **libraries**: .gl files that the project imports, shared by its slides.
+	Components, drawings and layouts live in **libraries**: .gl files that the project imports, shared by its slides.
 
-	- **macros.gl**: the macros you make.
+	- **macros.gl**: the components you make.
 	- **drawings.gl**: big drawings (long freehand strokes, imported logos and outlines): each slide keeps a one-line instance, so the slides stay short to read.
 	- **layouts.gl**: the project's own layouts; *My layouts* holds yours for every project.
 
 	**🗂 Project files → Libraries** (bottom left) opens them, as text.
 	::lang:fr
-		Les deux badges sont des **instances d'une macro** : sélectionnez-en un, et *Edit definition (all instances)* dans son panneau modifie les deux ; **double-cliquez** sur l'un pour le modifier seul (le jaune a sa propre couleur et son propre texte). **Make Macro** dans le panneau transforme n'importe quelle sélection en macro, et **Macros ▾** dans la barre d'outils en insère d'autres.
+		Les deux badges sont des **instances d'un composant** : sélectionnez-en un, et *Edit definition (all instances)* dans son panneau modifie les deux. Le jaune donne aux paramètres du composant ses propres mots et sa couleur (les champs de son panneau) ; **double-cliquez** sur l'un pour y changer seul tout le reste. **Make Component** dans le panneau transforme n'importe quelle sélection en composant, et **Components ▾** dans la barre d'outils en insère d'autres.
 
-		Macros, dessins et mises en page vivent dans des **bibliothèques** : des fichiers .gl que le projet importe, partagés par ses diapositives.
+		Composants, dessins et mises en page vivent dans des **bibliothèques** : des fichiers .gl que le projet importe, partagés par ses diapositives.
 
-		- **macros.gl** : les macros que vous créez.
+		- **macros.gl** : les composants que vous créez.
 		- **drawings.gl** : les grands dessins (longs tracés à main levée, logos et contours importés) : chaque diapositive garde une instance d'une ligne, pour que les diapositives restent courtes à lire.
 		- **layouts.gl** : les mises en page propres au projet ; *My layouts* contient les vôtres pour tous les projets.
 
 		**🗂 Project files → Libraries** (en bas à gauche) les ouvre, en texte.
 	::lang:es
-		Las dos insignias son **instancias de una macro**: selecciona una, y *Edit definition (all instances)* en su panel cambia ambas; **haz doble clic** en una para cambiarla solo a ella (la amarilla tiene su propio color y texto). **Make Macro** en el panel convierte cualquier selección en una macro, y **Macros ▾** en la barra de herramientas inserta más.
+		Las dos insignias son **instancias de un componente**: selecciona una, y *Edit definition (all instances)* en su panel cambia ambas. La amarilla da a los parámetros del componente sus propias palabras y su color (los campos de su panel); **haz doble clic** en una para cambiar solo en ella todo lo demás. **Make Component** en el panel convierte cualquier selección en un componente, y **Components ▾** en la barra de herramientas inserta más.
 
-		Las macros, los dibujos y los diseños viven en **bibliotecas**: archivos .gl que el proyecto importa, compartidos por sus diapositivas.
+		Los componentes, los dibujos y los diseños viven en **bibliotecas**: archivos .gl que el proyecto importa, compartidos por sus diapositivas.
 
-		- **macros.gl**: las macros que creas.
+		- **macros.gl**: los componentes que creas.
 		- **drawings.gl**: los dibujos grandes (trazos largos a mano alzada, logotipos y contornos importados): cada diapositiva guarda una instancia de una línea, para que las diapositivas sigan siendo cortas de leer.
 		- **layouts.gl**: los diseños propios del proyecto; *My layouts* guarda los tuyos para todos los proyectos.
 

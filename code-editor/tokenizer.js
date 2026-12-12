@@ -26,7 +26,7 @@ export function setDocumentDirectives(words, bodyWords = []) {
     DOC_BODY_WORDS = bodyWords;
     STRUCTURAL_DIRECTIVES = new Set([...LANGUAGE_STRUCTURAL, ...words]);
     const elements = [...ELEMENT_WORDS].filter(w => !STRUCTURAL_DIRECTIVES.has(w));
-    DIRECTIVE_HEAD_RE = new RegExp(`^\\.(${['element', 'macro', ...elements, ...STRUCTURAL_DIRECTIVES].join('|')})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
+    DIRECTIVE_HEAD_RE = new RegExp(`^\\.(${['element', 'macro', ...elements, ...STRUCTURAL_DIRECTIVES, '[A-Za-z][\\w-]*'].join('|')})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
     BODY_DIRECTIVE_RE = new RegExp(`^\\.(element|macro|define|function)[.\\s{]|^\\.(${[...elements].join('|')})(?=\\s|$)|^\\.(${['define', ...bodyWords].join('|')})$`);
 }
 
@@ -36,6 +36,11 @@ export function setElementDirectives(types) {
     setDocumentDirectives(DOC_WORDS, DOC_BODY_WORDS);
 }
 setDocumentDirectives(['section', 'master', 'slide', 'notes'], ['notes']);
+/** A component's instance (.card …): a head word no directive or element type has. */
+function isInstanceHead(trimmed) {
+    const kind = trimmed.match(DIRECTIVE_HEAD_RE)?.[1];
+    return Boolean(kind) && kind !== 'element' && !ELEMENT_WORDS.has(kind) && !STRUCTURAL_DIRECTIVES.has(kind);
+}
 const OVERRIDE_HEAD_RE = /^::[A-Za-z][\w-]*/;   // ::name inside a .macro.* instance
 // Lines of settings inside a body: a plot's layers, a table's and columns' parts.
 const SUB_HEAD_RE = /^\.(curve|fill|parametric|vline|hline|point|text|points|line|hist|bar|heatmap|contour|quiver|column|data|widths|row|col|cell)(?=\s|$)/;
@@ -100,12 +105,11 @@ function tokenizeDirectiveLine(line) {
     const kind = headMatch[1];
     const headText = headMatch[0];
 
-    if (kind === 'element' || kind === 'macro' || (ELEMENT_WORDS.has(kind) && !STRUCTURAL_DIRECTIVES.has(kind))) {
-        tokens.push({ type: 'directive-element', value: headText });
-    } else if (STRUCTURAL_DIRECTIVES.has(kind)) {
+    if (STRUCTURAL_DIRECTIVES.has(kind) && kind !== 'macro') {
         tokens.push({ type: 'directive-struct', value: headText });
     } else {
-        tokens.push({ type: 'plain', value: headText });
+        // .element.*, .macro.*, .text …, and any other word: a component's instance (.card …)
+        tokens.push({ type: 'directive-element', value: headText });
     }
 
     cursor += headText.length;
@@ -211,7 +215,7 @@ export function scanGlLine(line, inElementBody) {
     if (DIRECTIVE_HEAD_RE.test(trimmedStart) && !(inElementBody && trimmedStart !== line && SUB_HEAD_RE.test(trimmedStart))) {
         return {
             tokens: tokenizeGlLine(line, { inElementBody: false }),
-            inElementBody: BODY_DIRECTIVE_RE.test(trimmedStart),
+            inElementBody: BODY_DIRECTIVE_RE.test(trimmedStart) || isInstanceHead(trimmedStart),
         };
     }
 

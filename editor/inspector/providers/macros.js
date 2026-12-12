@@ -1,27 +1,36 @@
 // ============================================================
-// editor/inspector/providers/macros.js — Macros (core/macros.js) in the
-// source: .macro.<name> lines and their parameters, ::name overrides in
-// an instance (the definition's element names, then that element's
-// parameters), and Ctrl+click on .macro.<name> or .import {file}: its
-// definition. A provider of the code editor.
+// editor/inspector/providers/macros.js — Components (core/macros.js) in
+// the source: instance lines (.card …, older .macro.card) and their
+// parameters (the component's own too), ::name overrides in an instance
+// (the definition's element names, then that element's parameters), and
+// Ctrl+click on an instance or .import {file}: its definition. A provider
+// of the code editor.
 // ============================================================
 
 import { getMacro, macroNames } from '../../../core/macros.js';
+import { isDirectiveWord } from '../../../core/gl/glformat.js';
 import { paramCompletions } from '../../../code-editor/params.js';
 import { elementProps, valuesFor } from './format.js';
-import { definitionRefAt } from '../glNavigation.js';
+import { definitionRefAt, instanceNameOf } from '../glNavigation.js';
 
-/** The .macro.<name> instance whose body line `line` is in, if any. */
+/** The instance (.card …) whose body line `line` is in, if any. */
 function enclosingMacro(ctx) {
     const indentOf = (s) => s.match(/^[ \t]*/)[0].length;
     const here = indentOf(ctx.getLine(ctx.line));
     for (let i = ctx.line - 1; i >= 0; i--) {
         const line = ctx.getLine(i);
         if (line.trim() === '' || indentOf(line) >= here) continue;
-        const m = line.trim().match(/^\.macro\.([\w-]+)/);
-        return m ? getMacro(m[1]) : null; // the app's own too (core/builtinMacros.js)
+        const name = instanceNameOf(line.trim());
+        return name ? getMacro(name) : null; // the app's own too (core/builtinMacros.js)
     }
     return null;
+}
+
+/** ": title, color, note?" — the component's parameters, for its suggestion. */
+function paramsNote(name) {
+    const m = getMacro(name);
+    const params = (m?.params || []).map(p => (m.defaults && p in m.defaults ? `${p}?` : p));
+    return params.length ? `: ${params.join(', ')}` : '';
 }
 
 function findNamed(elements, name) {
@@ -36,7 +45,7 @@ function findNamed(elements, name) {
 export const macrosProvider = {
     name: 'macros',
     directives: () => macroNames()
-        .map(name => ({ text: `.macro.${name} `, displayText: `.macro.${name}  (macro)` })),
+        .map(name => ({ text: isDirectiveWord(name) ? `.macro.${name} ` : `.${name} `, displayText: `.${name}  (component${paramsNote(name)})` })),
     complete(ctx) {
         // ::name inside a macro instance
         if (/^::[\w-]*$/.test(ctx.text)) {
@@ -56,8 +65,10 @@ export const macrosProvider = {
             const params = target ? [...elementProps(target.type), 'hidden'] : ['hidden'];
             return paramCompletions(ctx, { params, valuesOf: (k) => valuesFor(ctx, k) });
         }
-        if (/^\.macro\./.test(text)) {
-            return paramCompletions(ctx, { params: ['id', 'name', 'step', 'locked', ...elementProps('macro')], valuesOf: (k) => valuesFor(ctx, k) });
+        const instance = instanceNameOf(text);
+        if (instance) {
+            const own = getMacro(instance)?.params || [];
+            return paramCompletions(ctx, { params: ['id', 'name', 'step', 'locked', ...elementProps('macro'), ...own], valuesOf: (k) => valuesFor(ctx, k) });
         }
         return undefined;
     },

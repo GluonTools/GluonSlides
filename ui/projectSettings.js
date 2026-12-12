@@ -251,14 +251,14 @@ function undeclaredNotice() {
             : `<button class="btn btn-secondary" data-settings-action="version-prefill" data-version="${escapeHtml(f.name)}" data-value="${escapeHtml(f.value)}" title="Fills in ＋ Another kind of version below: put its default value first">＋ Declare ${escapeHtml(f.name)}…</button>`;
         const shared = f.source !== 'this file';
         return `<div class="version-undeclared-row">
-            <span><strong>${escapeHtml(f.source)}</strong>, macro <code>${escapeHtml(f.macro)}</code>: <code>::${escapeHtml(f.name)}:${escapeHtml(f.value)}</code></span>
+            <span><strong>${escapeHtml(f.source)}</strong>, component <code>${escapeHtml(f.macro)}</code>: <code>::${escapeHtml(f.name)}:${escapeHtml(f.value)}</code></span>
             ${add}
-            <button class="btn btn-secondary" data-settings-action="version-drop-macro" data-macro="${escapeHtml(f.macro)}" data-version="${escapeHtml(f.name)}" data-value="${escapeHtml(f.value)}" title="${shared ? `Changes ${escapeHtml(f.source)}, for every file that imports it` : 'Removes what the macro says for it'}">Remove from the macro</button>
+            <button class="btn btn-secondary" data-settings-action="version-drop-macro" data-macro="${escapeHtml(f.macro)}" data-version="${escapeHtml(f.name)}" data-value="${escapeHtml(f.value)}" title="${shared ? `Changes ${escapeHtml(f.source)}, for every file that imports it` : 'Removes what the component says for it'}">Remove from the component</button>
         </div>`;
     }).join('');
     return `<div class="version-undeclared">
-        <div class="settings-section-title">⚠ Used in macros, not declared here</div>
-        <p class="prop-hint">These macros say something for versions this file doesn't have, so it never shows. Add the version here, or remove it from the macro.</p>
+        <div class="settings-section-title">⚠ Used in components, not declared here</div>
+        <p class="prop-hint">These components say something for versions this file doesn't have, so it never shows. Add the version here, or remove it from the component.</p>
         ${rows}
     </div>`;
 }

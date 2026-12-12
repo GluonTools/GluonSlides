@@ -528,11 +528,11 @@ export async function openLibraryFile(file) {
     setStatus(`${isUser ? 'My layouts (all projects)' : file} — edit, then Apply`);
 }
 
-/** Opens the inspector on the file defining macro `name`, at its .define line. */
+/** Opens the inspector on the file defining component `name`, at its .function {name} (or older .define) line. */
 export function openMacroDefinition(name) {
     const macro = state.macros && state.macros[name];
     if (!macro) {
-        flashSaveIndicator(builtinMacro(name) ? `${name} comes with the app (a macro of the same name in the project replaces it)` : `No macro called ${name} (is its file imported?)`);
+        flashSaveIndicator(builtinMacro(name) ? `${name} comes with the app (a component of the same name in the project replaces it)` : `No component called ${name} (is its file imported?)`);
         return;
     }
     if (!isOpen) openGlInspector({});
@@ -540,7 +540,7 @@ export function openMacroDefinition(name) {
     activeFile = macro.source === 'project' ? 'project' : macro.source;
     refreshFromState({ force: true });
     const lines = editor.getValue().split('\n');
-    const idx = lines.findIndex(l => l.startsWith(`.define {${name}}`));
+    const idx = lines.findIndex(l => l.startsWith(`.function {${name}}`) || l.startsWith(`.define {${name}}`));
     if (idx >= 0) {
         editor.jumpToLine(idx);
         setStatus(`Definition of ${name} — ${activeFile === 'project' ? 'project file' : activeFile}`);
@@ -552,8 +552,8 @@ function goToDefinition(ref) {
     if (ref.kind === 'file') { openLibraryFile(ref.name); return; }
     if (ref.kind === 'macro') {
         if (state.macros && state.macros[ref.name]) openMacroDefinition(ref.name);
-        else if (builtinMacro(ref.name)) flashSaveIndicator(`${ref.name} comes with the app (a macro of the same name in the project replaces it)`);
-        else flashSaveIndicator(`No macro called ${ref.name} (is its file imported?)`);
+        else if (builtinMacro(ref.name)) flashSaveIndicator(`${ref.name} comes with the app (a component of the same name in the project replaces it)`);
+        else flashSaveIndicator(`No component called ${ref.name} (is its file imported?)`);
         return;
     }
     if (ref.kind === 'layout') openLayoutDefinition(ref.name);

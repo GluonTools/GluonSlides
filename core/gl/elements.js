@@ -125,6 +125,8 @@ export function glSpecOf(lang) {
         readVersionBody: lang.readVersionBody,
         shareFromVersion: lang.shareFromVersion,
         directive: lang.directive,
+        // its other settings kept in this property (a component's arguments: { title: 'Results' })
+        args: lang.args,
         omit: lang.omit,
         afterParse: lang.afterParse,
     };

@@ -6,7 +6,7 @@
 // ============================================================
 
 import { docTypes, docTypeContainers } from '../../core/gl/doctypes.js';
-import { shortElementTypes } from '../../core/gl/glformat.js';
+import { shortElementTypes, isDirectiveWord } from '../../core/gl/glformat.js';
 
 /** A page's directive line (.slide, .page: each type's `container`)? */
 function isPageLine(trimmed) {
@@ -19,9 +19,17 @@ function isContainerLine(line) {
     return docTypeContainers().some(w => new RegExp(`^\\s*\\.${w}\\b`).test(line));
 }
 
-/** `.element.*` (or `.text`, `.shape`…: core/gl/glformat.js shortElementTypes) or `.macro.*` directive line (already trimmed). */
+/** A component's instance line: .card … (a word no directive has), or .macro.card (already trimmed). The component's name, or null. */
+export function instanceNameOf(trimmed) {
+    const m = /^\.(?:macro\.)?([\w-]+)(?=\s|$)/.exec(trimmed);
+    if (!m) return null;
+    if (trimmed.startsWith('.macro.')) return m[1];
+    return isDirectiveWord(m[1]) ? null : m[1];
+}
+
+/** `.element.*` (or `.text`, `.shape`…: core/gl/glformat.js shortElementTypes) or an instance line (already trimmed). */
 function isElementLine(trimmed) {
-    if (trimmed.startsWith('.element.') || trimmed.startsWith('.macro.')) return true;
+    if (trimmed.startsWith('.element.') || instanceNameOf(trimmed)) return true;
     const m = /^\.([\w-]+)(?=\s|$)/.exec(trimmed);
     return Boolean(m) && shortElementTypes().includes(m[1]);
 }
@@ -93,7 +101,7 @@ export function findTargetAtLine(glText, lineIdx) {
         if (isPageLine(trimmed)) {
             slideId = extractIdFromDirective(trimmed);
             elementId = null;
-        } else if (trimmed.startsWith('.define')) {
+        } else if (trimmed.startsWith('.define') || trimmed.startsWith('.function')) {
             // Definitions are not on a slide.
             slideId = null;
             elementId = null;
@@ -119,15 +127,16 @@ export function formatTargetLabel(target = {}, lineIdx = -1) {
 /**
  * What a Ctrl+click at column `ch` of a .gl line names, when it is the
  * name of something defined elsewhere: { kind: 'macro', name } (an
- * instance, .macro.name: also drawings), { kind: 'layout',
+ * instance, .card or .macro.card: also drawings), { kind: 'layout',
  * name } (a page's layout:name, a master's layouts:a,b), or
  * { kind: 'file', name } (.import {file}). Null otherwise.
  */
 export function definitionRefAt(lineText, ch) {
     const line = String(lineText ?? '');
     const within = (start, end) => ch >= start && ch <= end;
-    let m = line.match(/^(\s*)\.macro\.([\w-]+)/);
-    if (m && within(m[1].length, m[0].length)) return { kind: 'macro', name: m[2] };
+    let m = line.match(/^(\s*)\.(?:macro\.)?[\w-]+/);
+    const instance = m && instanceNameOf(line.trimStart());
+    if (instance && within(m[1].length, m[0].length)) return { kind: 'macro', name: instance };
     m = line.match(/^(\s*)\.import\s*\{([^}]*)\}/);
     if (m && within(m[1].length, m[0].length)) return { kind: 'file', name: m[2].trim() };
     if (isContainerLine(line)) {

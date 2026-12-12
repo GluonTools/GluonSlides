@@ -171,7 +171,7 @@ const typed = await page.evaluate(async () => {
     };
 });
 check('document types: slides, page and site registered; no type: means slides; type:slide is the same', JSON.stringify(typed.types) === '["slides","page","site"]' && typed.plain === 'slides' && typed.alias === 'slides', JSON.stringify(typed));
-check('type:slides is written first in the header and read back', /^\.project \{P\} type:slides glversion:3 /.test(typed.header) && typed.reread === 'slides', typed.header);
+check('type:slides is written first in the header and read back', /^\.project \{P\} type:slides glversion:4 /.test(typed.header) && typed.reread === 'slides', typed.header);
 check('an unknown type: a clear message, not a parse error', /“board” document \(type:board\); this version of GluonSlides reads slides, page, site only/.test(typed.board || ''), typed.board);
 check('an element before any container names the type\'s container', /appears before any \.slide/.test(typed.stray || ''), typed.stray);
 

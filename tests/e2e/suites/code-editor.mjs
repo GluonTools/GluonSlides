@@ -62,7 +62,9 @@ check('the app registers its providers, most specific first', names.join() === '
 let h = await hints(['.sl']);
 check('directives: the slides type\'s', h[0] === '.slide {Title} id:', h.join(' | '));
 h = await hints(['.ma']);
-check('directives: the slides type\'s and the macros\'', h.some(t => t.startsWith('.master')) && h.some(t => t.startsWith('.macro.badge')), h.join(' | '));
+check('directives: the slides type\'s', h.some(t => t.startsWith('.master')), h.join(' | '));
+h = await hints(['.ba']);
+check('…and the components\' (.badge …)', h.some(t => t.startsWith('.badge  (component')), h.join(' | '));
 h = await hints(['.shape bor']);
 check('format: an element\'s parameters', h.includes('borderCol') && h.includes('borderWidth'), h.join(' | '));
 h = await hints(['.shape bg:']);
