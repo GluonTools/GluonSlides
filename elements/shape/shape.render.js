@@ -9,6 +9,8 @@
 // the resize corners of a circle unreachable.
 // ============================================================
 
+import { bgCss } from '../../core/background.js';
+
 /** CSS border-radius for a shape. */
 function borderRadius(el) {
     if (el.kind === 'ellipse' || el.kind === 'circle') return '50%';
@@ -20,7 +22,7 @@ function borderRadius(el) {
 export function fillStyle(el) {
     const r = borderRadius(el);
     return `position:absolute; inset:0; box-sizing:border-box; pointer-events:none;`
-        + `background-color:${el.bg};`
+        + bgCss(el.bg)
         + `border:${el.borderWidth}px ${el.borderStyle} ${el.borderCol};`
         + (r ? `border-radius:${r};` : '');
 }

@@ -18,6 +18,7 @@ import { expandInlineCalls, inlineCss } from './inlineCalls.js';
 import { protectCode } from './codeSpans.js';
 import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles, textMarksCss } from './draw.js';
 import { renderContext } from './renderContext.js';
+import { bgCss, setBg } from './background.js';
 import { cachesOn } from './caches.js';
 import { EVENT, emit, on } from './events.js';
 
@@ -314,7 +315,7 @@ export function textElementSharedStyle(el) {
 
 export function commonGeometryStyle(el) {
     return `position: absolute; left:${el.x}px; top:${el.y}px; width:${el.width}px; height:${el.height}px;`
-        + `background-color:${el.bg};`
+        + bgCss(el.bg)
         + `border: ${el.borderWidth}px ${el.borderStyle} ${el.borderCol};`
         + `box-sizing: border-box;`;
 }
@@ -324,7 +325,7 @@ export function applyCommonBoxStyles(domEl, el) {
     domEl.style.top = `${el.y}px`;
     domEl.style.width = `${el.width}px`;
     domEl.style.height = `${el.height}px`;
-    domEl.style.backgroundColor = el.bg;
+    setBg(domEl, el.bg);
     domEl.style.borderColor = el.borderCol;
     domEl.style.borderWidth = `${el.borderWidth}px`;
     domEl.style.borderStyle = el.borderStyle;
@@ -385,7 +386,7 @@ export function exportElementMarkup(raw, p = state) {
     const def = ElementRegistry.get(el.type);
     const geo = `position: absolute; left:${el.x}px; top:${el.y}px;`
         + `width:${el.width}px; height:${el.height}px;`
-        + `background-color:${el.bg};`
+        + bgCss(el.bg)
         + `border: ${el.borderWidth}px ${el.borderStyle} ${el.borderCol};`
         + `box-sizing: border-box;`
         + (Number(el.rotate) ? `transform:rotate(${Number(el.rotate)}deg);` : '')

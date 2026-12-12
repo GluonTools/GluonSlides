@@ -179,3 +179,46 @@ def build_drawings(path):
     s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(8), Inches(4), Inches(4), Inches(3), data)
     prs.save(path)
     return path
+
+
+def build_inherited(path):
+    """A deck whose text says nothing of its own look: the layout's title
+    placeholder gives its size, alignment, theme font and colour, the master
+    makes body text bold, the colour map sends tx2 to lt2, the theme's major
+    font is Rubik, the layout puts the title at the bottom; a raised run."""
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    master = prs.slide_masters[0]
+    theme = master.part.part_related_by(RT.THEME)
+    root = etree.fromstring(theme.blob)
+    root.find(f".//{{{A}}}majorFont/{{{A}}}latin").set("typeface", "Rubik")
+    root.find(f".//{{{A}}}clrScheme/{{{A}}}lt2/{{{A}}}srgbClr").set("val", "123456")
+    theme._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    master._element.find(f"{{{P}}}clrMap").set("tx2", "lt2")
+    body = master._element.find(f"{{{P}}}txStyles/{{{P}}}bodyStyle/{{{A}}}lvl1pPr/{{{A}}}defRPr")
+    body.set("b", "1")
+    layout = prs.slide_layouts[1]
+    title_ph = layout.placeholders[0]
+    tx = title_ph._element.find(f"{{{P}}}txBody")
+    tx.find(f"{{{A}}}bodyPr").set("anchor", "b")
+    ls = tx.find(f"{{{A}}}lstStyle")
+    ls.append(etree.fromstring(
+        f'<a:lvl1pPr xmlns:a="{A}" algn="ctr"><a:defRPr sz="5000"><a:solidFill><a:schemeClr val="tx2"/></a:solidFill>'
+        f'<a:latin typeface="+mj-lt"/></a:defRPr></a:lvl1pPr>'))
+    s = prs.slides.add_slide(layout)
+    s.shapes.title.text = "Inherited"
+    s.placeholders[1].text = "Plain words"
+    box = s.shapes.add_textbox(Inches(1), Inches(6), Inches(4), Inches(1))
+    p = box.text_frame.paragraphs[0]
+    p.add_run().text = "E = mc"
+    r = p.add_run()
+    r.text = "2"
+    r._r.get_or_add_rPr().set("baseline", "30000")
+    lines = s.shapes.add_textbox(Inches(6), Inches(6), Inches(4), Inches(1)).text_frame.paragraphs[0]
+    lines.add_run().text = "Line one"
+    lines.add_line_break()
+    lines.add_run().text = "Line\ttwo"
+    prs.save(path)
+    return path

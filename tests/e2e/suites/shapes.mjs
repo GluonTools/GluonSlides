@@ -137,6 +137,25 @@ await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js
 st = await S();
 check('circle+dot groupable', st.els.some(e => e.type === 'group' && e.children.length === 2));
 
+// a gradient as a box's bg: kept through the .gl, drawn in the editor and the export
+const grad = await page.evaluate(async () => {
+    const { serializeGlElements, parseGlElements } = await import('/core/gl/glformat.js');
+    const G = 'linear-gradient(90deg, #e69138 0%, #990000 100%)';
+    const gl = [].concat(serializeGlElements([{ type: 'shape', id: 90, x: 100, y: 600, width: 300, height: 100, bg: G }, { type: 'text', id: 91, x: 500, y: 600, width: 300, height: 100, bg: G, content: 'On a gradient' }])).join('\n');
+    const back = parseGlElements(gl);
+    const m = await import('/tests/e2e/page-api.js');
+    m.state.slides[0].elements.push(...back);
+    (await import('/editor/editor.js')).renderEditor();
+    await new Promise(r => setTimeout(r, 200));
+    const fill = document.querySelector('#slide-canvas [data-element-id="90"] .shape-fill, #slide-canvas [data-element-id="90"] > div');
+    const text = document.querySelector('#slide-canvas [data-element-id="91"]');
+    const html = await (await import('/export/html.js')).getExportHtmlString({});
+    return { gl, back: back.map(e => e.bg), shape: fill && getComputedStyle(fill).backgroundImage, text: text && getComputedStyle(text).backgroundImage, exported: (html.match(/background-image:linear-gradient\(90deg, #e69138 0%, #990000 100%\)/g) || []).length };
+});
+check('a gradient bg: written quoted in the .gl and read back', /bg:"linear-gradient\(90deg, #e69138 0%, #990000 100%\)"/.test(grad.gl) && grad.back.every(b => b === 'linear-gradient(90deg, #e69138 0%, #990000 100%)'), grad.gl);
+check('…drawn on a shape and behind a text', /linear-gradient/.test(grad.shape || '') && /linear-gradient/.test(grad.text || ''), JSON.stringify(grad));
+check('…and in the exported HTML', grad.exported >= 2, String(grad.exported));
+
 await page.screenshot({ path: `${OUT_DIR}/shapes.png` });
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));

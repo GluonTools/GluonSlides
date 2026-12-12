@@ -1032,7 +1032,7 @@ class PptxImportTest(TempDirTest):
         body = next(e["content"] for e in self.els(self.content, "text") if "First point" in e["content"])
         lines = body.split("\n")
         self.assertEqual(lines[0], "- First point")
-        self.assertEqual(lines[1], "    - **bold sub**")
+        self.assertEqual(lines[1], "    - .style fontSize:88% {**bold sub**}")  # level 2: 28 pt under 32 (the master's)
         self.assertEqual(lines[2], '- [.style fontColor:#ff0000 {red link}](https://example.org)')
         self.assertEqual(lines[3], "1. Numbered")
         boxed = next(e for e in self.els(self.content, "text") if e["content"] == "In a box")
@@ -1063,6 +1063,74 @@ class PptxImportTest(TempDirTest):
         self.assertEqual(fig.get("until"), 3)  # it exits on the 3rd click: last shown at step 3
 
 
+class PptxInheritTest(TempDirTest):
+    """Text that takes its look from the layout, the master and the theme
+    (backend/importers/pptx_text.py)."""
+
+    def test_inherited_looks(self):
+        import sys as _sys
+        _sys.path.insert(0, str(REPO / "tests" / "backend"))
+        import pptx_fixture
+        from backend.importers import import_talk
+        src = pptx_fixture.build_inherited(os.path.join(self.tmp, "deck.pptx"))
+        res = import_talk(src, self.tmp, "Inherit", {})
+        self.assertTrue(res["success"], res)
+        els = [e for e in res["project"]["slides"][0]["elements"] if e["type"] == "text"]
+        title = next(e for e in els if e["content"] == "Inherited")
+        # 50 pt from the layout, at 1920 / 960 pt -> 2 px per pt
+        self.assertEqual((title["fontSize"], title["textAlign"], title["verticalAlign"]), (100, "center", "bottom"))
+        self.assertEqual(title["fontFamily"], "Rubik")  # +mj-lt: the theme's major font
+        self.assertEqual(title["fontColor"], "#123456")  # tx2 -> lt2 through the colour map
+        body = next(e for e in els if "Plain words" in e["content"])
+        self.assertEqual((body.get("bold"), body["content"]), ("yes", "- Plain words"))  # the master's bold, on the box
+        raised = next(e for e in els if e["content"].startswith("E = mc"))
+        self.assertEqual(raised["content"], "E = mc<sup>2</sup>")
+        self.assertIn("Line one<br>Line&emsp;&emsp;two", [e["content"] for e in els])  # a line break kept, a tab as a wide space
+
+
+    def test_gradients_outlines_dashes(self):
+        """A gradient fill → bg:linear-gradient(…) (a slide's too); a picture's outline → its border; a dashed line."""
+        import sys as _sys
+        _sys.path.insert(0, str(REPO / "tests" / "backend"))
+        import pptx_fixture
+        from lxml import etree
+        from pptx import Presentation
+        from pptx.dml.color import RGBColor
+        from pptx.enum.dml import MSO_LINE_DASH_STYLE
+        from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+        from pptx.util import Inches, Pt
+        from backend.importers import import_talk
+        A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+        prs = Presentation()
+        prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        box = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1), Inches(1), Inches(3), Inches(1))
+        box.fill.gradient()
+        stops = box.fill.gradient_stops
+        stops[0].color.rgb, stops[1].color.rgb = RGBColor(0xE6, 0x91, 0x38), RGBColor(0x99, 0x00, 0x00)
+        box.fill.gradient_angle = 0
+        pic = s.shapes.add_picture(pptx_fixture.png((0, 128, 0)), Inches(5), Inches(1), Inches(2), Inches(1))
+        pic.line.color.rgb = RGBColor(0x59, 0x59, 0x59)
+        pic.line.width = Pt(3)
+        line = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(1), Inches(4), Inches(6), Inches(4))
+        line.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+        bg = s.background.fill
+        bg.gradient()
+        bg.gradient_stops[0].color.rgb, bg.gradient_stops[1].color.rgb = RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0, 0, 0)
+        src = os.path.join(self.tmp, "g.pptx")
+        prs.save(src)
+        res = import_talk(src, self.tmp, "Grad", {})
+        self.assertTrue(res["success"], res)
+        els = res["project"]["slides"][0]["elements"]
+        fills = [e["bg"] for e in els if e["type"] == "shape"]
+        self.assertTrue(fills[0].startswith("linear-gradient("), fills)  # the slide's, at the back
+        self.assertIn("linear-gradient(90deg, #e69138 0%, #990000 100%)", fills)
+        fig = next(e for e in els if e["type"] == "figure")
+        self.assertEqual((fig["borderCol"], fig["borderWidth"]), ("#595959", 6))  # 3 pt at 2 px per pt
+        dashed = next(e for e in els if e["type"] == "path")
+        self.assertEqual(dashed["dash"], "dashed")
+
+
 class PptxDrawingsTest(TempDirTest):
     """PowerPoint shapes without an element of their own (backend/importers/pptx_draw.py),
     cropped pictures, mixed sizes, fields, and a chart taken from the deck's PDF."""
@@ -1089,17 +1157,43 @@ class PptxDrawingsTest(TempDirTest):
             self.assertEqual(im.size, (200, 100))  # the middle half, as shown
             self.assertEqual(im.getpixel((100, 50)), (0, 128, 0))
         svgs = [f for f in figs if f["filePath"].endswith(".svg")]
-        self.assertEqual(len(svgs), 2)  # the freeform and the curved connector
-        tri = Path(res["folder"], svgs[0]["filePath"]).read_text()
-        self.assertIn('fill="#ccddee"', tri.lower())
-        self.assertRegex(tri, r'd="M[^"]*L[^"]*Z')
-        self.assertIn(" C", Path(res["folder"], svgs[1]["filePath"]).read_text())
+        self.assertEqual(len(svgs), 1)  # the curved connector
+        self.assertIn(" C", Path(res["folder"], svgs[0]["filePath"]).read_text())
+        # the freeform (one piece): a path to edit, its points a cubic Bézier through the triangle's corners
+        tri = next(e for e in els if e["type"] == "path" and e.get("curve") == "bezier")
+        self.assertEqual((tri.get("closed"), tri["fill"].lower()), ("yes", "#ccddee"))
+        self.assertEqual(len(tri["points"]), 10)  # start, then 3 pieces of 3
+        px = 1920 / 13.333  # per inch
+        corners = [(round(tri["x"] + p[0] * tri["width"]), round(tri["y"] + p[1] * tri["height"])) for p in tri["points"][::3]]
+        self.assertEqual(corners, [(round(4 * px), round(px)), (round(6 * px), round(3 * px)), (round(4 * px), round(3 * px)), (round(4 * px), round(px))])
         texts = [e["content"] for e in els if e["type"] == "text"]
         self.assertIn("Bibliography &#91;4&#93; costs 5\\$ .style fontSize:50% {small print}", texts)
         self.assertIn("\\slidenumber", texts)
         # no PDF: the chart is a dashed box saying so
         self.assertTrue(any("Chart (not imported)" in t for t in texts))
         self.assertFalse(any(f.get("missing") for f in figs))
+
+    def test_freeform_arcs_and_pieces(self):
+        """custGeom → a Bézier run: an arc as cubic pieces ending where it ends; several pieces → None (a picture)."""
+        from lxml import etree
+        from backend.importers import pptx_draw
+        A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+        arc = etree.fromstring(
+            f'<sp xmlns:a="{A}"><a:custGeom><a:pathLst><a:path w="100" h="100" fill="none">'
+            '<a:moveTo><a:pt x="100" y="50"/></a:moveTo>'
+            '<a:arcTo wR="50" hR="50" stAng="0" swAng="10800000"/></a:path></a:pathLst></a:custGeom></sp>')
+        bez = pptx_draw.custom_bezier(arc, 200, 200)  # a half circle, drawn twice as large
+        self.assertEqual((len(bez["points"]), bez["closed"], bez["filled"]), (7, False, False))  # two 90° pieces
+        end, mid = bez["points"][-1], bez["points"][3]
+        self.assertAlmostEqual(end[0], 0, places=6)
+        self.assertAlmostEqual(end[1], 100, places=6)
+        self.assertAlmostEqual(mid[0], 100, places=6)
+        self.assertAlmostEqual(mid[1], 200, places=6)  # the bottom of the circle
+        two = etree.fromstring(
+            f'<sp xmlns:a="{A}"><a:custGeom><a:pathLst><a:path w="10" h="10">'
+            '<a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="5" y="5"/></a:lnTo>'
+            '<a:moveTo><a:pt x="8" y="8"/></a:moveTo><a:lnTo><a:pt x="9" y="9"/></a:lnTo></a:path></a:pathLst></a:custGeom></sp>')
+        self.assertIsNone(pptx_draw.custom_bezier(two, 10, 10))
 
     def test_connectors_attached_in_powerpoint_come_attached(self):
         _res, els = self.run_import(self.src, "Links")

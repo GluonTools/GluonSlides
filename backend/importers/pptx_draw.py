@@ -67,6 +67,111 @@ def custom_paths(sp, w, h):
     return " ".join(out)
 
 
+def _arc_beziers(cx, cy, rx, ry, a0, sweep):
+    """Cubic Bézier control points (c1, c2, end) for an elliptic arc from angle
+    a0 (radians) turning by `sweep`, cut in pieces of at most 90°."""
+    n = max(1, math.ceil(abs(sweep) / (math.pi / 2) - 1e-9))
+    step = sweep / n
+    k = 4 / 3 * math.tan(step / 4)
+    out = []
+    for i in range(n):
+        t0, t1 = a0 + i * step, a0 + (i + 1) * step
+        p0 = (cx + rx * math.cos(t0), cy + ry * math.sin(t0))
+        p1 = (cx + rx * math.cos(t1), cy + ry * math.sin(t1))
+        c1 = (p0[0] - k * rx * math.sin(t0), p0[1] + k * ry * math.cos(t0))
+        c2 = (p1[0] + k * rx * math.sin(t1), p1[1] - k * ry * math.cos(t1))
+        out.append((c1, c2, p1))
+    return out
+
+
+def custom_bezier(sp, w, h):
+    """A shape's custom geometry as one cubic Bézier run in a w x h box (px):
+    (points: start, then control, control, end for each piece; closed; filled;
+    stroked), or None when it has several pieces (moved to more than once)
+    or none: drawn then as a picture (custom_paths)."""
+    geom = sp.find(f".//{A}custGeom")
+    if geom is None:
+        return None
+    paths = list(geom.iter(f"{A}path"))
+    if len(paths) != 1:
+        return None
+    path = paths[0]
+    pw = float(path.get("w") or 0) or 1.0
+    ph = float(path.get("h") or 0) or 1.0
+    sx, sy = w / pw, h / ph
+    pts, closed, start = [], False, None
+
+    def pt(node):
+        return float(node.get("x")) * sx, float(node.get("y")) * sy
+
+    for cmd in path:
+        tag = cmd.tag.replace(A, "")
+        if closed:
+            return None  # drawing goes on after closing: several pieces
+        cps = [pt(p) for p in cmd.findall(f"{A}pt")]
+        if tag == "moveTo":
+            if pts:
+                return None
+            start = cps[0]
+            pts.append(start)
+            continue
+        if not pts:
+            return None
+        cur = pts[-1]
+        if tag == "lnTo" and cps:
+            e = cps[0]
+            pts += [(cur[0] + (e[0] - cur[0]) / 3, cur[1] + (e[1] - cur[1]) / 3),
+                    (cur[0] + 2 * (e[0] - cur[0]) / 3, cur[1] + 2 * (e[1] - cur[1]) / 3), e]
+        elif tag == "cubicBezTo" and len(cps) == 3:
+            pts += cps
+        elif tag == "quadBezTo" and len(cps) == 2:
+            q, e = cps
+            pts += [(cur[0] + 2 / 3 * (q[0] - cur[0]), cur[1] + 2 / 3 * (q[1] - cur[1])),
+                    (e[0] + 2 / 3 * (q[0] - e[0]), e[1] + 2 / 3 * (q[1] - e[1])), e]
+        elif tag == "arcTo":
+            rx, ry = float(cmd.get("wR")) * sx, float(cmd.get("hR")) * sy
+            a0, sw = math.radians(float(cmd.get("stAng")) / 60000), math.radians(float(cmd.get("swAng")) / 60000)
+            cx, cy = cur[0] - rx * math.cos(a0), cur[1] - ry * math.sin(a0)
+            for c1, c2, e in _arc_beziers(cx, cy, rx, ry, a0, sw):
+                pts += [c1, c2, e]
+        elif tag == "close":
+            last = pts[-1]
+            if abs(last[0] - start[0]) > 0.5 or abs(last[1] - start[1]) > 0.5:
+                pts += [(last[0] + (start[0] - last[0]) / 3, last[1] + (start[1] - last[1]) / 3),
+                        (last[0] + 2 * (start[0] - last[0]) / 3, last[1] + 2 * (start[1] - last[1]) / 3), start]
+            closed = True
+        else:
+            return None
+    if len(pts) < 4:
+        return None
+    return {"points": pts, "closed": closed, "filled": path.get("fill") != "none",
+            "stroked": path.get("stroke") not in ("0", "false")}
+
+
+def placed(points, box, sp):
+    """Points in a shape's box (px) to slide px, flipped and turned as the shape is."""
+    x, y, w, h = box
+    rot, fh, fv = transform_of(sp)
+    cx, cy = w / 2, h / 2
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    out = []
+    for px, py in points:
+        px, py = (w - px if fh else px), (h - py if fv else py)
+        dx, dy = px - cx, py - cy
+        out.append((x + cx + dx * c - dy * s, y + cy + dx * s + dy * c))
+    return out
+
+
+def dash_of(sp):
+    """'dashed' / 'dotted' / 'solid': the outline's dashes, as a path has them."""
+    ln = sp.find(f".//{A}ln")
+    d = ln.find(f"{A}prstDash") if ln is not None else None
+    v = d.get("val") if d is not None else None
+    if not v or v == "solid":
+        return "solid"
+    return "dotted" if v in ("dot", "sysDot") else "dashed"
+
+
 def adjust(sp, name, default):
     """A preset shape's adjustment value (<a:gd name="adj1" fmla="val 50000"/>), in 1/100000."""
     for gd in sp.iter(f"{A}gd"):

@@ -634,7 +634,7 @@ Rectangles, rounded rectangles, ellipses, circles and dots. No body.
 | `cx`, `cy`, `r` | pixels | | a circle's centre and radius: a circle is written with these instead of `x`, `y`, `width`, `height` (its box is found from them). A formula for `r` (`r:"=40*s"`) makes it grow about its centre |
 | `radius` | pixels | `0` | corner radius (rectangles) |
 | `lockAspect` | `yes` | | keeps its proportions when resized (dots; circles always do) |
-| `bg` | colour | `#cbd5e1` | fill |
+| `bg` | colour, or a gradient | `#cbd5e1` | fill; a gradient in quotes, as in CSS: `bg:"linear-gradient(90deg, #e69138 0%, #990000 100%)"` (also `radial-gradient(…)`; a text's, a picture's and a table's `bg` take one too) |
 | `borderCol`, `borderWidth`, `borderStyle` | | `#475569`, `2`, `solid` | outline |
 
 ### figure

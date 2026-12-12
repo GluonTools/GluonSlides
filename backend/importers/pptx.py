@@ -12,8 +12,11 @@
   backgrounds (solid)        a full-slide rectangle at the back
   notes, sections            notes, sections
   click animations           build steps
-Freeforms and curved / elbow connectors become exact SVG pictures
-(pptx_draw.py); cropped pictures are cropped. Charts and SmartArt are
+Text takes what it doesn't say from its layout, master and theme
+(pptx_text.py). A freeform in one piece becomes a path (curve:bezier);
+in several pieces, like curved / elbow connectors, an exact SVG picture
+(pptx_draw.py). Gradient fills become CSS gradients; cropped pictures are
+cropped, outlined ones keep their outline. Charts and SmartArt are
 not converted (a placeholder
 box, and a warning).
 """
@@ -24,17 +27,17 @@ import re
 from pptx import Presentation
 from pptx.enum.dml import MSO_COLOR_TYPE, MSO_FILL
 from pptx.enum.shapes import MSO_AUTO_SHAPE_TYPE, MSO_SHAPE_TYPE, PP_PLACEHOLDER
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 
 from . import model
 from . import pptx_draw
+from .pptx_text import TextStyles
 
 NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main",
       "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
       "p14": "http://schemas.microsoft.com/office/powerpoint/2010/main"}
 
-THEME_KEYS = {"TEXT_1": "dk1", "BACKGROUND_1": "lt1", "TEXT_2": "dk2", "BACKGROUND_2": "lt2", "DARK_1": "dk1",
+THEME_KEYS = {"TEXT_1": "tx1", "BACKGROUND_1": "bg1", "TEXT_2": "tx2", "BACKGROUND_2": "bg2", "DARK_1": "dk1",
               "LIGHT_1": "lt1", "DARK_2": "dk2", "LIGHT_2": "lt2", "HYPERLINK": "hlink",
               **{f"ACCENT_{n}": f"accent{n}" for n in range(1, 7)}}
 
@@ -61,6 +64,7 @@ class Converter:
         self.links = []                          # this slide: (connector element, start (id, site), end (id, site))
         self.pt = self.W / (sw / 12700)          # px per point
         self.theme = self._theme_colours()
+        self.styles = TextStyles(self.prs)       # what text inherits (layout, master, theme)
         self.images = 0
 
     # ---------- colours ----------
@@ -91,7 +95,16 @@ class Converter:
                 return "#" + str(color_format.rgb).lower()
             if color_format.type == MSO_COLOR_TYPE.SCHEME:
                 key = THEME_KEYS.get(color_format.theme_color.name)
-                return self.theme.get(key, default)
+                base = self.styles.scheme_hex(key) if key else None
+                if not base:
+                    return default
+                b = color_format.brightness or 0
+                if b:  # lumMod / lumOff: lighter or darker
+                    import colorsys
+                    h, l, s = colorsys.rgb_to_hls(*[int(base[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+                    l = l + (1 - l) * b if b > 0 else l * (1 + b)
+                    return "#" + "".join(f"{round(c * 255):02x}" for c in colorsys.hls_to_rgb(h, l, s))
+                return "#" + base
         except Exception:
             pass
         return default
@@ -108,12 +121,19 @@ class Converter:
             return "#" + rgb.get("val").lower()
         if scheme is not None:
             v = scheme.get("val")
-            return self.theme.get({"tx1": "dk1", "bg1": "lt1", "tx2": "dk2", "bg2": "lt2"}.get(v, v))
+            c = self.styles.scheme_hex(v)
+            return "#" + c if c else None
         return None
 
-    def fill(self, shape):
+    def fill(self, shape, flat=False):
+        """The shape's fill: a colour, a CSS gradient (or with `flat`, the
+        gradient's middle colour, where only a colour can go), or 'transparent'."""
         try:
             f = shape.fill
+            if f.type == MSO_FILL.GRADIENT:
+                grad = shape._element.find("p:spPr/a:gradFill", NS)
+                g = self.styles.gradient(grad, flat) if grad is not None else None
+                return g or "#cccccc"
             if f.type == MSO_FILL.SOLID:
                 return self.colour(f.fore_color, "#cccccc")
             if f.type == MSO_FILL.BACKGROUND:
@@ -139,45 +159,41 @@ class Converter:
 
     # ---------- text ----------
 
-    def run_colour(self, run):
-        try:
-            f = run.font
-            return self.colour(f.color) if f.color and f.color.type is not None else None
-        except Exception:
-            return None
-
-    def run_md(self, run, base=None, box=None, before=""):
+    def run_md(self, run, base=None, box=None, before="", look=None):
         """A run's words in Markdown; what it has of its own over the box
         (`box`: its colour and font) as .style … {…}: its colour, size
         (relative to the box's `base` pt, so the box can still be resized
         as a whole), font, underline. Bold and italic stay Markdown."""
         box = box or {}
-        t = model.md_escape(run.text)
-        if not t.strip():
+        look = look if look is not None else self.styles.run(run, {})
+        t = model.md_escape(run.text).replace("\t", "&emsp;&emsp;")  # a tab: a wide space (HTML would fold it)
+        if not t.replace("&emsp;", "").strip():
             return t
         lead, core, trail = re.match(r"^(\s*)(.*?)(\s*)$", t, re.S).groups()
-        f = run.font
-        if f.bold:
+        if look.get("bold") and not box.get("bold"):
             core = f"**{core}**"
-        if f.italic:
+        if look.get("italic") and not box.get("italic"):
             core = f"*{core}*"
-        c = self.run_colour(run)
+        shift = look.get("baseline") or 0
+        if shift:  # raised or lowered: a superscript or a subscript
+            core = f"<sup>{core}</sup>" if shift > 0 else f"<sub>{core}</sub>"
+        c = look.get("colour")
         colour = c if c and c != (box.get("colour") or "#000000") else None
         size = None
-        try:
-            if base and f.size and abs(f.size.pt - base) > 0.4:
-                size = f.size.pt / base
-        except Exception:
-            pass
-        family = f.name if f.name and box.get("family") and f.name != box.get("family") else None
-        look = model.styled(core, {
+        pt = look.get("size")
+        if base and pt and abs(pt - base) > 0.4 and not shift:
+            size = pt / base
+        f_name = look.get("family")
+        family = f_name if f_name and box.get("family") and f_name != box.get("family") else None
+        underline = look.get("underline") and not box.get("underline")
+        styled = model.styled(core, {
             "fontColor": colour, "fontSize": f"{round(size * 100)}%" if size else None,
-            "fontFamily": family, "underline": "yes" if f.underline else None,
+            "fontFamily": family, "underline": "yes" if underline else None,
         }, (before + lead)[-1:])
-        if look:
-            core = look
+        if styled:
+            core = styled
         else:  # joined to a word before it: as LaTeX and HTML, which may be anywhere
-            if f.underline:
+            if underline:
                 core = f"<u>{core}</u>"
             if colour:
                 core = model.coloured(model.escape_braces(core), colour)
@@ -190,40 +206,69 @@ class Converter:
             pass
         return lead + core + trail
 
-    def text_of(self, tf, bulleted_default):
-        """(markdown, first size pt or None, alignment, colour)."""
-        lines, size, align, numbers = [], None, "left", {}
+    def looks(self, tf, shape=None):
+        """Each paragraph's look and its runs' looks (pptx_text.py: what they
+        inherit from the layout, the master and the theme, under their own)."""
+        chain = self.styles.chain(shape) if shape is not None else \
+            [x for x in (self.styles.default_style,) if x is not None]
+        out = []
+        for p in tf.paragraphs:
+            plook = self.styles.level(chain, p.level or 0, p._p.find("a:pPr", NS))
+            out.append((plook, [self.styles.run(r, plook) for r in p.runs]))
+        return out
+
+    def pieces(self, tf, looks):
+        """(words, look) of each run with words and each field (slide number,
+        date: they have a look of their own and no run)."""
+        out = []
+        for p, (plook, rlooks) in zip(tf.paragraphs, looks):
+            for r, rl in zip(p.runs, rlooks):
+                if r.text.strip():
+                    out.append((r.text, rl))
+            for fld in p._p.findall("a:fld", NS):
+                out.append(("00", {**plook, **self.styles._run_look(fld.find("a:rPr", NS), {})}))
+        return out
+
+    def text_of(self, tf, bulleted_default, shape=None):
+        """(markdown, size pt or None, alignment or None, the box's look: colour,
+        font, and bold / italic / underline when all its words are)."""
+        lines, align, numbers = [], None, {}
+        looks = self.looks(tf, shape)
         # the box's size: the one most of its characters have
         chars = {}
-        for p in tf.paragraphs:
-            for r in p.runs:
-                if r.font.size and r.text.strip():
-                    chars[r.font.size.pt] = chars.get(r.font.size.pt, 0) + len(r.text)
-        base = max(chars, key=chars.get) if chars else None
+        for t, rl in self.pieces(tf, looks):
+            if rl.get("size") and not rl.get("baseline"):
+                chars[rl["size"]] = chars.get(rl["size"], 0) + len(t)
+        base = max(chars, key=chars.get) if chars else next((pl["size"] for pl, _ in looks if pl.get("size")), None)
         size = base
-        box = self.box_look(tf)
-        for p in tf.paragraphs:
-            text = ""
-            for r in p.runs:
-                text += self.run_md(r, base, box, text[-1:])
-            text = text.rstrip()
-            # fields: the slide number (shown as <number> / ‹#›) and the date
-            for fld in p._p.findall("a:fld", NS):
-                kind = fld.get("type") or ""
-                if kind == "slidenum":
-                    text = (text + " " if text else "") + "\\slidenumber"
-                elif kind.startswith("datetime"):
-                    text = (text + " " if text else "") + "\\date"
-            ppr = p._p.find("a:pPr", NS)
-            bullet = bulleted_default
-            numbered = False
-            if ppr is not None:
-                if ppr.find("a:buNone", NS) is not None:
-                    bullet = False
-                if ppr.find("a:buChar", NS) is not None:
-                    bullet = True
-                if ppr.find("a:buAutoNum", NS) is not None:
-                    bullet, numbered = True, True
+        box = self.box_look(tf, looks)
+        for p, (plook, rlooks) in zip(tf.paragraphs, looks):
+            # its runs, line breaks and fields in order
+            text, runs, after_field = "", iter(zip(p.runs, rlooks)), False
+            for child in p._p:
+                tag = child.tag.rsplit("}", 1)[-1]
+                if tag == "r":
+                    r, rl = next(runs)
+                    md = self.run_md(r, base, box, text[-1:], rl)
+                    if after_field and md[:1].isalnum():
+                        md = " " + md  # \slidenumber's name must end
+                    text += md
+                    after_field = False
+                elif tag == "br":
+                    text = text.rstrip(" ") + "<br>"
+                elif tag == "fld":  # the slide number (shown as <number> / ‹#›) and the date
+                    kind = child.get("type") or ""
+                    call = "\\slidenumber" if kind == "slidenum" else "\\date" if kind.startswith("datetime") else None
+                    if call is None:  # another field: the words it shows
+                        t = child.find("a:t", NS)
+                        text += model.md_escape(t.text or "") if t is not None else ""
+                        continue
+                    text += (" " if text and not text[-1].isspace() else "") + call
+                    after_field = True
+            text = re.sub(r"(<br>)+$", "", text.rstrip())
+            kind = plook.get("bullet")
+            bullet = bulleted_default if kind is None else kind != "none"
+            numbered = kind == "num"
             level = p.level or 0
             if not text:
                 lines.append("")
@@ -236,26 +281,30 @@ class Converter:
                 else:
                     text = f"{indent}- {text}"
             lines.append(text)
-            if p.alignment in (PP_ALIGN.CENTER,):
-                align = "center"
-            elif p.alignment in (PP_ALIGN.RIGHT,):
-                align = "right"
+            if align is None or plook.get("align", "left") != "left":
+                align = plook.get("align") or align
         md = "\n".join(lines).strip("\n")
         md = re.sub(r"\n{3,}", "\n\n", md)
-        return md, size, align, box["colour"]
+        return md, size, align, box
 
-    def box_look(self, tf):
+    def box_look(self, tf, looks=None):
         """The box's own colour (only if every run has it: else it stays on
         its runs) and font (the one most of its characters have)."""
+        looks = looks if looks is not None else self.looks(tf)
         colours, fonts = [], {}
-        for p in tf.paragraphs:
-            for r in p.runs:
-                if r.text.strip():
-                    colours.append(self.run_colour(r))
-                    if r.font.name:
-                        fonts[r.font.name] = fonts.get(r.font.name, 0) + len(r.text)
+        words = [rl for _, rl in self.pieces(tf, looks)]
+        for t, rl in self.pieces(tf, looks):
+            colours.append(rl.get("colour"))
+            if rl.get("family"):
+                fonts[rl["family"]] = fonts.get(rl["family"], 0) + len(t)
         colour = colours[0] if colours and all(c == colours[0] for c in colours) else None
-        return {"colour": colour, "family": max(fonts, key=fonts.get) if fonts else None}
+        every = {k: bool(words) and all(rl.get(k) for rl in words) for k in ("bold", "italic", "underline")}
+        return {"colour": colour, "family": max(fonts, key=fonts.get) if fonts else None, **every}
+
+    @staticmethod
+    def box_extra(box):
+        """The box's bold / italic / underline as the element's settings."""
+        return {k: "yes" for k in ("bold", "italic", "underline") if box.get(k)}
 
     # ---------- shapes ----------
 
@@ -312,7 +361,7 @@ class Converter:
                     n = self.fallback_id()
                     out.append(model.figure(x, y, w, h, rel, missing=rel, _fallback=n, _keep=True, **extra))
                 else:
-                    out.append(model.figure(x, y, w, h, rel, **extra))
+                    out.append(model.figure(x, y, w, h, rel, **self.outline(sh), **extra))
             except Exception as e:
                 self.warnings.append(f"A picture could not be read ({e}).")
             return
@@ -327,14 +376,28 @@ class Converter:
             out.append(self.connector(sh, xf, extra))
             return
         if st == MSO_SHAPE_TYPE.FREEFORM or sh._element.find(".//a:custGeom", NS) is not None:
-            d = pptx_draw.custom_paths(sh._element, w, h)
-            if d:
+            bez = pptx_draw.custom_bezier(sh._element, w, h)
+            d = None if bez else pptx_draw.custom_paths(sh._element, w, h)
+            if bez:  # one piece: a path to edit (its points a cubic Bézier), turned and flipped here
+                fill = self.fill(sh, flat=True) if bez["filled"] else "transparent"
+                stroke, sw = self.line(sh) if bez["stroked"] else ("transparent", 0)
+                start, end = pptx_draw.arrows_of(sh._element) if not bez["closed"] else (False, False)
+                if fill == "transparent" and not sw:
+                    stroke, sw = "#000000", 1  # neither filled nor outlined: a thin line, so it can be found
+                out.append(model.path(pptx_draw.placed(bez["points"], (x, y, w, h), sh._element),
+                                      stroke=stroke if sw else "none", width=sw or 0, closed=bez["closed"],
+                                      fill=fill if fill != "transparent" else "none",
+                                      start="arrow" if start else "none", end="arrow" if end else "none",
+                                      dash=pptx_draw.dash_of(sh._element), curve="bezier",
+                                      **{k: v for k, v in extra.items() if k != "rotate"}))
+            elif d:
                 out.append(self.drawing(sh, d, (x, y, w, h), extra))
             else:
                 self.warnings.append("A freeform drawing was not converted.")
             if sh.has_text_frame and sh.text_frame.text.strip():
-                md, size, align, colour = self.text_of(sh.text_frame, False)
-                out.append(model.text(x, y, w, h, md, (size or 18) * self.pt, colour=colour or "#000000", align=align, **extra))
+                md, size, align, box = self.text_of(sh.text_frame, False, sh)
+                out.append(model.text(x, y, w, h, md, (size or 18) * self.pt, colour=box["colour"] or "#000000",
+                                      align=align or "left", family=box["family"], **self.box_extra(box), **extra))
             return
         if st not in (MSO_SHAPE_TYPE.AUTO_SHAPE, MSO_SHAPE_TYPE.TEXT_BOX, MSO_SHAPE_TYPE.PLACEHOLDER, None):
             if "graphicFrame" in sh._element.tag:
@@ -363,20 +426,19 @@ class Converter:
         if sh.has_text_frame and sh.text_frame.text.strip():
             ph = sh.placeholder_format.type if sh.is_placeholder else None
             bulleted = ph in (PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT)
-            md, size, align, colour = self.text_of(sh.text_frame, bulleted)
+            md, size, align, box = self.text_of(sh.text_frame, bulleted, sh)
             size = size or DEFAULT_PT.get(ph, 18)
             # text PowerPoint shrinks to fit its box (Autofit): as shown
             fit = sh._element.find(".//a:bodyPr/a:normAutofit", NS)
             if fit is not None and fit.get("fontScale"):
                 size *= int(fit.get("fontScale")) / 100000
-            if ph in (PP_PLACEHOLDER.CENTER_TITLE, PP_PLACEHOLDER.SUBTITLE) and align == "left":
+            if ph in (PP_PLACEHOLDER.CENTER_TITLE, PP_PLACEHOLDER.SUBTITLE) and align is None:
                 align = "center"  # PowerPoint's default for title-slide placeholders
-            anchor = sh.text_frame.vertical_anchor
-            valign = "center" if anchor == MSO_ANCHOR.MIDDLE or (anchor is None and ph in (PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE)) \
-                else "bottom" if anchor == MSO_ANCHOR.BOTTOM else "top"
-            family = self.box_look(sh.text_frame)["family"]
-            out.append(model.text(x, y, w, h, md, size * self.pt, colour=colour or "#000000", align=align,
-                                  valign=valign, family=family, **extra))
+            anchor = self.styles.body_props(sh).get("anchor")  # its own, else its layout's or master's
+            valign = "center" if anchor == "ctr" or (anchor is None and ph in (PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE)) \
+                else "bottom" if anchor == "b" else "top"
+            out.append(model.text(x, y, w, h, md, size * self.pt, colour=box["colour"] or "#000000", align=align or "left",
+                                  valign=valign, family=box["family"], **self.box_extra(box), **extra))
 
     def group_transform(self, group, outer):
         gx, gy, gw, gh = outer(group)
@@ -391,6 +453,14 @@ class Converter:
         def inner(sh):
             return (gx + ((sh.left or 0) - cx0) * sx, gy + ((sh.top or 0) - cy0) * sy, (sh.width or 0) * sx, (sh.height or 0) * sy)
         return inner
+
+    def outline(self, sh):
+        """A picture's outline (<a:ln> on it) as the figure's border."""
+        colour, width = self.line(sh)
+        if not width or colour == "transparent":
+            return {}
+        dash = pptx_draw.dash_of(sh._element)
+        return {"borderCol": colour, "borderWidth": round(width, 1), "borderStyle": dash if dash != "solid" else "solid"}
 
     def connector(self, sh, xf, extra):
         x, y, w, h = xf(sh)
@@ -434,7 +504,7 @@ class Converter:
             if ln.find("a:tailEnd", NS) is not None and ln.find("a:tailEnd", NS).get("type", "none") != "none":
                 end = "arrow"
         return model.path([p0, p1], stroke=colour if colour != "transparent" else "#000000", width=width or 2,
-                          start=start, end=end, **extra)
+                          start=start, end=end, dash=pptx_draw.dash_of(sh._element), **extra)
 
     def table(self, sh, x, y, w, h, extra):
         """A table element: the cells (Markdown), PowerPoint's header row and banded rows."""
@@ -517,7 +587,7 @@ class Converter:
     def drawing(self, sh, d, box, extra, arrows=(False, False), extent=None):
         """A shape drawn as an SVG picture (pptx_draw.py) -> a figure element."""
         extra = {k: v for k, v in extra.items() if k != "rotate"}  # the picture holds its turn
-        fill = self.fill(sh)
+        fill = self.fill(sh, flat=True)
         stroke, sw = self.line(sh)
         svg, (fx, fy, fw, fh) = pptx_draw.svg_picture(d, box, sh._element, fill, stroke, sw, arrows, extent)
         return model.figure(fx, fy, fw, fh, self.save_svg(svg), **extra)
@@ -534,6 +604,11 @@ class Converter:
                 c = self.colour(f.fore_color)
                 if c and c != "#ffffff":
                     return model.shape(0, 0, self.W, self.H, fill=c, locked="yes")
+            if f.type == MSO_FILL.GRADIENT:
+                grad = holder._element.find(".//p:bg/p:bgPr/a:gradFill", NS)
+                g = self.styles.gradient(grad) if grad is not None else None
+                if g:
+                    return model.shape(0, 0, self.W, self.H, fill=g, locked="yes")
         except Exception:
             pass
         return None
