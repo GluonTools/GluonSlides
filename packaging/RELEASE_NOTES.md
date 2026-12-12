@@ -1,3 +1,18 @@
+## What's new in 0.6.4
+
+**Share a talk as a zip.** The new **📦 Zip** button (next to HTML and PDF) puts the project in one `.zip` for a colleague who has GluonSlides: the `.gl` file, the files it links to (a site's pages), and every figure, data file, library, font, `macros.tex` and `bibliography.bib` it uses, so the same talk opens and builds on their computer. Files the talk uses from elsewhere on your computer are copied in. You choose what happens to the copies that follow a file elsewhere (a figure kept in sync with your script's output, a linked table):
+
+- **Only local files** (the default): only the copies go, and nothing in the zip tells how your folders are organised.
+- **Relative paths**: they keep following, written relative to the project (`../../results/plot.png`), so on a computer laid out the same they still update.
+
+A report lists what was removed or rewritten, files not found, and fonts installed only on your computer.
+
+- **No paths in an exported HTML.** Pictures and data are embedded, and plots no longer carry the paths of their data files and originals.
+- **Right-click in the source view** opens the folder of the file path under the pointer (a figure, a data file, an import), the file itself when it is in the project, or the folder of the `.gl` file.
+- Figures and data linked with a relative path (`../results/plot.png`) now follow their original too.
+- When a master slide is edited from the properties panel, every slide's thumbnail shows the change at once (they could stay stale).
+- Under the hood, the editor was reorganised so that every change goes through one path and the screen redraws what the change touched; this makes the next features safer to build.
+
 ## What's new in 0.6.3
 
 **Large talks are fast again.** On a 57-slide seminar with 40 plots and 28 figures, going to another slide took 4 to 7 seconds; it now takes a few hundredths of a second, and the talk opens about four times sooner. Only the thumbnails you can see are drawn, and one is drawn again only when what it shows changed; a plot is computed once and shared by the slide and its thumbnail; texts and formulas already typeset are reused; pictures are read in the background after the first slides show. Moving with the arrow keys keeps the current thumbnail in view, and in the source view the slide follows the cursor once it stops (holding an arrow key no longer redraws at every object it passes).
@@ -8,17 +23,6 @@
 - Selecting an object on a slide with plots no longer computes the plots again (a click on a slide with step-by-step curves went from a third of a second to a few hundredths).
 - The source view closes when another project is opened or shown (it showed the previous one).
 - If something looks wrong on screen, Ctrl+K → *Draw without caches* draws everything again each time: if the problem goes away, please report it.
-
-## What's new in 0.6.2
-
-**Sliders that start where you set them.** A slide's inputs (sliders, number boxes) start at their own value each time the slide is shown. Several sliders of one variable on different slides each keep their own start (the last one in the file used to win for all). The editor, the thumbnails, the exported HTML and its PDF all show each slide so; a value moved by hand carries on to the next slides that have no input of that name.
-
-**Plots follow sliders without blinking.** A heatmap no longer flashes empty while it redraws, and a plot is drawn again only when a variable it uses changes.
-
-- A slider's or number box's step size is now `increment:`, and `step:` is the click it appears at, as for any other object (older files with only `step:` still work).
-- A connector's own visible condition hides it even while the objects it joins are shown.
-- A script plot's title follows the variables; axis limits given the wrong way round are swapped, with a note.
-- Plot legends: a label no longer carries paragraph margins, so the rows of a legend sit close together.
 
 Everything new in 0.6.0 (pages and sites, one file in several versions and languages, links and buttons, the search box…) is described on [its release page](https://github.com/agussomacal/GluonSlides/releases/tag/v0.6.0).
 
