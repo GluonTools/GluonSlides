@@ -15,7 +15,7 @@
 // ============================================================
 
 import { builtinMacro } from '../../core/builtinMacros.js';
-import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady } from '../../core/state.js';
+import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady, pyApi } from '../../core/state.js';
 import { looksLikeGl } from '../../core/gl/glformat.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
@@ -33,6 +33,8 @@ import { setDocumentDirectives } from '../../code-editor/tokenizer.js';
 import './providers/index.js'; // what the code editor knows of the project
 import { docTypeDirectives, docTypeBodyDirectives } from '../../core/gl/doctypes.js';
 import { findGlTargetLine, findTargetAtLine, formatTargetLabel, parseIdValue } from './glNavigation.js';
+import { openMenu } from './contextMenu.js';
+import { pathAt, insideProject } from './pathAt.js';
 import {
     getSettings,
     loadSettings,
@@ -176,6 +178,13 @@ function buildDrawer() {
             syncProjectChrome();
             renderEditor();
             refreshFromState({ force: true });
+        },
+        // right-click: a file path there (Open file, Open containing folder), this file's folder
+        onContextMenu: (where, e) => {
+            const entries = fileMenu(where);
+            if (!entries.length) return; // the browser's own menu
+            e.preventDefault();
+            openMenu({ x: e.clientX, y: e.clientY }, entries);
         },
         // Ctrl+click (the providers say on what): a variable, a macro, a layout or an imported file: its definition
         onDefinition: (ref) => {
@@ -450,7 +459,34 @@ function followSelection() {
     currentTarget = { slideId: slide.id, elementId: el ? el.id : group };
 }
 
+/**
+ * The source view's right-click menu: on a file path (a figure, a data
+ * file, an imported library, an original kept in sync), Open file (a file
+ * of the project only: a path written in a shared file may name anything)
+ * and Open containing folder; anywhere, the folder of the file shown.
+ */
+function fileMenu({ ch, text }) {
+    const api = pyApi();
+    const folder = state.projectFolder;
+    if (!api || !folder || typeof api.open_containing_folder !== 'function') return [];
+    const failed = (res) => { if (!res || !res.success) flashSaveIndicator((res && res.error) || 'Could not open it'); };
+    const entries = [];
+    const path = pathAt(text, ch);
+    if (path) {
+        if (insideProject(path)) entries.push({ icon: '↗', label: `Open ${path}`, run: async () => failed(await api.open_project_file(folder, path)) });
+        entries.push({ icon: '📁', label: `Open the folder of ${path}`, run: async () => failed(await api.open_containing_folder(folder, path)) });
+    }
+    // the file shown: the project's .gl, or a library of it (the user's layouts live in the settings folder: not offered)
+    const shown = activeFile === 'project' ? null : activeFile;
+    if (!shown || !shown.startsWith('~')) {
+        const name = shown || (state.projectPath ? state.projectPath.split(/[\\/]/).pop() : 'the project');
+        entries.push({ icon: '📂', label: `Open containing folder (${name})`, run: async () => failed(await api.open_containing_folder(folder, shown || '.')) });
+    }
+    return entries;
+}
+
 // ---------- Public API ----------
+
 
 export function openGlInspector(target = {}) {
     activeFile = 'project';

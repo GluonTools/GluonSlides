@@ -60,6 +60,7 @@ import { renameCurrentSlide } from './types/slides/editor/slideList.js';
 import { editMaster, newMaster, leaveMaster, deleteEditedMaster } from './types/slides/editor/masters.js';
 import { initGlInspector } from './editor/inspector/index.js';
 import { exportHtmlChoice, exportPdfChoice } from './ui/exportMenu.js';
+import { openShareZip } from './ui/shareZip.js';
 import { openTranslations } from './editor/translations.js';
 import { startPresentation } from './ui/present.js';
 import { startPreview } from './ui/preview.js';
@@ -99,6 +100,7 @@ const clickActions = {
     'toggle-dark-mode': toggleDarkMode,
     'export-html': exportHtmlChoice,
     'export-pdf': exportPdfChoice,
+    'share-zip': openShareZip,
     'present': () => startPresentation(),
     'preview': () => startPreview(),
     'help': (arg) => runHelp(arg),

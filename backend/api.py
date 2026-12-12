@@ -9,7 +9,7 @@ import webbrowser
 
 import webview
 
-from . import __version__, desktop, dialogs, figures, fonts, pdf_export, project_io, projectfiles, tables, updates, user_settings, variables
+from . import __version__, desktop, dialogs, figures, fonts, pdf_export, project_io, projectfiles, share_zip, tables, updates, user_settings, variables
 from .presentation import Presentation
 
 
@@ -137,6 +137,15 @@ class Api:
         if not path.lower().endswith(ext):
             path = os.path.splitext(path)[0] + ext
         return project_io.write_file(path, content)
+
+    def save_share_zip(self, files, texts, folders=None, default_filename="project.zip", start_dir=None):
+        """Save dialog, then the project to share as a .zip (planned by export/share.js)."""
+        path = dialogs.ask_save(default_filename, ("ZIP Files (*.zip)", "All Files (*.*)"), start_dir)
+        if not path:
+            return _cancelled()
+        if not path.lower().endswith(".zip"):
+            path += ".zip"
+        return share_zip.write_share_zip(path, files, texts, folders)
 
     def save_text_file(self, folder_path, filename, content):
         """Silently save a text file inside the given folder."""
@@ -277,6 +286,19 @@ class Api:
             if os.path.isdir(path) is False and not os.path.exists(path):
                 return {"success": False, "error": f"{rel}: not found"}
             return project_io.open_file_with_system(path)
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def open_containing_folder(self, project_folder, path):
+        """Opens the folder holding `path` (relative to the project folder, or absolute) in the
+        system's file manager. Only a folder is ever opened: a path written in a shared file
+        may name anything, and opening a folder runs nothing."""
+        try:
+            full = os.path.abspath(path if os.path.isabs(path) else os.path.join(project_folder or "", path))
+            folder = full if os.path.isdir(full) else os.path.dirname(full)
+            if not os.path.isdir(folder):
+                return {"success": False, "error": f"{path}: its folder was not found"}
+            return project_io.open_file_with_system(folder)
         except Exception as e:
             return {"success": False, "error": str(e)}
 

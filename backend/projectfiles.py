@@ -30,6 +30,15 @@ def _inside(path, folder):
     return os.path.commonpath([path, folder]) == folder
 
 
+def original_path(project_folder, original):
+    """An original's absolute path: as written when absolute, else relative to the
+    project folder (a project shared with relative paths: ../results/plot.png)."""
+    original = os.path.expanduser(original or "")
+    if not original or os.path.isabs(original):
+        return original
+    return os.path.abspath(os.path.join(project_folder or "", original))
+
+
 def file_hash(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:

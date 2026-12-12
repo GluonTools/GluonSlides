@@ -159,6 +159,21 @@ function overlays(el, spec0, rx) {
     return html;
 }
 
+/**
+ * The spec an exported file carries: no path of the computer it was made
+ * on. A layer's rows are in it (table), so its file's original is dropped
+ * and its file named only (a file not read still says which).
+ */
+function withoutPaths(spec) {
+    return {
+        ...spec,
+        layers: (spec.layers || []).map(l => {
+            const { original, ...rest } = l;
+            return rest.data ? { ...rest, data: String(rest.data).replace(/^.*[\\/]/, '') } : rest;
+        }),
+    };
+}
+
 function markup(el, spec, vars, rx) {
     return `${plotSvg(spec, vars)}${overlays(el, spec, rx)}`;
 }
@@ -178,6 +193,6 @@ export const PlotRender = {
 
     exportInner(el, { rx }) {
         const spec = plotSpec(el, rx);
-        return `<div class="gl-plot" data-gl-plot="${escapeHtml(JSON.stringify(spec))}" style="position:absolute; inset:0;">${markup(el, spec, rx.vars(), rx)}</div>`;
+        return `<div class="gl-plot" data-gl-plot="${escapeHtml(JSON.stringify(withoutPaths(spec)))}" style="position:absolute; inset:0;">${markup(el, spec, rx.vars(), rx)}</div>`;
     },
 };
