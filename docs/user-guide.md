@@ -547,7 +547,7 @@ The version's name is also a variable (`lang`, `audience`): `visible:"=audience 
 
 ### Several projects: tabs
 
-Opening, creating or importing a project while one is open puts it in a **tab** of its own (the strip at the top; **+** opens the start screen for another one, **×** or **Ctrl+W** closes, **Ctrl+Tab** goes to the next). Opening a project that is open already shows its tab. Leaving a tab saves its project; each keeps its own undo history. Objects and slides **copied in one tab paste into another** with what they use: figures and images in text are copied into the project's `figures/` (still following their original), linked tables into `data/`, and macro definitions, named styles and theme colours the project lacks are added.
+Opening, creating or importing a project while one is open puts it in a **tab** of its own (the strip at the top; **+** opens the start screen for another one, **×** or **Ctrl+W** closes, **Ctrl+Tab** goes to the next). Opening a project that is open already shows its tab. Leaving a tab saves its project; each keeps its own undo history. Objects and slides **copied in one tab paste into another** with what they use: figures and images in text are copied into the project's `figures/` (still following their original), linked tables into `data/`, and macro definitions, named styles, the functions and text styles their words call, and theme colours the project lacks are added.
 
 ## Help and shortcuts
 

@@ -16,12 +16,16 @@ const app = (fn, arg) => page.evaluate(fn, arg);
 const A = `.project {Alpha} version:2 width:1920 height:1080 nextid:20
 .palette brand:#ff5500
 .style.text {big} fontSize:80
+.style.text {imp} fontColor:#cc0000
+.function {hl}
+\tbody:
+\t\\.imp {.body}
 .define {card} width:400 height:300
 \t.shape name:back x:0 y:0 width:400 height:300 bg:@brand
 .slide {Alpha one} id:1
 .figure id:2 x:100 y:100 width:400 height:300 filePath:figures/plot.png
 .text id:3 style:big x:600 y:100 width:800 height:200 fontColor:@brand
-\tStyled text
+\tStyled .hl {text}
 .macro.card id:4 x:100 y:500 width:400 height:300
 `;
 const B = `.project {Beta} version:2 width:1920 height:1080 nextid:10
@@ -92,10 +96,11 @@ await page.waitForTimeout(600);
 const pasted = await app(async () => {
     const { state } = await import('/tests/e2e/page-api.js');
     const els = state.slides[0].elements;
-    return { types: els.map(e => e.type), fig: els.find(e => e.type === 'figure'), macro: Object.keys(state.macros), styles: state.styles, palette: state.palette };
+    return { types: els.map(e => e.type), fig: els.find(e => e.type === 'figure'), macro: Object.keys(state.macros), styles: state.styles, palette: state.palette, functions: state.functions };
 });
 check('pasted in the other project', JSON.stringify(pasted.types) === '["text","figure","text","macro"]', JSON.stringify(pasted.types));
 check('the figure file is copied into this project', JSON.stringify(await app(() => window.__imports)) === JSON.stringify([['/p/Beta', '/p/Alpha/figures/plot.png']]) && pasted.fig.filePath === 'figures/plot.png' && pasted.fig.x === 100, JSON.stringify(await app(() => window.__imports)));
+check('a function called in the words, and the text style its body calls, come along', pasted.functions && pasted.functions.hl && pasted.styles.text && pasted.styles.text.imp && pasted.styles.text.imp.fontColor === '#cc0000', JSON.stringify([pasted.functions, pasted.styles]));
 check('the macro, the named style and the theme colour come along', pasted.macro.includes('card') && pasted.styles.text && pasted.styles.text.big && (pasted.palette || []).some(p => p.name === 'brand' && p.color === '#ff5500'), JSON.stringify([pasted.macro, pasted.styles, pasted.palette]));
 
 // + : the start screen; going back drops the empty tab
