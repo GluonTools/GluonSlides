@@ -28,7 +28,7 @@ function defineGluonMode(CodeMirror) {
                 const scanned = scanGlLine(stream.string, st.inElementBody);
                 st.inElementBody = scanned.inElementBody;
                 // a plot's body: its formulas use variables by name
-                if (/^\S/.test(stream.string)) st.plot = /^\.element\.plot\b/.test(stream.string);
+                if (/^\S/.test(stream.string)) st.plot = /^\.(?:element\.)?plot\b/.test(stream.string);
                 const vars = typeof opts.variables === 'function' ? opts.variables() : null;
                 st.queue = markVariables(scanned.tokens.filter(t => t.value !== ''), vars, st.plot && /^\s/.test(stream.string));
                 // settings given by formulas (x:"=860 + 300*mu"): their variables too

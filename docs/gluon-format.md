@@ -99,7 +99,7 @@ The header. One per file.
 |---|---|---|---|
 | `{…}` | text | `Untitled Project` | the project's name (`\presentationtitle`) |
 | `type` | `slides` (also `slide`), `page`, `site` | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes); for a page: [`.page`](#page); a site holds none: [`.home`, `.entry`](#site)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
-| `glversion` | `2` | `2` | the edition of the Gluon format the file is written in (so a later GluonSlides can recognise older files); older files write it `version:2`, still read |
+| `glversion` | `2` | `2` | the edition of the Gluon format the file is written in (so a later GluonSlides can recognise older files); older files write it `version:2`, still read. A GluonSlides refuses a file of an edition newer than it reads, with a message saying to update, instead of reading it wrong (0.6.4 reads up to 3: elements written by their type alone) |
 | `width`, `height` | pixels | `1920`, `1080` | slide size |
 | `grid` | pixels, `0` = off | `20` | the editor's snapping grid |
 | `darkmode` | `yes` / `no` | `no` | the editor's dark mode |
@@ -480,6 +480,8 @@ Files are found from the site's folder (`talks/talk.gl`, `../other/x.gl`). Expor
 ### `.element.<type>`
 
 An element of a slide or master: `.element.text`, `.element.shape`, `.element.figure`, `.element.path`, `.element.columns`, `.element.table`, `.element.group`. Its parameters are described below. An element of a type the app doesn't know is kept as it is: its parameters are written back unchanged.
+
+An element can also be written by its type alone: `.text …` is `.element.text …`, `.shape …` is `.element.shape …`, and so on for every type (not `.macro`, a directive of its own), in a group's body too. Inside a plot's body, `.text` and `.line` stay its layers. Since 0.6.4 both forms are read; the app still writes the long one, and will write the short one from the next version (a file written so can't be opened by 0.6.3 and earlier).
 
 ### `.define` and `.macro.<name>`
 

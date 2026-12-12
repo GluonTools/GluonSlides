@@ -12,15 +12,28 @@ const LANGUAGE_STRUCTURAL = ['project', 'function', 'var', 'vars', 'import', 'de
 let STRUCTURAL_DIRECTIVES;
 let DIRECTIVE_HEAD_RE;
 let BODY_DIRECTIVE_RE; // lines after these directives are an element body (text, points, children)
+let DOC_WORDS = [];
+let DOC_BODY_WORDS = [];
+// elements written by their type alone (.text … as .element.text …), given by setElementDirectives
+let ELEMENT_WORDS = new Set(['text', 'shape', 'figure', 'plot', 'table', 'columns', 'path', 'group', 'slider', 'choice', 'checkbox', 'numberbox', 'textbox', 'animation', 'button', 'stepper', 'colorkey', 'glue']);
 
 /**
  * The directives the document types add (words), and those of them whose
  * indented lines are a body (a slide's .notes). Until called: the slides type's.
  */
 export function setDocumentDirectives(words, bodyWords = []) {
+    DOC_WORDS = words;
+    DOC_BODY_WORDS = bodyWords;
     STRUCTURAL_DIRECTIVES = new Set([...LANGUAGE_STRUCTURAL, ...words]);
-    DIRECTIVE_HEAD_RE = new RegExp(`^\\.(${['element', 'macro', ...STRUCTURAL_DIRECTIVES].join('|')})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
-    BODY_DIRECTIVE_RE = new RegExp(`^\\.(element|macro|define)[.\\s{]|^\\.(${['define', ...bodyWords].join('|')})$`);
+    const elements = [...ELEMENT_WORDS].filter(w => !STRUCTURAL_DIRECTIVES.has(w));
+    DIRECTIVE_HEAD_RE = new RegExp(`^\\.(${['element', 'macro', ...elements, ...STRUCTURAL_DIRECTIVES].join('|')})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
+    BODY_DIRECTIVE_RE = new RegExp(`^\\.(element|macro|define)[.\\s{]|^\\.(${[...elements].join('|')})(?=\\s|$)|^\\.(${['define', ...bodyWords].join('|')})$`);
+}
+
+/** The element types written alone as directives (.text …); the app passes core/gl/glformat.js shortElementTypes. */
+export function setElementDirectives(types) {
+    ELEMENT_WORDS = new Set(types);
+    setDocumentDirectives(DOC_WORDS, DOC_BODY_WORDS);
 }
 setDocumentDirectives(['section', 'master', 'slide', 'notes'], ['notes']);
 const OVERRIDE_HEAD_RE = /^::[A-Za-z][\w-]*/;   // ::name inside a .macro.* instance
@@ -87,7 +100,7 @@ function tokenizeDirectiveLine(line) {
     const kind = headMatch[1];
     const headText = headMatch[0];
 
-    if (kind === 'element' || kind === 'macro') {
+    if (kind === 'element' || kind === 'macro' || (ELEMENT_WORDS.has(kind) && !STRUCTURAL_DIRECTIVES.has(kind))) {
         tokens.push({ type: 'directive-element', value: headText });
     } else if (STRUCTURAL_DIRECTIVES.has(kind)) {
         tokens.push({ type: 'directive-struct', value: headText });
@@ -173,7 +186,8 @@ export function tokenizeGlLine(line, { inElementBody = false } = {}) {
         return [{ type: 'comment', value: s }];
     }
 
-    if (DIRECTIVE_HEAD_RE.test(trimmedStart)) {
+    // inside a body, a plot's layer or a table's part (.text, .line, .data…) before an element of that name
+    if (DIRECTIVE_HEAD_RE.test(trimmedStart) && !(inElementBody && trimmedStart !== line && SUB_HEAD_RE.test(trimmedStart))) {
         return tokenizeDirectiveLine(s);
     }
 
@@ -193,7 +207,8 @@ export function tokenizeGlLine(line, { inElementBody = false } = {}) {
 export function scanGlLine(line, inElementBody) {
     const trimmedStart = line.replace(/^[ \t\u200B-\u200D\uFEFF]+/, '');
 
-    if (DIRECTIVE_HEAD_RE.test(trimmedStart)) {
+    // inside a body, a plot's layer or a table's part (.text, .line, .data…) before an element of that name
+    if (DIRECTIVE_HEAD_RE.test(trimmedStart) && !(inElementBody && trimmedStart !== line && SUB_HEAD_RE.test(trimmedStart))) {
         return {
             tokens: tokenizeGlLine(line, { inElementBody: false }),
             inElementBody: BODY_DIRECTIVE_RE.test(trimmedStart),

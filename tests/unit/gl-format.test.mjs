@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { REPO_DIR, loadLanguages } from './helpers.mjs';
 
 await loadLanguages();
-const { parseGl, serializeGl, parseGlParams, formatGlParams, looksLikeGl } = await import('../../core/gl/glformat.js');
+const { parseGl, serializeGl, parseGlParams, formatGlParams, looksLikeGl, GL_FORMAT_READS } = await import('../../core/gl/glformat.js');
 
 const FIXTURES = join(REPO_DIR, 'tests', 'e2e', 'fixtures');
 const fixtures = readdirSync(FIXTURES).filter(f => f.endsWith('.gl'));
@@ -59,4 +59,37 @@ test('a .gl text is recognised; other text is not', () => {
 
 test('a file of a type this version cannot read: said, not read as something else', () => {
     assert.throws(() => parseGl('.project {X} version:2 type:no-such-type\n'), /no-such-type/);
+});
+
+test('elements written by their type alone (.text …) read as .element.text …', () => {
+    const long = readFileSync(join(FIXTURES, 'everything.gl'), 'utf-8');
+    const short = long.replace(/^\.element\.(?!macro\b)([\w-]+)/gm, '.$1');
+    assert.notEqual(short, long);
+    assert.deepEqual(parseGl(short), parseGl(long));
+    // inside a group's body too, and a plot's .text layer stays a layer
+    const text = '.project {S} version:2 width:1920 height:1080 grid:20 nextid:20\n.slide {A} id:1\n.group id:2 x:0 y:0 width:400 height:300\n\t.text id:3 x:0 y:0 width:100 height:50\n\t\tInside\n.plot id:4 x:0 y:0 width:800 height:600\n\t.text x:1 y:2\n\tA label\n';
+    const p = parseGl(text);
+    const [group, plot] = p.slides[0].elements;
+    assert.equal(group.children[0].type, 'text');
+    assert.equal(group.children[0].content, 'Inside');
+    assert.equal(plot.type, 'plot');
+    assert.match(plot.code, /^\.text x:1 y:2\nA label$/);
+    assert.throws(() => parseGl('.project {S} version:2\n.slide {A} id:1\n.text.big id:2\n'), /\.text\.big: an element is \.text/);
+});
+
+test('the source view colours .text as an element directive, a plot\'s .text as a layer', async () => {
+    const { scanGlLine } = await import('../../code-editor/tokenizer.js');
+    const el = scanGlLine('.text id:3 x:0', false);
+    assert.equal(el.tokens[0].type, 'directive-element');
+    assert.equal(el.inElementBody, true);
+    const layer = scanGlLine('\t.text x:1 y:2', true);
+    assert.equal(layer.tokens.find(t => t.value === '.text').type, 'directive-struct');
+});
+
+test('a file of a newer edition is refused before it is read, saying to update', () => {
+    const newer = `.project {N} glversion:${GL_FORMAT_READS + 1} width:1920 height:1080\n.slide {A} id:1\n.text id:2 x:0 y:0 width:10 height:10\n\tHi\n`;
+    assert.throws(() => parseGl(newer), /written by a newer GluonSlides.*Please update/);
+    // the editions it reads open (3: the short elements)
+    assert.equal(parseGl(newer.replace(`glversion:${GL_FORMAT_READS + 1}`, 'glversion:3')).slides[0].elements[0].content, 'Hi');
+    assert.equal(parseGl(newer.replace(`glversion:${GL_FORMAT_READS + 1}`, 'version:2')).slides[0].elements.length, 1);
 });

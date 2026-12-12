@@ -16,7 +16,7 @@
 
 import { builtinMacro } from '../../core/builtinMacros.js';
 import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady, pyApi } from '../../core/state.js';
-import { looksLikeGl } from '../../core/gl/glformat.js';
+import { looksLikeGl, shortElementTypes } from '../../core/gl/glformat.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
 import {
@@ -29,7 +29,7 @@ import { renderEditor } from '../editor.js';
 import { undo, redo } from '../../editor-core/history.js';
 import { pageHook } from '../docEditor.js';
 import { createGlCodeEditor } from '../../code-editor/codeEditor.js';
-import { setDocumentDirectives } from '../../code-editor/tokenizer.js';
+import { setDocumentDirectives, setElementDirectives } from '../../code-editor/tokenizer.js';
 import './providers/index.js'; // what the code editor knows of the project
 import { docTypeDirectives, docTypeBodyDirectives } from '../../core/gl/doctypes.js';
 import { findGlTargetLine, findTargetAtLine, formatTargetLabel, parseIdValue } from './glNavigation.js';
@@ -167,6 +167,7 @@ function buildDrawer() {
     document.body.appendChild(drawer);
 
     // the document types' own directives (.slide, .master…) coloured as directives
+    setElementDirectives(shortElementTypes());
     setDocumentDirectives(docTypeDirectives(), docTypeBodyDirectives());
     editor = createGlCodeEditor(drawer.querySelector('.gl-code-editor'), {
         tabSize: getSettings().tabSize,
