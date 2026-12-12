@@ -33,6 +33,7 @@ import { TableLang, STYLE_KEYS, splitRow, rowsOf, stylesOf } from './table.lang.
 import { TableRender, buildTable, colCount, shares, findStyle, cellStyle, formatNumber } from './table.render.js';
 import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
+import { styleNames } from '../../core/defaults.js';
 import { fontOptions } from '../text/text.js';
 import { busy } from '../host.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
@@ -659,6 +660,14 @@ const TableElement = {
                     ${btn('clearStyle', '', '✕', `Clear the style of the ${scopeName}`)}
                 </div>
             </div>
+            ${styleNames('text').length ? `
+            <div class="prop-group">
+                <label title="A text style of the project (Project settings → Styles): its font, size, colour… on the ${scopeName}">Text style</label>
+                <select class="prop-control" data-table-style="style">
+                    <option value="">none</option>
+                    ${styleNames('text').map(n => `<option value="${escapeHtml(n)}" ${st.style === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+                </select>
+            </div>` : ''}
             <div class="prop-row">
                 <div class="prop-group">
                     <label>Text colour</label>

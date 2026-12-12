@@ -7,13 +7,14 @@
 //   	.data {data/runs.csv} sync:yes rows:20
 //   	.widths 2,1,1
 //   	.col 2 align:right format:.2f
+//   	.row 1 style:important        (a text style: its settings on words)
 //   	| Run | Loss | Time |
 // ============================================================
 
 import { registerElementLang, BOX, BOX_STYLE, TEXT_STYLE } from '../../core/gl/elements.js';
 
 /** What a cell, row or column style may set. */
-export const STYLE_KEYS = ['bold', 'italic', 'color', 'bg', 'align', 'format'];
+export const STYLE_KEYS = ['style', 'bold', 'italic', 'color', 'bg', 'align', 'format'];
 
 export function quote(v) {
     return /[\s"]/.test(v) ? `"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"` : v;

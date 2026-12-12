@@ -91,7 +91,7 @@ Older projects store every value in each element; *Use project defaults for exis
 
 ### Styles and theme colors
 
-**Named styles** (Project settings → *Styles*) are reusable looks such as *title* or *caption*, for text, shapes and lines. Pick one in the properties panel (**Style**); **＋** next to it turns the selected element's look into a new style. Changing a style updates every element using it. The cascade is: element's own value → its style → project default → built-in. Field tags in the panel show where an inherited value comes from (the style's name, or *default*).
+**Named styles** (Project settings → *Styles*) are reusable looks such as *title* or *caption*, for text, shapes and lines. A text style named *h1* … *h6* is the look of that level of Markdown heading (`#`, `##`…) in every text; a table's row, column or cell (**Text style** in its panel) and a plot's labels (**Labels' text style**) can take a text style too. Pick one in the properties panel (**Style**); **＋** next to it turns the selected element's look into a new style. Changing a style updates every element using it. The cascade is: element's own value → its style → project default → built-in. Field tags in the panel show where an inherited value comes from (the style's name, or *default*).
 
 **Headings** in a text (lines starting with `#`, `##`, `###`) are, as in browsers, twice and one and a half times the text's font size. Project settings → *Defaults* → *Headings* sets other sizes (times the font size) and a colour for them, in every text of the project (`.markdown h1:1.6 h2:1.3 color:@primary` in `.gl`; a theme library can hold it too).
 

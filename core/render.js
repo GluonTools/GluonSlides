@@ -14,7 +14,7 @@ import { ElementRegistry } from './registry.js';
 import { fontStack } from './fonts.js';
 import { forDrawing, styleNames, getStyle, functionNames, getFunction } from './defaults.js';
 import { applyTextCommands, textColor } from './textCommands.js';
-import { expandInlineCalls } from './inlineCalls.js';
+import { expandInlineCalls, inlineCss } from './inlineCalls.js';
 import { protectCode } from './codeSpans.js';
 import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles, textMarksCss } from './draw.js';
 import { renderContext } from './renderContext.js';
@@ -201,18 +201,29 @@ if (typeof document !== 'undefined') {
 export function applyInlineCalls(text, p = state) {
     const src = String(text ?? '');
     if (!src.includes('{') || !src.includes('.')) return src;
+    const ctx = inlineContext(p);
+    const { text: withoutMath, pieces } = protectMath(src);
+    return expandInlineCalls(withoutMath, ctx)
+        .replace(MATH_TOKEN_RE, (t, i) => (pieces[Number(i)] !== undefined ? pieces[Number(i)] : t))
+        .split(DOLLAR_TOKEN).join('\\$');
+}
+
+/** What core/inlineCalls.js needs of project p: its calls, functions, text styles, colours and fonts. */
+function inlineContext(p) {
     const names = new Set([...styleNames('text', p), ...functionNames(p)]);
-    const ctx = {
+    return {
         isCall: (name) => name === 'style' || names.has(name),
         fn: (name) => getFunction(name, p),
         style: (name) => getStyle('text', name, p),
         color: (v) => textColor(v, p),
         family: (f) => fontStack(f),
     };
-    const { text: withoutMath, pieces } = protectMath(src);
-    return expandInlineCalls(withoutMath, ctx)
-        .replace(MATH_TOKEN_RE, (t, i) => (pieces[Number(i)] !== undefined ? pieces[Number(i)] : t))
-        .split(DOLLAR_TOKEN).join('\\$');
+}
+
+/** A text style's settings on words, as CSS ('' when there is no such style): headings, table cells, plot labels. */
+export function textStyleCss(name, p = state) {
+    const st = name ? getStyle('text', name, p) : null;
+    return st ? inlineCss(st, inlineContext(p)) : '';
 }
 
 export function renderMarkdownAndKatex(element, rawText, p = state) {

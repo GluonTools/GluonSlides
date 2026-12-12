@@ -154,6 +154,8 @@ Headings in a text's Markdown (`#`, `##` …): their size, times the text's font
 .markdown h1:1.6 h2:1.3 color:@primary
 ```
 
+A [text style](#styletype) named `h1` … `h6` is that heading's look, over the `.markdown` line: its settings on words (`fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic`, `underline`). `.style.text {h2} fontFamily:Montserrat fontColor:@accent italic:yes`.
+
 ### `.version`
 
 Versions of the file: kinds of alternative it comes in (a language, an audience…), each with its values, the first one the default. Declared after `.project`; an element says what differs in a version in its body (below). The name is also a variable, whose value is the version shown (`visible:"=audience == 'expert'"`).
@@ -768,7 +770,7 @@ Body lines:
 | `.row N …`, `.col N …`, `.cell R,C …` | the style of row N, column N, or the cell in row R, column C (counting from 1) |
 | `\| a \| b \|` | a row of cells |
 
-Style parameters: `bold:yes`, `italic:yes`, `color:<colour>`, `bg:<colour>`, `align:left|center|right`, and, for columns, `format`: `%.2f` (fixed), `%.3e` (scientific), `%.4g` (significant digits), `%d` (whole number), `%.1%` (percent). Formats apply only to cells that are numbers.
+Style parameters: `style:<text style>` (a [text style](#styletype)'s settings on words, the other parameters over it), `bold:yes`, `italic:yes`, `color:<colour>`, `bg:<colour>`, `align:left|center|right`, and, for columns, `format`: `%.2f` (fixed), `%.3e` (scientific), `%.4g` (significant digits), `%d` (whole number), `%.1%` (percent). Formats apply only to cells that are numbers.
 
 Cells hold Markdown and math. In a cell, `|` is written `\|` and a line break `<br>`. The cells are always written, also for a linked table, so the file is complete on its own.
 
@@ -821,6 +823,7 @@ A plot: **layers** drawn on shared axes, computed from formulas and data with th
 | `xticks`, `yticks` | `pi` | numbers | ticks at multiples of π (π/2, π, 3π/2…) |
 | `aspect` | `equal` | | the same unit on x and y (a circle is round); the ranges grow to fit the box |
 | `xlabel`, `ylabel` | text (Markdown and math) | | axis labels |
+| `labelStyle` | a [text style](#styletype)'s name | | the labels' and the title's look |
 | `grid` | `yes` / `no` | `yes` | grid lines |
 | `legend` | `yes` / `no` | `yes` | the legend of the layers that have a `label` |
 | `samples` | number | `400` | points computed per curve (a layer can say its own) |

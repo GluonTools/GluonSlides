@@ -81,6 +81,8 @@ export function buildTable(domEl, el, rx, { editing = null, active = null } = {}
             cell.dataset.r = String(ri + 1);
             cell.dataset.c = String(ci + 1);
             const st = cellStyle(el, ri + 1, ci + 1);
+            // a text style first (style:important), the part's own settings over it
+            if (st.style && rx.wordStyle) cell.style.cssText += rx.wordStyle(st.style);
             if (st.bold === 'yes') cell.style.fontWeight = '700';
             else if (st.bold === 'no') cell.style.fontWeight = '400';
             if (st.italic === 'yes') cell.style.fontStyle = 'italic';

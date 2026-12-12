@@ -17,6 +17,7 @@
 //   rx.colorKeyEntries(el)  a colour key's [{ key, color }]
 //   rx.color(v)  a colour value as CSS (#hex, @palette/40, …)
 //   rx.font(family)  the CSS font stack of a font family
+//   rx.wordStyle(name)  a text style's settings on words as CSS ('': none) — headings, cells, labels
 //   rx.markdown(node, text)  fills node with the text drawn (Markdown,
 //                maths, citations, fields, variables, text commands)
 //   rx.markdownHtml(text)  the same as an HTML string

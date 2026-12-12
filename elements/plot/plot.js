@@ -25,6 +25,7 @@ import { PlotRender, plotSpec, thinTable } from './plot.render.js';
 export { thinTable, plotSpec };
 import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
+import { styleNames } from '../../core/defaults.js';
 import { colorField } from '../host.js';
 import { LANGUAGES } from '../../core/liveEngine.js';
 import { layerCardsHtml, scriptEditorHtml, mountFormulaEditors, initLayerCards } from './layerCards.js';
@@ -113,6 +114,7 @@ const PlotElement = {
                 <div class="prop-group"><label>x label</label><input type="text" class="prop-control" value="${escapeHtml(el.xlabel || '')}" data-prop="xlabel"></div>
                 <div class="prop-group"><label>y label</label><input type="text" class="prop-control" value="${escapeHtml(el.ylabel || '')}" data-prop="ylabel"></div>
             </div>
+            ${styleNames('text').length ? `<div class="prop-group"><label title="A text style of the project (Project settings → Styles) for the labels and the title">Labels' text style</label><select class="prop-control" data-prop="labelStyle"><option value="">none</option>${styleNames('text').map(n => `<option value="${escapeHtml(n)}" ${el.labelStyle === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}</select></div>` : ''}
             <div class="prop-row">
                 <div class="prop-group"><label>Text size</label><input type="number" class="prop-control" min="6" value="${Number(el.fontSize) || 24}" data-prop="fontSize"></div>
                 <div class="prop-group"><label>Text and axes</label>${colorField({ 'data-prop': 'fontColor' }, el.fontColor, { allowNone: false })}</div>
