@@ -83,7 +83,7 @@ The first line of a `.gl` file says what it is:
 | File | First line | What it is | Exported as |
 |---|---|---|---|
 | Slides (the default) | `.project {My talk}` | a presentation: slides, masters, builds, presenter view | an HTML slide show, a PDF |
-| Page | `.project {Notes} type:page` | one long page, 1200 wide, as tall as its content | an HTML page (scaled to the reader's screen), a one-page PDF |
+| Page | `.project {Notes} type:page` | one long page, 1200 wide, as tall as its content | an HTML page (scaled to the reader's screen), a PDF on A4 sheets that cut no object |
 | Site | `.project {Lab notes} type:site` | a list of pages and talks, in groups | every page with the site's menu: one HTML file, or a folder |
 
 A page holds the same objects as a slide:
@@ -193,10 +193,9 @@ What comes next, roughly in order:
 - **Infinite canvas**: a new kind of document, a board without pages.
 - **Dashboards**: `gluon serve` to publish a file read-only, then buttons that set variables and run actions.
 - **The live engine split by element** (done: `core/liveEngine.js` keeps the formula language and what the core uses; the plots, the colour keys and the lines attached to shapes have their own live files, the latter one copy for the editor and the export). Later: an exported page carrying only the live files of the elements it has.
+- **TODO: what you see while typing in a box (live preview).** Editing a text box shows its source today: the format bar's A+ writes `.style fontSize:120% {…}` into the box, a colour `\textcolor{…}{…}`, bold `**…**`, and an equation stays `$\alpha$` until you leave the box. The box should show the result instead, as in Google Slides: larger words, coloured words, bold words, typeset equations; the marks stay in the `.gl` file only. The way to keep it simple is a *live preview* editor (as Obsidian, Typora and the logseq-live-math plugin do): the source is still what is edited and saved, but the marks are hidden and their look applied while the cursor is outside them; the part under the cursor shows as source (an equation becomes its LaTeX while the cursor is in it, `\alpha` turns into α once you leave it). In steps: (1) styles and colours on words (the marks hidden, the look applied); (2) Markdown (`**`, `*`, headings, lists); (3) equations typeset in place, their LaTeX shown only while editing them. Bug to fix first: Ctrl+Z right after **B** (or any format bar button) doesn't undo the mark it wrote.
 - Smaller:
-  - Ctrl+click on a `link:` in the source view opens its target;
   - site pages in the recent files;
-  - a page's PDF split into A4 sheets without cutting objects;
   - a second look at how pages reflow on narrow screens.
 
 ## Tests

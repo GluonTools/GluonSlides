@@ -3,7 +3,8 @@
 // the source: instance lines (.card …, older .macro.card) and their
 // parameters (the component's own too), ::name overrides in an instance
 // (the definition's element names, then that element's parameters), and
-// Ctrl+click on an instance or .import {file}: its definition. A provider
+// Ctrl+click on an instance or .import {file}: its definition; on a
+// link (link:target, [words](target)): where it leads. A provider
 // of the code editor.
 // ============================================================
 
@@ -74,6 +75,6 @@ export const macrosProvider = {
     },
     definition(ctx) {
         const ref = definitionRefAt(ctx.lineText, ctx.ch);
-        return ref && (ref.kind === 'macro' || ref.kind === 'file') ? ref : null;
+        return ref && ['macro', 'file', 'link'].includes(ref.kind) ? ref : null;
     },
 };

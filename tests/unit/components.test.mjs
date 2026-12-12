@@ -81,3 +81,12 @@ test('the source view: an instance line is an element with a body; Ctrl+click na
     assert.equal(definitionRefAt('.text id:3', 2), null);
     assert.equal(instanceNameOf('.function {card} width:10'), null);
 });
+
+test('Ctrl+click on a link in the source view: where it leads', async () => {
+    const { definitionRefAt } = await import('../../editor/inspector/glNavigation.js');
+    const line = '.shape id:4 x:0 y:0 width:10 height:10 link:talk.gl#results';
+    assert.deepEqual(definitionRefAt(line, line.length - 3), { kind: 'link', name: 'talk.gl#results' });
+    assert.deepEqual(definitionRefAt('.text id:5 link:"my page.gl"', 20), { kind: 'link', name: 'my page.gl' });
+    assert.deepEqual(definitionRefAt('\tSee [the method](https://example.org) here', 25), { kind: 'link', name: 'https://example.org' });
+    assert.equal(definitionRefAt(line, 3), null);
+});

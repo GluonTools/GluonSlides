@@ -151,6 +151,8 @@ const added = await app(async () => {
 check('a new object goes in the middle of the part of the page shown', Math.abs(added.y + added.h / 2 - (added.seenTop + added.seenBottom) / 2) < 30, JSON.stringify(added));
 
 // ---------- export ----------
+// the "Further down" heading across where an A4 sheet as wide as the page ends (1697): the PDF moves it to the next sheet
+await app(async () => { const { state } = await import('/core/state.js'); const el = state.slides[0].elements.find(e => e.id === 4); el.y = 1650; });
 const html = await app(async () => (await import('/export/html.js')).getExportHtmlString());
 check('export: ends at the lowest object', /id="slide-0"[^>]*height: 2800px/.test(html), (html.match(/id="slide-0"[^>]*/) || [''])[0]);
 check('export: one page, no slide viewer', /class="slide gl-page"/.test(html) && !/GluonViewer = \{ slide/.test(html) && !/nav-hint/.test(html), html.length);
@@ -169,6 +171,20 @@ await viewer.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 await viewer.waitForTimeout(500);
 const revealed = await viewer.evaluate(() => document.querySelectorAll('#slide-0 .gl-unrevealed').length);
 check('export: scrolled to, it appears', revealed === 0, String(revealed));
+// printed (its PDF): A4 sheets as wide as the page, no object cut by a sheet's end (types/page/sheets.js)
+await viewer.emulateMedia({ media: 'print' });
+const sheets = await viewer.evaluate(() => {
+    const p = document.getElementById('slide-0');
+    const S = Math.round(1200 * 297 / 210);
+    const boxes = [...p.children].filter(n => n.dataset.glid).map(n => ({ top: n.offsetTop, bottom: n.offsetTop + n.offsetHeight }));
+    const moved = [...p.children].filter(n => n.dataset.glid && Math.abs(n.offsetTop - parseFloat(n.style.top)) > 1).length;
+    return { height: p.offsetHeight, S, moved, cut: boxes.filter(b => b.bottom - b.top <= S && Math.floor(b.top / S) !== Math.floor((b.bottom - 1) / S)) };
+});
+check('PDF of a page: A4 sheets, the page as tall as its sheets', sheets.height > 0 && sheets.height % sheets.S === 0, JSON.stringify(sheets));
+check('…no object cut by a sheet\'s end: those it would cut moved to the next sheet', sheets.cut.length === 0 && sheets.moved > 0, JSON.stringify(sheets));
+const pdf = await viewer.pdf({ preferCSSPageSize: true, printBackground: true });
+const pdfPages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+check('…printed: one PDF page per sheet', pdfPages === sheets.height / sheets.S, `${pdfPages} pages, ${sheets.height / sheets.S} sheets`);
 await viewer.close();
 
 // ---------- source view: .page offered in a page only ----------

@@ -208,15 +208,15 @@ export const PAGE_TUTORIAL_GL = String.raw`# GluonSlides page tutorial
 	::lang:es
 		## Vista previa y exportación
 .text id:71 style:hint x:60 y:4560 width:1080 height:180
-	**▶ Preview** (F5) shows the page as exported, without writing anything, at full, tablet or phone width; Esc comes back. **HTML** (bottom left) exports it: **one file** with every page it links to (to send), or **a folder of files** (to put online). **PDF** prints it as one long page.
+	**▶ Preview** (F5) shows the page as exported, without writing anything, at full, tablet or phone width; Esc comes back. **HTML** (bottom left) exports it: **one file** with every page it links to (to send), or **a folder of files** (to put online). **PDF** prints it on A4 sheets, without cutting an object at a sheet's end.
 
 	To tie pages together with a menu, make a **site** (Help → Tutorial: a site).
 	::lang:fr
-		**▶ Preview** (F5) montre la page telle qu'exportée, sans rien écrire, en pleine largeur, tablette ou téléphone ; Esc pour revenir. **HTML** (en bas à gauche) l'exporte : **un seul fichier** avec toutes les pages liées (à envoyer), ou **un dossier de fichiers** (à mettre en ligne). **PDF** l'imprime en une seule longue page.
+		**▶ Preview** (F5) montre la page telle qu'exportée, sans rien écrire, en pleine largeur, tablette ou téléphone ; Esc pour revenir. **HTML** (en bas à gauche) l'exporte : **un seul fichier** avec toutes les pages liées (à envoyer), ou **un dossier de fichiers** (à mettre en ligne). **PDF** l'imprime sur des feuilles A4, sans couper un objet en fin de feuille.
 
 		Pour relier des pages par un menu, créez un **site** (Help → Tutorial: a site).
 	::lang:es
-		**▶ Preview** (F5) muestra la página como se exportará, sin escribir nada, a ancho completo, de tableta o de móvil; Esc vuelve. **HTML** (abajo a la izquierda) la exporta: **un solo archivo** con todas las páginas que enlaza (para enviar), o **una carpeta de archivos** (para publicar). **PDF** la imprime como una sola página larga.
+		**▶ Preview** (F5) muestra la página como se exportará, sin escribir nada, a ancho completo, de tableta o de móvil; Esc vuelve. **HTML** (abajo a la izquierda) la exporta: **un solo archivo** con todas las páginas que enlaza (para enviar), o **una carpeta de archivos** (para publicar). **PDF** la imprime en hojas A4, sin cortar ningún objeto al final de una hoja.
 
 		Para unir páginas con un menú, crea un **sitio** (Help → Tutorial: a site).
 

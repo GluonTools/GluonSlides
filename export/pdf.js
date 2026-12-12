@@ -154,7 +154,7 @@ export function pdfFileName(suffix = '') {
 
 /**
  * The open project as a PDF next to its .gl: printed from its export
- * (slides: a page per build step; a page: one long page), the exported
+ * (slides: a page per build step; a page: A4 sheets, types/page/sheets.js), the exported
  * .html left as it is. Without a browser to print with: pictures of the
  * slides. A site has no PDF (its pages each have theirs).
  */

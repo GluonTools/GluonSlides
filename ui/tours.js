@@ -113,7 +113,7 @@ const TOURS = [
         id: 'export', title: 'Exporting: HTML and PDF', keywords: ['export', 'html', 'pdf', 'share', 'publish', 'print', 'save as', 'web'],
         steps: () => [
             { target: '[data-action="export-html"]', title: 'HTML', text: 'One file that plays in any browser, with the fonts, the interactive parts and the pages it links to inside; or a folder of files to put online.' },
-            { target: '[data-action="export-pdf"]', title: 'PDF', text: 'A vector PDF, one page per build step (or one long page for a page).' },
+            { target: '[data-action="export-pdf"]', title: 'PDF', text: 'A vector PDF, one page per build step (for a page: A4 sheets, no object cut at a sheet\'s end).' },
             { target: ['#version-pickers', '[data-action="export-html"]'], title: 'With languages', text: 'A file in several languages exports them all, with a selector in the reader\'s language; the dialog chooses which.' },
         ],
     },

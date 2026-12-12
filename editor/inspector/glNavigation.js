@@ -129,7 +129,8 @@ export function formatTargetLabel(target = {}, lineIdx = -1) {
  * name of something defined elsewhere: { kind: 'macro', name } (an
  * instance, .card or .macro.card: also drawings), { kind: 'layout',
  * name } (a page's layout:name, a master's layouts:a,b), or
- * { kind: 'file', name } (.import {file}). Null otherwise.
+ * { kind: 'file', name } (.import {file}), { kind: 'link', name: target }
+ * (link:target, [words](target)). Null otherwise.
  */
 export function definitionRefAt(lineText, ch) {
     const line = String(lineText ?? '');
@@ -137,6 +138,15 @@ export function definitionRefAt(lineText, ch) {
     let m = line.match(/^(\s*)\.(?:macro\.)?[\w-]+/);
     const instance = m && instanceNameOf(line.trimStart());
     if (instance && within(m[1].length, m[0].length)) return { kind: 'macro', name: instance };
+    // link:target on an object's line, [words](target) in a text: where it leads (core/links.js)
+    for (const l of line.matchAll(/(?:^|\s)link:("(?:[^"\\]|\\.)*"|\S+)|\]\(\s*<?([^)\s>]+)>?/g)) {
+        const raw = l[1] ?? l[2];
+        const start = l.index + l[0].indexOf(raw);
+        if (within(l.index + (l[1] ? l[0].indexOf('link:') : 0), start + raw.length)) {
+            const target = raw.startsWith('"') ? raw.slice(1, -1).replace(/\\(.)/g, '$1') : raw;
+            return target ? { kind: 'link', name: target } : null;
+        }
+    }
     m = line.match(/^(\s*)\.import\s*\{([^}]*)\}/);
     if (m && within(m[1].length, m[0].length)) return { kind: 'file', name: m[2].trim() };
     if (isContainerLine(line)) {

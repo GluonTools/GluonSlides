@@ -550,6 +550,7 @@ export function openMacroDefinition(name) {
 /** Ctrl+click on a name that is defined elsewhere (glNavigation.js definitionRefAt). */
 function goToDefinition(ref) {
     if (ref.kind === 'file') { openLibraryFile(ref.name); return; }
+    if (ref.kind === 'link') { import('../links.js').then(m => m.followLink(ref.name)); return; } // editor/links.js: a page, an object, an address
     if (ref.kind === 'macro') {
         if (state.macros && state.macros[ref.name]) openMacroDefinition(ref.name);
         else if (builtinMacro(ref.name)) flashSaveIndicator(`${ref.name} comes with the app (a component of the same name in the project replaces it)`);
