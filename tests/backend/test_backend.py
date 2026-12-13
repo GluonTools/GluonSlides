@@ -618,6 +618,11 @@ class StorageTest(TempDirTest):
         self.env.start()
         self.addCleanup(self.env.stop)
         self.project("config", "recents.json", text="[]")  # (not the repo's old copy)
+        from backend import storage
+        self.trashed = []
+        trash = mock.patch.object(storage, "_trash", side_effect=lambda f: (self.trashed.append(f), shutil.rmtree(f)))
+        trash.start()
+        self.addCleanup(trash.stop)
 
     def project(self, *parts, text=".project {Talk} version:2\n"):
         p = Path(self.tmp, *parts)
@@ -639,6 +644,7 @@ class StorageTest(TempDirTest):
         self.assertGreater(info["bytes"], 1000)
         user_settings.add_recent_project("Talk", gl)
         self.assertTrue(storage.delete_project(gl)["success"])
+        self.assertEqual(self.trashed, [os.path.dirname(gl)])  # to the Trash, not deleted for good
         self.assertFalse(os.path.exists(os.path.dirname(gl)))
         self.assertTrue(os.path.isdir(os.path.join(self.tmp, "talks")))  # only its folder
         self.assertEqual(user_settings.get_recent_projects()["projects"], [])
@@ -658,6 +664,25 @@ class StorageTest(TempDirTest):
             self.assertFalse(storage.delete_project(docs_gl)["success"])
         self.assertTrue(all(os.path.exists(p) for p in (shared, repo, home_gl, docs_gl)))
         self.assertFalse(storage.delete_project(os.path.join(self.tmp, "nothing.gl"))["success"])
+
+    def test_a_folder_holding_anything_else_stays(self):
+        """Saved in a folder of repositories or unrelated files: refused, whatever its place."""
+        from backend import storage
+        loose = self.project("work", "notes.gl")
+        self.project("work", "site", "index.js", text="x")            # a folder a project has no use for
+        self.project("work", "report.docx", text="x")                 # a file a project does not make
+        self.project("work", "figures", "plot.png", text="x")
+        err = storage.delete_project(loose)["error"]
+        self.assertIn("site/", err)
+        self.assertIn("report.docx", err)
+        nested = self.project("repos", "notes.gl")
+        self.project("repos", "data", "other", "Other.gl")             # a project deeper down
+        self.assertIn("other projects", storage.delete_project(nested)["error"])
+        inner_git = self.project("deep", "notes.gl")
+        os.makedirs(os.path.join(self.tmp, "deep", "figures", "lib", ".git"))
+        self.assertIn(".git", storage.delete_project(inner_git)["error"])
+        self.assertEqual(self.trashed, [])
+        self.assertTrue(all(os.path.exists(p) for p in (loose, nested, inner_git)))
 
     def test_downloaded_components_measured_and_removed(self):
         from backend import storage

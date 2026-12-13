@@ -1,5 +1,5 @@
 // The start screen's housekeeping (ui/homeManage.js): a recent project forgotten
-// (its files stay) or deleted for good after "are you sure?"; the downloaded
+// (its files stay) or its folder moved to the Trash after "are you sure?"; the downloaded
 // components with the space each takes, each removable.
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
 
@@ -56,6 +56,10 @@ check('the Import button shows the badges of the formats it imports', JSON.strin
 // forgotten: leaves the list, nothing deleted
 await more('Lab meeting');
 check('⋯ asks: forget or delete', await page.isVisible('#choice-modal') && (await page.textContent('#choice-modal')).includes('Forget'));
+check('…a dialog, its primary button focused', await page.evaluate(() => document.querySelector('#choice-modal [role=dialog]') && document.activeElement?.textContent === 'Forget'));
+await page.keyboard.press('Tab');
+check('…Tab stays in it', await page.evaluate(() => !!document.activeElement?.closest('#choice-modal')));
+check('the ⋯ and × buttons have names', await page.$eval('#project-list .project-item-more', b => b.getAttribute('aria-label')) === 'Forget or delete “Thesis defence”');
 await choose('Forget');
 check('forgotten: gone from the recents', JSON.stringify(await names()) === '["Thesis defence","In documents"]', JSON.stringify(await names()));
 check('…and only forgotten', JSON.stringify(await calls()) === '[["forget","/home/me/talks/Lab meeting/Lab meeting.gl"]]');
@@ -65,14 +69,14 @@ check('…the editor did not open it', !(await page.isVisible('#editor-view.acti
 await more('Thesis defence');
 await choose('Delete…');
 const sure = await page.textContent('#choice-modal');
-check('delete asks "are you sure?" with the folder, files and size', /Are you sure/.test(sure) && sure.includes('/home/me/talks/Thesis defence') && sure.includes('12 files') && sure.includes('3 MB'), sure);
+check('delete asks "are you sure?" with the folder, files and size, to the Trash', /Are you sure/.test(sure) && sure.includes('Trash') && sure.includes('/home/me/talks/Thesis defence') && sure.includes('12 files') && sure.includes('3 MB'), sure);
 await page.screenshot({ path: `${OUT_DIR}/home-delete-confirm.png` });
 await choose('Cancel');
 check('…Cancel: nothing deleted', JSON.stringify(await calls()) === '[]' && (await names()).includes('Thesis defence'));
 await more('Thesis defence');
 await choose('Delete…');
-await choose('Delete for good');
-check('…Delete for good: deleted and gone from the list',
+await choose('Move to the Trash');
+check('…Move to the Trash: deleted and gone from the list',
     JSON.stringify(await calls()) === '[["delete","/home/me/talks/Thesis defence/Thesis defence.gl"]]' && !(await names()).includes('Thesis defence'));
 
 // a project not in its own folder: not deleted, why said, forgetting offered

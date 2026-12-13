@@ -10,6 +10,7 @@ dependencies = [
     "platformdirs",
     "fonttools[woff]>=4.50,<4.69",
     "python-pptx>=1.0",
+    "send2trash>=2.2.0",
 ]
 
 [project.optional-dependencies]

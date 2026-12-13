@@ -1,7 +1,8 @@
 // ============================================================
 // ui/homeManage.js — The start screen's housekeeping:
-//   - a recent project forgotten (its files stay), or deleted for good after
-//     an "are you sure?" naming its folder, its files and their size
+//   - a recent project forgotten (its files stay), or its folder moved to the
+//     Trash after an "are you sure?" naming its folder, its files and their size
+//     (not while it is open in a tab)
 //     (backend: forget_recent_project, project_delete_info, delete_project);
 //   - the downloaded components (PDF import, equations reader, translator and
 //     its language models): the space each takes as a bar, each removable
@@ -10,6 +11,7 @@
 
 import { escapeHtml } from '../core/render.js';
 import { pyApi } from '../core/pyApi.js';
+import { tabList } from './tabs.js';
 
 export function formatBytes(n) {
     n = Number(n) || 0;
@@ -18,24 +20,40 @@ export function formatBytes(n) {
     return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
-/** A small dialog: title, message (text), buttons [{ label, value, danger }]; resolves the chosen value (null: closed). */
+/** A small dialog: title, message (text), buttons [{ label, value, danger, primary }]; resolves the chosen
+ *  value (null: closed). Focus goes to its primary button, Tab stays in it, and comes back where it was. */
 export function choiceDialog({ title, message, detail = '', buttons }) {
     return new Promise(resolve => {
+        const before = document.activeElement;
         const backdrop = document.createElement('div');
         backdrop.className = 'modal-backdrop show';
         backdrop.id = 'choice-modal';
         backdrop.innerHTML = `
-            <div class="modal" style="max-width: 480px;">
-                <h3>${escapeHtml(title)}</h3>
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="choice-title" style="max-width: 480px;">
+                <h3 id="choice-title">${escapeHtml(title)}</h3>
                 <p class="choice-text">${escapeHtml(message)}</p>
                 ${detail ? `<p class="prop-hint choice-detail">${escapeHtml(detail)}</p>` : ''}
                 <div class="modal-actions">${buttons.map((b, i) =>
                     `<button class="btn ${b.danger ? 'btn-danger' : b.primary ? 'btn-primary' : 'btn-secondary'}" data-choice="${i}">${escapeHtml(b.label)}</button>`).join('')}</div>
             </div>`;
         document.body.appendChild(backdrop);
-        const done = (v) => { backdrop.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
-        const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+        const btns = [...backdrop.querySelectorAll('[data-choice]')];
+        const done = (v) => {
+            backdrop.remove();
+            document.removeEventListener('keydown', onKey, true);
+            if (before && before.isConnected && typeof before.focus === 'function') before.focus();
+            resolve(v);
+        };
+        const onKey = (e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); done(null); }
+            else if (e.key === 'Tab') {  // (stays in the dialog)
+                e.preventDefault();
+                const i = btns.indexOf(document.activeElement);
+                btns[(i + (e.shiftKey ? -1 : 1) + btns.length) % btns.length].focus();
+            }
+        };
         document.addEventListener('keydown', onKey, true);
+        (btns[buttons.findIndex(b => b.primary)] || btns[0])?.focus();
         backdrop.addEventListener('click', (e) => {
             const b = e.target.closest('[data-choice]');
             if (b) done(buttons[Number(b.dataset.choice)].value);
@@ -44,14 +62,14 @@ export function choiceDialog({ title, message, detail = '', buttons }) {
     });
 }
 
-/** What to do with a recent project: forget it, or delete it for good (asked twice). `refresh` redraws the list. */
+/** What to do with a recent project: forget it, or move its folder to the Trash (asked twice). `refresh` redraws the list. */
 export async function manageRecent(recent, refresh) {
     const api = pyApi();
     if (!api) return;
     const name = recent.name || 'Untitled';
     const what = await choiceDialog({
         title: `“${name}”`,
-        message: 'Forget it: it leaves the recent projects, its files stay where they are. Or delete the project and its folder for good.',
+        message: 'Forget it: it leaves the recent projects, its files stay where they are. Or delete the project: its folder goes to the Trash.',
         detail: recent.path,
         buttons: [{ label: 'Cancel', value: null }, { label: 'Delete…', value: 'delete', danger: true }, { label: 'Forget', value: 'forget', primary: true }],
     });
@@ -60,6 +78,10 @@ export async function manageRecent(recent, refresh) {
         return refresh();
     }
     if (what !== 'delete') return;
+    if (tabList().some(t => t.path === recent.path)) {
+        await choiceDialog({ title: 'Not deleted', message: 'This project is open in a tab: close its tab first.', buttons: [{ label: 'OK', value: null, primary: true }] });
+        return;
+    }
     const info = await api.project_delete_info(recent.path);
     if (!info || !info.success) {
         const forget = await choiceDialog({
@@ -70,10 +92,10 @@ export async function manageRecent(recent, refresh) {
         return;
     }
     const sure = await choiceDialog({
-        title: `Delete “${name}” for good?`,
-        message: `Are you sure? This deletes its folder and everything in it (${info.files} file${info.files === 1 ? '' : 's'}, ${formatBytes(info.bytes)}). It cannot be undone.`,
+        title: `Delete “${name}”?`,
+        message: `Are you sure? Its folder and everything in it (${info.files} file${info.files === 1 ? '' : 's'}, ${formatBytes(info.bytes)}) go to the Trash, where they can still be restored from.`,
         detail: info.folder,
-        buttons: [{ label: 'Cancel', value: false, primary: true }, { label: 'Delete for good', value: true, danger: true }],
+        buttons: [{ label: 'Cancel', value: false, primary: true }, { label: 'Move to the Trash', value: true, danger: true }],
     });
     if (!sure) return;
     const res = await api.delete_project(recent.path);

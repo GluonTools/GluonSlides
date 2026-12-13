@@ -7,8 +7,11 @@ again when needed).
     extras_usage()            -> {"success", "items": [{id, label, detail, bytes}], "total"}
     remove_extra(id)          -> {"success"} / {"success": False, "error"}
 
-A project deleted for good (after the start screen asked): its folder, only when it
-is the project's own folder.
+A project deleted (after the start screen asked): its folder moved to the system's
+Trash, only when it is the project's own folder: nothing in it but what a project
+holds (its .gl files, figures/, fonts/, data/, macros.tex, bibliography.bib, exports),
+never a folder above home, a standard folder, a git repository, one holding other
+projects or the app's own files.
 
     project_delete_info(path) -> {"success", "folder", "files", "bytes"} / {"success": False, "error"}
     delete_project(path)      -> {"success", "folder"} / {"success": False, "error"}
@@ -19,6 +22,8 @@ import os
 import re
 import shutil
 import sys
+
+from send2trash import send2trash
 
 LANGUAGES = {"en": "English", "fr": "French", "de": "German", "es": "Spanish", "it": "Italian", "pt": "Portuguese",
              "pb": "Portuguese (Brazil)", "nl": "Dutch", "zh": "Chinese", "zt": "Chinese (traditional)", "ja": "Japanese",
@@ -112,6 +117,40 @@ def _is_project_file(path):
         return False
 
 
+# What a project's own folder holds: anything else (a repository, unrelated files) and it is not deleted
+PROJECT_DIRS = {"figures", "fonts", "data", "media", "images", "assets", ".trash"}
+PROJECT_EXTS = {".gl", ".tex", ".bib", ".json", ".csv", ".tsv", ".txt", ".md", ".pdf", ".html", ".htm", ".zip",
+                ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".bmp", ".tif", ".tiff",
+                ".mp4", ".webm", ".mov", ".mp3", ".wav", ".ogg",
+                ".ttf", ".otf", ".woff", ".woff2", ".bak", ".pptx", ".key", ".qd", ".tmp"}
+SYSTEM_FILES = {".ds_store", "thumbs.db", "desktop.ini", ".directory"}
+NOT_OWN = "The project is in {folder}, which is not the project's own folder: delete its file yourself."
+
+
+def _strangers(folder, gl_path):
+    """What in the folder a project would not hold, and other projects in it (each a relative path)."""
+    strangers, others = [], []
+    for root, dirs, files in os.walk(folder):
+        rel_root = os.path.relpath(root, folder)
+        top = rel_root == "."
+        for d in list(dirs):
+            path = os.path.join(root, d)
+            if os.path.islink(path) or d == ".git" or (top and d.lower() not in PROJECT_DIRS):
+                strangers.append(os.path.normpath(os.path.join(rel_root, d)) + "/")
+                dirs.remove(d)
+        for n in files:
+            path = os.path.join(root, n)
+            rel = os.path.normpath(os.path.join(rel_root, n))
+            low = n.lower()
+            if low in SYSTEM_FILES:
+                continue
+            if os.path.islink(path) or (top and os.path.splitext(low)[1] not in PROJECT_EXTS):
+                strangers.append(rel)
+            elif low.endswith(".gl") and os.path.abspath(path) != gl_path and _is_project_file(path):
+                others.append(rel)
+    return sorted(strangers), sorted(others)
+
+
 def _deletable_folder(gl_path):
     """The project's own folder, or why it is not deleted: (folder, None) / (None, reason)."""
     gl_path = os.path.abspath(str(gl_path or ""))
@@ -121,22 +160,31 @@ def _deletable_folder(gl_path):
     real = os.path.realpath(folder)
     home = os.path.realpath(os.path.expanduser("~"))
     if real == os.path.dirname(real) or home.startswith(real.rstrip(os.sep) + os.sep) or real == home:
-        return None, f"The project is in {folder}, which is not the project's own folder: delete its file yourself."
+        return None, NOT_OWN.format(folder=folder)
     if os.path.dirname(real) == home and os.path.basename(real).lower() in COMMON_FOLDERS:
-        return None, f"The project is in {folder}, which is not the project's own folder: delete its file yourself."
+        return None, NOT_OWN.format(folder=folder)
+    from . import APP_DIR
     from .user_settings import config_dir
     from .importers import extras
-    for keep in (str(config_dir()), extras.extras_dir()):
+    for keep in (str(config_dir()), extras.extras_dir(), str(APP_DIR)):
         k = os.path.realpath(keep)
-        if real == k or k.startswith(real.rstrip(os.sep) + os.sep):
+        if real == k or k.startswith(real.rstrip(os.sep) + os.sep) or real.startswith(k.rstrip(os.sep) + os.sep):
             return None, "That folder holds GluonSlides' own files."
-    others = [n for n in os.listdir(folder) if n.lower().endswith(".gl") and os.path.join(folder, n) != gl_path
-              and _is_project_file(os.path.join(folder, n))]
-    if others:
-        return None, f"Its folder holds other projects too ({', '.join(sorted(others)[:3])}): delete its files yourself."
     if os.path.exists(os.path.join(folder, ".git")):
         return None, "Its folder is a git repository: delete it yourself."
+    strangers, others = _strangers(folder, gl_path)
+    if others:
+        return None, f"Its folder holds other projects too ({', '.join(others[:3])}): delete its files yourself."
+    if strangers:
+        more = f" and {len(strangers) - 4} more" if len(strangers) > 4 else ""
+        return None, (f"Its folder holds things a project does not ({', '.join(strangers[:4])}{more}): "
+                      "delete them, or the project's files, yourself.")
     return folder, None
+
+
+def _trash(folder):
+    """Moves the folder to the system's Trash (restorable from there)."""
+    send2trash(folder)
 
 
 def project_delete_info(gl_path):
@@ -152,9 +200,9 @@ def delete_project(gl_path):
     if not folder:
         return {"success": False, "error": why}
     try:
-        shutil.rmtree(folder)
-    except OSError as e:
-        return {"success": False, "error": f"Could not delete {folder}: {e}"}
+        _trash(folder)
+    except Exception as e:
+        return {"success": False, "error": f"Could not move {folder} to the Trash: {e}"}
     from .user_settings import remove_recent_project
     remove_recent_project(gl_path)
     return {"success": True, "folder": folder}

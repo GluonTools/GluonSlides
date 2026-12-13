@@ -82,10 +82,11 @@ function renderRecents(message = null) {
         li.innerHTML = `<span><span class="doc-type-icon" title="${escapeHtml(typeOf(type).kind || type)}">${escapeHtml(typeOf(type).icon || '◇')}</span> <span class="project-item-name">${escapeHtml(r.name || 'Untitled')}</span></span>`
             + `<span class="project-item-path">${escapeHtml(r.path)}</span>`;
         li.addEventListener('click', () => openProjectByPath(r.path));
-        // forget it, or delete it for good (ui/homeManage.js)
+        // forget it, or move it to the Trash (ui/homeManage.js)
         const more = document.createElement('button');
         more.className = 'project-item-more';
         more.title = 'Forget or delete this project';
+        more.setAttribute('aria-label', `Forget or delete “${r.name || 'Untitled'}”`);
         more.textContent = '⋯';
         more.addEventListener('click', (e) => { e.stopPropagation(); manageRecent(r, initRecents); });
         li.appendChild(more);

@@ -87,7 +87,7 @@ function refresh() {
     const list = $('import-source');
     list.innerHTML = chosen.sources.map((p, i) => `
         <li><span class="import-source-name" title="${escapeHtml(p)}">${formatIcon(formatOfPath(p)) || (/\.\w+$/.test(fileName(p)) ? '📄' : '📁')} <span class="import-source-file">${escapeHtml(fileName(p))}</span></span>
-        <button class="import-source-remove" data-remove-source="${i}" title="Remove">×</button></li>`).join('');
+        <button class="import-source-remove" data-remove-source="${i}" title="Remove" aria-label="Remove ${escapeHtml(fileName(p))}">×</button></li>`).join('');
     const exts = chosen.sources.map(extOf);
     const onlyPdf = exts.length > 0 && exts.every(e => e === 'pdf');
     const source = exts.some(e => ['tex', 'md', 'qd', 'zip', ''].includes(e));
