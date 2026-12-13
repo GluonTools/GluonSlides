@@ -1240,6 +1240,109 @@ class PptxDrawingsTest(TempDirTest):
         self.assertEqual(res["ground_truth"], "deck.pdf")
 
 
+    def test_text_insets_and_the_pdfs_words(self):
+        res, els = self.run_import(self.src, "Insets")
+        box = next(e for e in els if e["type"] == "text" and "Bibliography" in (e.get("content") or ""))
+        # PowerPoint writes 0.1" in from the sides, 0.05" down from the top (144 px an inch here)
+        self.assertEqual((round(box["x"]), round(box["y"]), round(box["width"])), (158, 583, 835))
+        self.assertNotIn("ink", box)  # no PDF: nothing to fit to
+
+    def test_the_decks_pdf_gives_each_text_its_place_and_colour(self):
+        try:
+            import pymupdf as fz
+        except ImportError:
+            self.skipTest("PyMuPDF not installed")
+        doc = fz.open()
+        p = doc.new_page(width=960, height=540)
+        p.insert_text((72, 300), "Bibliography [4] costs 5$ small print", fontsize=14, color=(1, 0, 0))
+        doc.save(os.path.join(self.tmp, "src", "deck.pdf"))
+        res, els = self.run_import(self.src, "Inked")
+        box = next(e for e in els if e["type"] == "text" and "Bibliography" in (e.get("content") or ""))
+        x0, y0, x1, y1 = box["ink"]  # where the PDF has its words, in slide pixels (twice the PDF's points)
+        self.assertAlmostEqual(x0, 144, delta=2)
+        self.assertTrue(560 < y0 < 600 < y1 < 615, box["ink"])
+        self.assertEqual(box["fontColor"], "#ff0000")  # all its words red there
+        self.assertEqual(res["project"]["groundTruth"]["inked"], 1)
+
+
+class ReferencesTest(unittest.TestCase):
+    """References written as text become \cite and BibTeX entries (backend/importers/references.py)."""
+
+    def talk(self):
+        return {"slides": [
+            {"elements": [{"type": "text", "content": "Some properties $[$Gruhlke, Robert, Anthony Nouy, and Philipp Trunschke. 2024$]$."},
+                          {"type": "text", "content": "From flows to momentum [Polyak, B.T. 1964] (Smith et al., 2020). WCCM (Munich, 2026)."}]},
+            {"elements": [{"type": "columns", "columns": [
+                {"content": "(2024) R. Gruhlke, A. Nouy, P. Trunschke.\n\n(2023) Müller J., Zeinhofer M."}]},
+                {"type": "text", "content": "📗 &#91;1998&#93; Amari, Shun-ichi. “Natural Gradient Works Efficiently in Learning.” (1998). https://doi.org/10.1162/089976698300017746"}]}]}
+
+    def test_inline_references_cite_and_lists_give_entries(self):
+        from backend.importers.references import cite_references
+        r = self.talk()
+        got = cite_references(r)
+        self.assertEqual((got["entries"], got["cites"], r["citestyle"]), (5, 3, "authoryear"))
+        a, b = (e["content"] for e in r["slides"][0]["elements"])
+        self.assertEqual(a, "Some properties \\cite{gruhlke2024}.")
+        self.assertEqual(b, "From flows to momentum \\cite{polyak1964} \\cite{smith2020}. WCCM (Munich, 2026).")  # a place is not a reference
+        self.assertIn("(2024) R. Gruhlke", r["slides"][1]["elements"][0]["columns"][0]["content"])  # a list stays as written
+        bib = r["bib"]
+        self.assertIn("@misc{gruhlke2024,\n  author = {Gruhlke, Robert and Nouy, Anthony and Trunschke, Philipp}", bib)  # one entry, both forms
+        self.assertIn("author = {Müller, J and Zeinhofer, M}", bib)
+        self.assertIn("title = {Natural Gradient Works Efficiently in Learning}", bib)
+        self.assertIn("url = {https://doi.org/10.1162/089976698300017746}", bib)
+        self.assertEqual(bib.count("@misc{gruhlke2024"), 1)
+
+    def test_crossref_completes_only_the_same_work(self):
+        from backend.importers.references import cite_references
+        answers = {"items": [
+            {"issued": {"date-parts": [[1998]]}, "author": [{"family": "Amari", "given": "Shun-ichi"}], "title": ["Natural Gradient Works Efficiently in Learning"],
+             "container-title": ["Neural Computation"], "volume": "10", "issue": "2", "page": "251-276", "DOI": "10.1162/089976698300017746", "type": "journal-article"}]}
+        asked = []
+
+        def fetch(url):
+            asked.append(url)
+            return {"message": answers if "Amari" in url else {"items": [
+                {"issued": {"date-parts": [[1999]]}, "author": [{"family": "Other"}], "title": ["Something else"]}]}}
+        r = self.talk()
+        got = cite_references(r, lookup=True, fetch=fetch)
+        self.assertEqual(got["completed"], 1)
+        self.assertEqual(len(asked), 5)
+        self.assertIn("@article{amari1998,", r["bib"])
+        self.assertIn("journal = {Neural Computation}", r["bib"])
+        self.assertIn("pages = {251--276}", r["bib"])
+        self.assertIn("@misc{polyak1964,", r["bib"])  # Crossref's answer was another work: left as found
+
+    def test_an_existing_key_is_not_taken(self):
+        from backend.importers.references import cite_references
+        r = {"bib": "@book{amari1998,\n  title = {Mine}\n}\n", "slides": [{"elements": [{"type": "text", "content": "[Amari, Shun-ichi. 1998]"}]}]}
+        cite_references(r)
+        self.assertEqual(r["slides"][0]["elements"][0]["content"], "\\cite{amari1998a}")
+        self.assertTrue(r["bib"].startswith("@book{amari1998,"))
+
+class TalkFontsTest(TempDirTest):
+    """The fonts an imported talk uses: copied into fonts/ when installed with an open licence, named when missing."""
+
+    def test_fonts_used_copied_or_named(self):
+        from backend.importers import _talk_fonts, fonts_used
+        result = {"slides": [{"elements": [
+            {"type": "text", "fontFamily": "Nowhere Sans", "content": 'a .style fontFamily:"Inter" {b}'},
+            {"type": "text", "fontFamily": "Installed Open", "content": "words"},
+            {"type": "text", "fontFamily": "sans-serif", "content": "generic"}]}]}
+        self.assertEqual(fonts_used(result), ["Nowhere Sans", "Installed Open", "Inter"])
+        reg = os.path.join(self.tmp, "Open-Regular.ttf")
+        bold = os.path.join(self.tmp, "Open-Bold.ttf")
+        for f in (reg, bold):
+            open(f, "wb").write(b"font")
+        folder = os.path.join(self.tmp, "Talk")
+        os.makedirs(folder)
+        cands = lambda fam: [("Regular", reg), ("Bold", bold)] if fam == "Installed Open" else []
+        with mock.patch("backend.fonts._system_font_candidates", side_effect=cands), \
+             mock.patch("backend.fonts.font_license", return_value={"open": True}):
+            _talk_fonts(result, folder)
+        self.assertEqual(result["fonts"], {"copied": ["Installed Open"], "missing": ["Nowhere Sans"]})  # Inter is built in
+        self.assertEqual(sorted(os.listdir(os.path.join(folder, "fonts"))), ["Open-Bold.ttf", "Open-Regular.ttf"])
+        self.assertIn("Font not on this computer: Nowhere Sans", result["warnings"][0])
+
 class EquationsTest(TempDirTest):
     """Pictures of equations read back to LaTeX (backend/importers/equations.py), with a stand-in
     for the model (the real one is an optional 220 MB download), and choosing its wheels."""
@@ -1292,6 +1395,58 @@ class EquationsTest(TempDirTest):
         text = next(e for e in els if e["type"] == "text")
         self.assertEqual((text["content"], text["name"], text["textAlign"]), ("$\\displaystyle a+b=c$", "Recognised equation", "center"))
         self.assertEqual(sum(e["type"] == "figure" for e in els), 1)  # the photo stays
+
+    def placed_deck(self, pictures):
+        """A deck with pictures where given: [(PIL image, (left, top, width) in inches)]."""
+        from pptx import Presentation
+        from pptx.util import Inches
+        prs = Presentation()
+        prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        for im, (left, top, width) in pictures:
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            buf.seek(0)
+            s.shapes.add_picture(buf, Inches(left), Inches(top), Inches(width), Inches(width * im.height / im.width))
+        path = os.path.join(self.tmp, f"placed{len(os.listdir(self.tmp))}.pptx")
+        prs.save(path)
+        return path
+
+    def formula(self, words, size=(300, 80)):
+        from PIL import ImageDraw
+        im = Image.new("RGB", size, "white")
+        d = ImageDraw.Draw(im)
+        d.text((10, size[1] // 3), words, fill="black")
+        d.line((10, size[1] - 20, 140, size[1] - 20), fill="black", width=2)  # enough ink to look like one
+        return im
+
+    def test_pieces_read_as_one_and_a_repeated_picture_once(self):
+        left, right, same = self.formula("a + b"), self.formula("= c"), self.formula("x = y")
+        reader = self.Reader([("a+b=c", -0.01), ("x=y", -0.01)])
+        els = self.run_import(self.placed_deck([(left, (1, 1, 3)), (right, (3.8, 1, 3)),  # one equation in two overlapping pieces
+                                                (same, (1, 4, 3)), (same, (6, 4, 3))]), reader)
+        self.assertEqual(reader.seen, 2)  # the pieces together, then the repeated picture once
+        texts = [e for e in els if e["type"] == "text"]
+        self.assertEqual(sorted(t["content"] for t in texts), ["$\\displaystyle a+b=c$", "$\\displaystyle x=y$", "$\\displaystyle x=y$"])
+        self.assertFalse([e for e in els if e["type"] == "figure"])
+        both = next(t for t in texts if "a+b" in t["content"])
+        self.assertEqual((both["x"], both["width"]), (144, round(5.8 * 144)))  # the two pieces' box
+        x0, y0, x1, y1 = both["ink"]  # where its ink is, for the editor to size and place it
+        self.assertTrue(both["inkScale"] and 144 < x0 < x1 < 144 + 5.8 * 144 and 144 < y0 < y1 < 144 + 0.8 * 144, both["ink"])
+
+    def test_a_plot_is_not_read(self):
+        from PIL import ImageDraw
+        from backend.importers.equations import has_axes
+        plot = Image.new("RGB", (300, 200), "white")
+        d = ImageDraw.Draw(plot)
+        d.line((20, 10, 20, 180), fill="black", width=2)    # y axis
+        d.line((20, 180, 290, 180), fill="black", width=2)  # x axis
+        d.line([(25, 170), (80, 90), (150, 60), (280, 20)], fill="blue", width=2)
+        self.assertTrue(has_axes(plot))
+        self.assertFalse(has_axes(self.formula("a + b = c")))
+        reader = self.Reader([])
+        els = self.run_import(self.placed_deck([(plot, (1, 1, 4))]), reader)
+        self.assertEqual((reader.seen, [e["type"] for e in els]), (0, ["figure"]))
 
     def test_unsure_readings_and_single_symbols_keep_the_picture(self):
         for answer in (("a+b=c", -0.2), ("\\mathcal{N}", -0.001)):
@@ -2152,6 +2307,105 @@ class TablesTest(TempDirTest):
 
 SLIDEV_FIXTURE = REPO / "tests" / "backend" / "fixtures" / "slidev"
 
+
+SLIDEV_PDF_MD = r"""---
+theme: seriph
+---
+
+# Highlights
+
+Some words to find here.
+
+$${1|all}
+\begin{aligned}
+a &= b \\
+&= c
+\end{aligned}
+$$
+
+<span v-mark.circle.orange="2">marked words</span>
+
+<PoweredBySlidev />
+"""
+
+
+class SlidevWithPdfTest(TempDirTest):
+    """Slidev's own ways shown as the PDF shows them (slidev.py, groundtruth.py): rows of an
+    equation highlighted click by click, v-marks drawn on their words, the theme's font,
+    weight and dimmed paragraph read from the PDF; Slidev's badge left out."""
+
+    def setUp(self):
+        super().setUp()
+        from backend.importers import import_talk
+        self.import_talk = import_talk
+        os.makedirs(os.path.join(self.tmp, "src"))
+        self.md = os.path.join(self.tmp, "src", "slides.md")
+        with open(self.md, "w") as f:
+            f.write(SLIDEV_PDF_MD)
+
+    def pdf(self):
+        try:
+            import pymupdf as fz
+        except ImportError:
+            self.skipTest("PyMuPDF not installed")
+        doc = fz.open()
+        page = doc.new_page(width=960, height=540)
+        page.insert_text((56, 70), "Highlights", fontsize=30, fontname="tiro", color=(0x5d / 255, 0x83 / 255, 0x92 / 255))
+        page.insert_text((56, 110), "Some words to find here.", fontsize=16, fontname="tiro", fill_opacity=0.5)
+        page.insert_text((56, 300), "marked words", fontsize=16, fontname="tiro")
+        path = os.path.join(self.tmp, "src", "slides-export.pdf")
+        doc.save(path)
+        return path
+
+    def test_highlighted_rows_one_state_a_click(self):
+        res = self.import_talk(self.md, self.tmp, "Rows", {})
+        self.assertTrue(res["success"], res)
+        els = res["project"]["slides"][0]["elements"]
+        eqs = [e for e in els if e["type"] == "text" and "aligned" in e["content"]]
+        self.assertEqual(len(eqs), 2)
+        first, second = eqs
+        self.assertIn(r"&\htmlStyle{opacity:0.3}{{}= c", first["content"])  # row 2 faint at first
+        self.assertEqual((first.get("step"), first.get("until")), (None, 1))
+        self.assertNotIn("htmlStyle", second["content"])  # then all of it
+        self.assertEqual(second.get("step"), 2)
+        self.assertEqual((first["x"], first["y"]), (second["x"], second["y"]))
+        warnings = " ".join(res["project"].get("warnings", []))
+        self.assertNotIn("PoweredBySlidev", warnings)
+        self.assertIn("1 v-mark (circles, boxes, underlines drawn on words) not drawn", warnings)  # no PDF
+
+    def test_the_pdf_draws_marks_and_gives_the_themes_look(self):
+        res = self.import_talk([self.md, self.pdf()], self.tmp, "Marked", {})
+        self.assertTrue(res["success"], res)
+        p = res["project"]
+        self.assertEqual(p["groundTruth"]["marks"], 1)
+        els = p["slides"][0]["elements"]
+        mark = next(e for e in els if e.get("name") == "Mark (circle)")
+        self.assertEqual((mark["type"], mark["kind"], mark["borderCol"], mark["step"]), ("shape", "ellipse", "orange", 3))
+        self.assertTrue(80 < mark["x"] < 112 and 540 < mark["y"] + mark["height"] / 2 < 600, mark)  # round the words, at twice the PDF's points
+        title = next(e for e in els if e["type"] == "text" and "Highlights" in e["content"])
+        self.assertEqual(title["content"], "Highlights")  # regular there: not bold
+        self.assertEqual((title["fontFamily"], title["fontColor"]), ("Times", "#5d8392"))
+        para = next(e for e in els if e["type"] == "text" and "Some words" in e["content"])
+        self.assertAlmostEqual(para["opacity"], 0.5, delta=0.06)  # dimmed there
+        self.assertNotIn("v-mark", " ".join(p.get("warnings", [])))
+
+    def test_font_names_and_equation_places(self):
+        from backend.importers.groundtruth import _clusters, font_family, mark_math
+        self.assertEqual([font_family(n) for n in ("ABCDEF+PTSerif-Bold", "TimesNewRomanPS-BoldMT", "CMR10", "KaTeX_Main-Regular", "NotoColorEmoji")],
+                         ["PT Serif", "Times New Roman", "Computer Modern", None, None])
+        # a fraction's lines make one equation; one further down another
+        eqs = _clusters([[100, 100, 300, 120], [120, 124, 280, 140], [100, 400, 300, 430]])
+        self.assertEqual(eqs, [[100, 100, 300, 140], [100, 400, 300, 430]])
+
+        class P:
+            math = eqs
+        a = {"type": "text", "x": 80, "y": 90, "width": 400, "height": 60, "content": "$$x = 1$$"}
+        a2 = dict(a, content="$$x = 2$$", step=1)  # the same place: another state of it
+        b = {"type": "text", "x": 80, "y": 380, "width": 400, "height": 60, "content": "$$y$$"}
+        later = {"type": "text", "x": 80, "y": 380, "width": 400, "height": 60, "content": "$$z$$", "step": 3}
+        self.assertEqual(mark_math([a, a2, b, later], P(), 1080), 3)
+        self.assertEqual((a["ink"], a2["ink"], b["ink"]), ([100, 100, 300, 140], [100, 100, 300, 140], [100, 400, 300, 430]))
+        self.assertNotIn("ink", later)  # not on the page: shown at a later click
 
 class SlidevImportTest(TempDirTest):
     """Slidev -> slides (backend/importers/slidev.py), on a small deck using each feature."""

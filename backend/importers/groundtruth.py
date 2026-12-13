@@ -23,7 +23,7 @@ import os
 import re
 from statistics import median
 
-from . import extras
+from . import extras, model
 
 WORD = re.compile(r"[^\W\d_]{2,}|\d{2,}", re.UNICODE)
 MIN_SLIDE_MATCH = 0.35  # share of a slide's words found on its page
@@ -49,6 +49,33 @@ def _strip_source(text):
 
 def words(text):
     return [w.lower() for w in WORD.findall(text or "")]
+
+
+MATH_FONT = re.compile(r"^(KaTeX_|MathJax|CM(MI|SY|EX|BSY)|LMMath|LatinModernMath|STIX|Symbol|Cambria ?Math|.*Emoji|Wingdings|MSAM|MSBM|rsfs|eufm|CMMIB)", re.I)
+TEX_ROMAN = re.compile(r"^(CMR|LMRoman|LMR|SFRM|CMBX|CMTI|CMSL|CMCSC)\d*", re.I)
+TEX_SANS = re.compile(r"^(CMSS|LMSans|SFSS|CMSSBX|CMSSI)\d*", re.I)
+TEX_MONO = re.compile(r"^(CMTT|LMMono|SFTT)\d*", re.I)
+
+
+def font_family(pdf_font):
+    """The family a PDF's font name stands for ("ABCDEF+PTSerif-Bold" -> "PT Serif",
+    "TimesNewRomanPSMT" -> "Times New Roman", "CMR10" -> "Computer Modern"); None for
+    the fonts of equations, symbols and emoji."""
+    name = pdf_font.split("+", 1)[-1]
+    if not name or MATH_FONT.match(name):
+        return None
+    if TEX_ROMAN.match(name):
+        return "Computer Modern"
+    if TEX_SANS.match(name):
+        return "Latin Modern Sans"
+    if TEX_MONO.match(name):
+        return "Latin Modern Mono"
+    name = re.split(r"[-,]", name)[0]
+    name = re.sub(r"(PS)?MT$|PS$", "", name)
+    name = re.sub(r"(Regular|Bold|Italic|Oblique|Light|Medium|Semibold|SemiBold|Black|Book)+$", "", name) or name
+    # CamelCase to words, keeping capitals together: PTSerif -> PT Serif, TimesNewRoman -> Times New Roman
+    name = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name)
+    return name.strip() or None
 
 
 def element_source(el):
@@ -77,22 +104,57 @@ def slide_words(slide):
 class Page:
     """Text blocks and images of one PDF page, in slide pixels."""
 
+    def opacity(self, bbox, colour):
+        return _opacity(self.pix, bbox, colour)
+
     def __init__(self, page, scale):
         self.blocks = []
+        try:  # the page drawn, to see how opaque its words really are (CSS opacity is not in their colour)
+            from PIL import Image
+            pix = page.get_pixmap(matrix=_zoom(page), alpha=False)
+            self.pix = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        except Exception:
+            self.pix = None
+        math_lines = []  # lines set only in math fonts: displayed equations (not math inside a sentence)
         for b in page.get_text("dict")["blocks"]:
             if b.get("type") != 0:
                 continue
+            for line in b["lines"]:
+                inked = [s for s in line["spans"] if s["text"].strip(" \t\n\u200b")]
+                if inked and all(MATH_FONT.match((s.get("font") or "").split("+", 1)[-1]) and "moji" not in s.get("font", "") for s in inked):
+                    math_lines.append([v * scale for v in _union([s["bbox"] for s in inked])])
             spans = [s for line in b["lines"] for s in line["spans"] if s["text"].strip()]
             text = " ".join(s["text"] for s in spans)
             ws = set(words(text))
             if not ws:
                 continue
-            chars = {}
+            chars, colours, fonts = {}, {}, {}
+            bold = sum(len(sp["text"].strip()) for sp in spans
+                       if (sp.get("flags", 0) & 16 or re.search(r"bold|black|heavy|semibold", sp.get("font") or "", re.I))
+                       and font_family(sp.get("font") or ""))
             for sp in spans:
                 k = round(sp["size"], 1)
-                chars[k] = chars.get(k, 0) + len(sp["text"].strip())
+                n = len(sp["text"].strip())
+                chars[k] = chars.get(k, 0) + n
+                c = "#%06x" % (sp.get("color") or 0)
+                colours[c] = colours.get(c, 0) + n
+                fam = font_family(sp.get("font") or "")
+                if fam:
+                    fonts[fam] = fonts.get(fam, 0) + n
+            top = max(colours, key=colours.get)
+            main_font = max(fonts, key=fonts.get) if fonts else None
             self.blocks.append({"box": [v * scale for v in b["bbox"]], "words": ws,
-                                "size": max(chars, key=chars.get) * scale})
+                                "size": max(chars, key=chars.get) * scale,
+                                # its colour when nearly all its letters have it, else None
+                                "colour": top if colours[top] >= 0.9 * sum(colours.values()) else None,
+                                # its font (not the equations' or emoji's) when most of its letters have it
+                                "font": main_font if main_font and fonts[main_font] >= 0.7 * sum(fonts.values()) else None,
+                                # share of its words' letters (not equations') in bold
+                                "bold": bold / max(1, sum(fonts.values())) if fonts else None})
+            if self.pix is not None and self.blocks[-1]["colour"]:
+                self.blocks[-1]["opacity"] = self.opacity(b["bbox"], self.blocks[-1]["colour"])
+        self.pix = None  # drawn page no longer needed
+        self.math = _clusters(math_lines)
         self.images = []
         area = page.rect.width * page.rect.height
         for im in page.get_image_info():
@@ -100,6 +162,37 @@ class Page:
             if (x1 - x0) * (y1 - y0) > 0.01 * area:
                 self.images.append([x0 * scale, y0 * scale, x1 * scale, y1 * scale])
         self.words = set().union(*(b["words"] for b in self.blocks)) if self.blocks else set()
+
+
+ZOOM = 2  # the page drawn at twice its points to read its colours: strokes of small text still reach their colour
+
+
+def _zoom(page):
+    import importlib
+    fitz = importlib.import_module(type(page).__module__.split(".")[0])
+    return fitz.Matrix(ZOOM, ZOOM)
+
+
+def _opacity(img, bbox, colour):
+    """How opaque text of `colour` drawn in `bbox` (PDF points) looks on the drawn page
+    `img` (a Pillow image at ZOOM): the pixel furthest from the background towards the
+    colour declared, against that colour (1 = as declared)."""
+    x0, y0, x1, y1 = (int(v * ZOOM) for v in bbox)
+    x0, y0 = max(0, x0), max(0, y0)
+    x1, y1 = min(img.width, x1), min(img.height, y1)
+    if x1 - x0 < 4 or y1 - y0 < 4:
+        return None
+    edge = [img.getpixel((x, y)) for x in range(x0, x1, max(1, (x1 - x0) // 40)) for y in (y0, y1 - 1)] \
+        + [img.getpixel((x, y)) for y in range(y0, y1, max(1, (y1 - y0) // 10)) for x in (x0, x1 - 1)]
+    bg = tuple(sorted(c[i] for c in edge)[len(edge) // 2] for i in range(3))  # the median of its border
+    want = tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
+    ch = max(range(3), key=lambda i: abs(want[i] - bg[i]))
+    span = want[ch] - bg[ch]
+    if abs(span) < 80:
+        return None  # too close to the background to tell
+    lo, hi = img.crop((x0, y0, x1, y1)).getextrema()[ch]
+    far = (lo if span < 0 else hi) - bg[ch]
+    return max(0.0, min(1.0, far / span))
 
 
 def frame_groups(doc):
@@ -170,8 +263,8 @@ def _inside(inner, outer, slack=4):
             and inner["y"] + inner["height"] <= outer["y"] + outer["height"] + slack)
 
 
-def place_text(elements, page, W, H):
-    """Moves text-like elements onto their blocks; returns {id(el): (dx, dy)} moved."""
+def match_blocks(elements, page):
+    """{id(el): (el, the page's text blocks holding its words)} for the text-like elements found there."""
     texts = [(el, element_words(el)) for el in elements if el.get("type") in TEXT_TYPES]
     texts = [(el, ws) for el, ws in texts if ws]
     owner = {}  # block index -> element
@@ -187,11 +280,91 @@ def place_text(elements, page, W, H):
                 best, best_key = el, key
         if best is not None:
             owner[bi] = best
-    moved = {}
+    found = {}
     for el, ws in texts:
         blocks = [page.blocks[bi] for bi, o in owner.items() if o is el]
-        if not blocks or len(ws & set().union(*(b["words"] for b in blocks))) / len(ws) < MIN_ELEMENT_COVER:
+        if blocks and len(ws & set().union(*(b["words"] for b in blocks))) / len(ws) >= MIN_ELEMENT_COVER:
+            found[id(el)] = (el, blocks)
+    return found
+
+
+def _clusters(lines):
+    """Lines of displayed math gathered into equations: lines close above one another
+    (a fraction, the rows of an aligned block) that overlap across. Boxes, top to bottom."""
+    out = []
+    for box in sorted(lines, key=lambda b: (b[1], b[0])):
+        for c in out:
+            gap = box[1] - c[3]
+            if gap < 0.6 * (box[3] - box[1]) and box[0] < c[2] and box[2] > c[0]:
+                c[:] = [min(c[0], box[0]), min(c[1], box[1]), max(c[2], box[2]), max(c[3], box[3])]
+                break
+        else:
+            out.append(list(box))
+    return sorted(out, key=lambda b: b[1])
+
+
+def mark_math(elements, page, H, shown_from=1):
+    """Gives each text that is only displayed equations the box of the equation the page
+    shows in the same order down the page (`ink`), the editor then fits it there. States
+    of one equation (Slidev's highlighted rows, the same box at different clicks) share it.
+    Only what the page shows: steps up to `shown_from`. Returns how many."""
+    eqs = [el for el in elements if el.get("type") == "text" and not element_words(el)
+           and re.search(r"\$\$|\\\[|\\begin\{", el.get("content") or "")
+           and (el.get("step") or 1) <= shown_from and "ink" not in el]
+    places = {}
+    for el in eqs:
+        places.setdefault((el.get("x"), el.get("y"), el.get("width")), []).append(el)
+    groups = sorted(places.values(), key=lambda g: g[0].get("y", 0))
+    free = list(page.math)
+    n = 0
+    for g in groups:
+        el = g[0]
+        top = el.get("y", 0)
+        cands = [c for c in free if c[0] < el["x"] + el["width"] and c[2] > el["x"] and abs(c[1] - top) < 0.25 * H]
+        if not cands:
             continue
+        c = min(cands, key=lambda c: abs(c[1] - top))
+        free.remove(c)
+        for e in g:
+            e["ink"] = [round(v, 1) for v in c]
+            n += 1
+    return n
+
+
+def mark_ink(elements, page):
+    """Gives each text found on the page the box of its words there (`ink`, slide pixels):
+    the editor moves the text so that what it draws lands there (core/inkFit.js). A text in
+    one colour on the page that the import gave another takes the page's; one with no font
+    of its own, the page's (a theme's). Returns how many."""
+    n = 0
+    for el, blocks in match_blocks(elements, page).values():
+        if el.get("type") != "text":
+            continue
+        el["ink"] = [round(v, 1) for v in _union([b["box"] for b in blocks])]
+        seen = [b["opacity"] for b in blocks if b.get("opacity") is not None]
+        if seen and el.get("opacity") is None and max(seen) < 0.85 and max(seen) - min(seen) < 0.15:
+            el["opacity"] = round(sum(seen) / len(seen), 2)  # dimmed there (a theme's subtitle, a CSS opacity)
+        bolds = [b["bold"] for b in blocks if b.get("bold") is not None]
+        whole = re.fullmatch(r"\*\*([^*]+)\*\*", (el.get("content") or "").strip())
+        if whole and bolds and max(bolds) < 0.2:
+            el["content"] = whole.group(1)  # bold here, not there (a title in a theme's regular weight)
+        fonts = {b.get("font") for b in blocks}
+        if not el.get("fontFamily") and len(fonts) == 1 and None not in fonts:
+            el["fontFamily"] = fonts.pop()  # the source didn't say (a Slidev / Beamer theme's): the PDF's
+        colours = {b["colour"] for b in blocks}
+        if len(colours) == 1 and None not in colours:
+            c = colours.pop()
+            if (el.get("fontColor") or "").lower() != c and not re.search(r"\\textcolor|fontColor:", el.get("content") or ""):
+                el["fontColor"] = c
+        n += 1
+    return n
+
+
+def place_text(elements, page, W, H):
+    """Moves text-like elements onto their blocks; returns {id(el): (dx, dy)} moved."""
+    found = match_blocks(elements, page)
+    moved = {}
+    for el, blocks in found.values():
         x0, y0, x1, y1 = _union([b["box"] for b in blocks])
         fs = median([b["size"] for b in blocks])
         # Text that is only Markdown headings: the PDF's size is the heading's,
@@ -425,6 +598,55 @@ def fill_missing(elements, fpage, scale, folder):
     return filled
 
 
+def mark_elements(mark, rects):
+    """A Slidev v-mark as GluonSlides elements around the words' boxes (slide pixels):
+    an underline, a circle (an ellipse round them), a box, a highlight behind them,
+    a line through them, or two crossing lines; at the mark's click."""
+    x0, y0, x1, y1 = _union(rects)
+    w, h = x1 - x0, y1 - y0
+    colour, kind = mark["colour"], mark["kind"]
+    extra = {"step": mark["step"]} if mark.get("step", 1) > 1 else {}
+    extra["name"] = f"Mark ({kind})"
+    stroke = max(2.0, round(h * 0.08, 1))
+    if kind == "circle":
+        return [model.shape(x0 - 0.12 * w, y0 - 0.35 * h, 1.24 * w, 1.7 * h, border=colour, border_w=stroke, kind="ellipse", **extra)]
+    if kind in ("box", "square", "bracket"):
+        pad = 0.18 * h
+        return [model.shape(x0 - pad, y0 - pad, w + 2 * pad, h + 2 * pad, border=colour, border_w=stroke, **extra)]
+    if kind == "highlight":
+        return [model.shape(x0 - 2, y0, w + 4, h, fill=f"{colour}/40" if colour.startswith("#") else colour, opacity=0.4, **extra)]
+    if kind == "strike-through":
+        return [model.path([(x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2)], stroke=colour, width=stroke, **extra)]
+    if kind == "crossed-off":
+        return [model.path([(x0, y0), (x1, y1)], stroke=colour, width=stroke, **extra),
+                model.path([(x0, y1), (x1, y0)], stroke=colour, width=stroke, **extra)]
+    return [model.path([(x0, y1 + 0.08 * h), (x1, y1 + 0.08 * h)], stroke=colour, width=stroke, **extra)]  # underline
+
+
+def draw_marks(slide, fpage, scale):
+    """The slide's v-marks (slidev.py take_marks) drawn where `fpage` has their words; returns how many."""
+    n = 0
+    for mark in slide.pop("marks", None) or []:
+        found = []
+        try:
+            found = fpage.search_for(mark["text"])
+        except Exception:
+            pass
+        if not found:
+            continue
+        # the first place the words are, all its lines (a mark across a line break)
+        first = [found[0]]
+        for r in found[1:]:
+            if r.y0 - first[-1].y1 < 0.6 * (r.y1 - r.y0) and r.y0 >= first[-1].y0:
+                first.append(r)
+            else:
+                break
+        rects = [[r.x0 * scale, r.y0 * scale, r.x1 * scale, r.y1 * scale] for r in first]
+        slide.setdefault("elements", []).extend(mark_elements(mark, rects))
+        n += 1
+    return n
+
+
 def align_with_pdf(result, pdf_path, folder=None):
     fitz = extras.load_pymupdf()
     if fitz is None:
@@ -463,7 +685,7 @@ def _align(result, doc, pdf_path, folder, slides):
         rescale_height(result, new_h)
     H = result["height"] if result.get("height") else new_h
 
-    texts = figures = 0
+    texts = figures = inked = marks = 0
     recovered = []
     for n, (si, pi, _score) in enumerate(pairs):
         progress.report(f"Placing things as in {name}", n, len(pairs))
@@ -474,6 +696,8 @@ def _align(result, doc, pdf_path, folder, slides):
         for idx in sorted({page_for(el, groups[pi]) for el in elements}):
             subset = [el for el in elements if page_for(el, groups[pi]) == idx]
             moved.update(place_text(subset, read[idx], W, H))
+            inked += mark_ink(subset, read[idx])  # then the editor fits what it draws onto the page's words
+            inked += mark_math(subset, read[idx], H, shown_from=1 if len(groups[pi]) == 1 else 10 ** 6)
             figures += place_figures([el for el in subset if not el.get("missing")], read[idx])
             got = fill_missing(subset, doc[idx], scale, folder)
             recovered.extend(got)
@@ -484,10 +708,11 @@ def _align(result, doc, pdf_path, folder, slides):
                 moved[id(el)] = (el["x"] - before[id(el)]["x"], el["y"] - before[id(el)]["y"])
         follow_text(elements, moved, before)  # boxes around moved text first
         follow_above(elements, moved, before)  # then formulas, rules, the rest
+        marks += draw_marks(slides[si], doc[groups[pi][-1]], scale)
 
     paired = {si for si, _pi, _s in pairs}
     missing = [s.get("title") or f"slide {i + 1}" for i, s in enumerate(slides) if i not in paired and slide_words(s)]
-    result["groundTruth"] = {"pdf": name, "slides": len(pairs), "texts": texts, "figures": figures, "recovered": len(recovered)}
+    result["groundTruth"] = {"pdf": name, "slides": len(pairs), "texts": texts, "figures": figures, "recovered": len(recovered), "inked": inked, "marks": marks}
     if recovered:
         # "not found" no more: say where they came from instead
         names = {r.split("/")[-1].rsplit(".", 1)[0] for r in recovered}

@@ -914,6 +914,98 @@ body {
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
 }
 
+/* the popover's Solid / Gradient tabs (a box's bg) */
+.color-pop-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 6px;
+}
+
+.color-pop-tab {
+    flex: 1;
+    padding: 4px 6px;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.color-pop-tab.active {
+    background: var(--accent-color);
+    border-color: var(--accent-color);
+    color: #ffffff;
+}
+
+/* the gradient's stops, left to right, with a handle per stop */
+.grad-bar {
+    position: relative;
+    height: 22px;
+    margin: 2px 7px 12px;
+    border: 1px solid rgba(148, 163, 184, 0.5);
+    border-radius: 4px;
+    cursor: copy;
+}
+
+.grad-stop {
+    position: absolute;
+    top: 100%;
+    width: 14px;
+    height: 14px;
+    margin: 2px 0 0 -7px;
+    padding: 0;
+    border: 2px solid #94a3b8;
+    border-radius: 50% 50% 3px 3px;
+    cursor: ew-resize;
+    touch-action: none;
+}
+
+.grad-stop.selected,
+.grad-stop:focus-visible {
+    border-color: #ffffff;
+    outline: 1px solid var(--accent-color);
+}
+
+.color-popover [data-stop-remove] {
+    white-space: nowrap;
+}
+
+.grad-row {
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.grad-kind,
+.grad-angle {
+    padding: 3px 4px;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 12px;
+}
+
+.grad-angle {
+    width: 52px;
+}
+
+.grad-angle-btn {
+    min-width: 24px;
+    padding: 2px 4px;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    background: transparent;
+    color: #e2e8f0;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.grad-angle-btn.selected {
+    border-color: #ffffff;
+}
+
 .color-pop-title {
     font-size: 10.5px;
     font-weight: 700;
@@ -1900,7 +1992,10 @@ body.file-drag-over #slide-canvas {
 /* ---------- Import talk (ui/importTalk.js) ---------- */
 .import-extra { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--accent-color); border-radius: 8px; }
 .import-extra .btn { width: auto; margin: 6px 6px 0 0; }
-.import-warnings { font-size: 12px; color: var(--text-muted); max-height: 180px; overflow: auto; }
+.import-warnings { font-size: 12px; color: var(--text-muted); max-height: 260px; overflow: auto; }
+.import-warnings .import-repeats { list-style: none; margin-left: 0; }
+.import-repeats label { display: flex; gap: 6px; align-items: baseline; cursor: pointer; }
+.import-repeats code { font-size: 11px; }
 .import-warnings ul { margin: 4px 0 0 18px; padding: 0; }
 .modal [hidden] { display: none !important; }
 

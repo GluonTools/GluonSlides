@@ -634,7 +634,7 @@ Rectangles, rounded rectangles, ellipses, circles and dots. No body.
 | `cx`, `cy`, `r` | pixels | | a circle's centre and radius: a circle is written with these instead of `x`, `y`, `width`, `height` (its box is found from them). A formula for `r` (`r:"=40*s"`) makes it grow about its centre |
 | `radius` | pixels | `0` | corner radius (rectangles) |
 | `lockAspect` | `yes` | | keeps its proportions when resized (dots; circles always do) |
-| `bg` | colour, or a gradient | `#cbd5e1` | fill; a gradient in quotes, as in CSS: `bg:"linear-gradient(90deg, #e69138 0%, #990000 100%)"` (also `radial-gradient(…)`; a text's, a picture's and a table's `bg` take one too) |
+| `bg` | colour, or a gradient | `#cbd5e1` | fill; a gradient in quotes, as in CSS: `bg:"linear-gradient(90deg, #e69138 0%, #990000 100%)"` (also `radial-gradient(…)`; its stops may be theme colours, `@accent`, `@accent/40`; a text's, a picture's and a table's `bg` take one too) |
 | `borderCol`, `borderWidth`, `borderStyle` | | `#475569`, `2`, `solid` | outline |
 
 ### figure
@@ -1114,7 +1114,7 @@ An instance's `tone` (`auto`, `light`, `dark`) says the background behind it to 
 The body of a text box, a column or a table cell:
 
 - **Markdown**: `**bold**`, `*italic*`, lists, headings (`#`), links, `![](figures/plot.png)` images.
-- **Math** with KaTeX: `$…$` inline, `$$…$$` displayed (centred unless the project says `equations:text`). Macros from `macros.tex` work.
+- **Math** with KaTeX: `$…$` inline, `$$…$$` displayed (centred unless the project says `equations:text`). Macros from `macros.tex` work. `\htmlStyle{opacity:0.3}{…}` draws part of an equation faint (only an opacity is accepted there; Slidev's highlighted rows are imported so).
 - **Text commands**: `\textcolor{colour}{…}`, `\highlight{colour}{…}`, `\colorbox{colour}{…}`, `\textbf{…}`, `\textit{…}`, `\emph{…}`, `\underline{…}`, `\texttt{…}`. Colours here may also be CSS / xcolor names (`red`, `ForestGreen`), theme colours (`@accent`) and xcolor mixes (`red!60`, `red!50!blue`). Macros from `macros.tex` whose definition uses these commands work in text too.
 - **Functions**: `.highlight {words}`, a [function](#function) declared in the project or a library: its body, with the words in place of its parameter.
 - **Styles on words**: `.style key:value … {words}`, with `fontFamily`, `fontSize` (a number is pixels like the box's; `120%` or `1.2em` relative to the text around), `fontColor`, `bg` (a highlight), `bold:yes`, `italic:yes`, `underline:yes`; colours as in the text commands. A [text style](#styletype) is called by its name, `.important {words}`, and some of its values may be changed for once: `.important fontColor:@accent {words}`. Calls nest and their words can hold Markdown, math, variables and commands, within a paragraph. The dot goes where a variable's would (at the start, after a space or a bracket); `\.style` is written as it is. A text line starting with a call is written `\.important {…}` in the file (the escape of any body line starting with a dot).

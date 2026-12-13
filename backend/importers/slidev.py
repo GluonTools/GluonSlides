@@ -194,6 +194,7 @@ class Ctx:
         self.step = 1        # step of the content being converted: 1 outside v-click
         self.notes = []
         self.center = False
+        self.marks = []      # v-mark: [{text, kind, colour, step}], drawn where the PDF has the words
 
     def next_step(self):
         self.clicks += 1
@@ -247,8 +248,38 @@ def img_md(attrs, ctx):
     return f"![{attr(attrs, 'alt') or ''}]({rel})" if rel else ""
 
 
+V_MARK = re.compile(r"<span\b([^>]*\sv-mark[^>]*)>(.*?)</span>", re.S)
+MARK_KINDS = ("underline", "circle", "box", "square", "highlight", "strike-through", "crossed-off", "bracket")
+
+
+def take_marks(md, ctx):
+    """<span v-mark.circle.orange="4">words</span>: the words stay, the mark is kept in
+    ctx.marks (its kind, colour and click), to draw where the compiled PDF has the words."""
+    def one(m):
+        attrs, inner = m.group(1), m.group(2)
+        d = re.search(r'v-mark((?:\.[\w-]+)*)(?:="([^"]*)")?', attrs)
+        mods = [x for x in (d.group(1) or "").split(".") if x] if d else []
+        kind = next((x for x in mods if x in MARK_KINDS), "underline")
+        colour = next((x for x in mods if x not in MARK_KINDS and x not in ("delay", "once")), "red")
+        at = (d.group(2) or "").strip() if d else ""
+        if re.fullmatch(r"\d+", at) and int(at) > 0:
+            step = int(at) + 1  # at click N (steps start at 2)
+            ctx.clicks = max(ctx.clicks, step)
+        elif at.startswith("-") or at == "0":
+            step = ctx.step  # with what is around
+        else:
+            step = ctx.next_step()  # a click of its own, as v-click
+        words = re.sub(r"\$[^$]*\$|<[^>]+>|[*_`]", " ", inner)
+        words = re.sub(r"\s+", " ", words).strip()
+        if words:
+            ctx.marks.append({"text": words, "kind": kind, "colour": colour, "step": step})
+        return inner
+    return V_MARK.sub(one, md)
+
+
 def inline_html_to_md(md, ctx):
     """Images inside text become Markdown images; Vue click wrappers are unwrapped."""
+    md = take_marks(md, ctx)
     md = re.sub(r"<img\b([^>]*)/?>", lambda m: img_md(m.group(1), ctx), md, flags=re.I)
     md = re.sub(r"</?v-clicks?\b[^>]*>", "", md)
     md = re.sub(r"\s(v-click|v-after)(=\"[^\"]*\")?", "", md)
@@ -324,6 +355,94 @@ def merge_ranges(blocks):
     return out
 
 
+# $${1|3|all} … $$: the equation's rows highlighted in turn, one state a click
+HIGHLIGHTED_MATH = re.compile(r"\$\$[ \t]*\{([\d\s|,*\-]*(?:all|none)?[\d\s|,*\-]*)\}(.*?)\$\$", re.S)
+ROWS_ENV = re.compile(r"\\begin\{(aligned|align\*?|alignedat|array|gathered|gather\*?|split|cases|[pbBvV]?matrix)\}(\{[^}]*\})?")
+
+
+def split_top(text, sep):
+    """`text` cut at `sep` outside braces."""
+    parts, depth, start, i = [], 0, 0, 0
+    while i < len(text):
+        if depth == 0 and text.startswith(sep, i):
+            parts.append(text[start:i])
+            i += len(sep)
+            start = i
+            continue
+        c = text[i]
+        if c == "\\":
+            i += 2  # an escaped character (\{, \&) or the start of a command
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        i += 1
+    parts.append(text[start:])
+    return parts
+
+
+def dim(tex):
+    """Math drawn faint, as Slidev draws the rows not highlighted (opacity 0.3)."""
+    return tex if not tex.strip() else "\\htmlStyle{opacity:0.3}{{}" + tex + "}"
+
+
+def dim_rows(body, sel):
+    """The equation with the rows not in `sel` ("1", "1,2", "2-3", "all", "none") faint."""
+    sel = sel.strip().lower()
+    if sel in ("all", "*", ""):
+        return body
+    keep = set()
+    for part in ([] if sel == "none" else sel.split(",")):
+        part = part.strip()
+        try:
+            if "-" in part:
+                a, b = part.split("-", 1)
+                keep |= set(range(int(a), int(b) + 1))
+            elif part:
+                keep.add(int(part))
+        except ValueError:
+            pass
+    m = ROWS_ENV.search(body)
+    end = body.rfind("\\end{" + m.group(1) + "}") if m else -1
+    if not m or end < m.end():
+        return body if 1 in keep else dim(body)  # one row
+    rows = split_top(body[m.end():end], "\\\\")
+    out = []
+    for n, row in enumerate(rows, 1):
+        if n in keep or not row.strip():
+            out.append(row)
+            continue
+        space = re.match(r"\s*\[[^\]]*\]", row)  # \\[4pt]: the row's spacing stays outside
+        head, row = (space.group(0), row[space.end():]) if space else ("", row)
+        out.append(head + "&".join(dim(cell) for cell in split_top(row, "&")))
+    return body[:m.end()] + "\\\\".join(out) + body[end:]
+
+
+def highlighted_math(raw, ctx):
+    """Text with $${1|all} equations -> its blocks: the text around as text, each such
+    equation one block a state, all at its place (a switch), one click after another."""
+    out, pos = [], 0
+    for m in HIGHLIGHTED_MATH.finditer(raw):
+        before = inline_html_to_md(raw[pos:m.start()], ctx)
+        if before:
+            out.append({"kind": "text", "md": before, "step": ctx.step})
+        states = m.group(1).split("|")
+        steps = [ctx.step] + [ctx.next_step() for _ in states[1:]]
+        options = []
+        for k, st in enumerate(states):
+            b = {"kind": "text", "md": inline_html_to_md("$$" + dim_rows(m.group(2), st) + "$$", ctx), "step": steps[k]}
+            if k < len(states) - 1:
+                b["until"] = steps[k + 1] - 1
+            options.append([b])
+        out.append({"kind": "switch", "options": options, "step": 1, "fixed": True})
+        pos = m.end()
+    rest = inline_html_to_md(raw[pos:], ctx)
+    if rest:
+        out.append({"kind": "text", "md": rest, "step": ctx.step})
+    return out
+
+
 def convert(text, ctx, step=None):
     """Slidev content -> blocks: text / table / image / columns / abs / arrow."""
     blocks, buf, i = [], [], 0
@@ -339,7 +458,7 @@ def convert(text, ctx, step=None):
         while n < len(lines):
             if lines[n].strip().startswith("|") and n + 1 < len(lines) and re.match(r"^\s*\|?\s*:?-{2,}", lines[n + 1]):
                 if "".join(chunk).strip():
-                    blocks.append({"kind": "text", "md": inline_html_to_md("\n".join(chunk), ctx), "step": ctx.step})
+                    blocks.extend(highlighted_math("\n".join(chunk), ctx))
                 chunk = []
                 tl = []
                 while n < len(lines) and lines[n].strip().startswith("|"):
@@ -349,9 +468,7 @@ def convert(text, ctx, step=None):
                 continue
             chunk.append(lines[n])
             n += 1
-        md = inline_html_to_md("\n".join(chunk), ctx)
-        if md:
-            blocks.append({"kind": "text", "md": md, "step": ctx.step})
+        blocks.extend(highlighted_math("\n".join(chunk), ctx))
 
     while i < len(text):
         if text.startswith("<!--", i):
@@ -440,6 +557,8 @@ def convert(text, ctx, step=None):
                                    "width": float(attr(attrs, "width") or 2), "step": ctx.step})
                 except (TypeError, ValueError):
                     pass
+            elif name == "PoweredBySlidev":
+                flush()  # Slidev's own badge: not part of the talk
             elif name[0].isupper():
                 flush()
                 ctx.warnings.append(f"A <{name}> component was not converted.")
@@ -768,6 +887,8 @@ def convert_slide(fm, content, base, assets, warnings, first):
     notes = [n for n in ctx.notes if len(n) > 1]
     if notes:
         slide["notes"] = notes[-1]
+    if ctx.marks:
+        slide["marks"] = ctx.marks  # drawn with the compiled PDF (groundtruth.py draw_marks), else dropped
     return slide
 
 

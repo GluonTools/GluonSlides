@@ -18,7 +18,7 @@
 // ============================================================
 
 import { state } from '../core/state.js';
-import { escapeHtml, inlineContext, textStyleCss } from '../core/render.js';
+import { escapeHtml, inlineContext, textStyleCss, katexTrust } from '../core/render.js';
 import { markdownStyle, BROWSER_HEADINGS } from '../core/markdownStyle.js';
 import { liveTokens } from './liveTokens.js';
 
@@ -66,7 +66,7 @@ function mathMarkup(tex, display) {
     if (!typeset.has(key)) {
         let markup;
         try {
-            markup = window.katex.renderToString(tex, { displayMode: display, throwOnError: false, macros: { ...(state.projectMacros || {}) } });
+            markup = window.katex.renderToString(tex, { displayMode: display, throwOnError: false, trust: katexTrust, macros: { ...(state.projectMacros || {}) } });
         } catch {
             markup = escapeHtml(tex);
         }

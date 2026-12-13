@@ -171,6 +171,14 @@ def equation_reader():
     return _reader
 
 
+def equations_installed():
+    """Whether the equation component's model files are there (without loading it)."""
+    from . import latex_ocr
+    models = os.path.join(_equations_dir(), "models")
+    return all(os.path.isfile(os.path.join(models, n)) and os.path.getsize(os.path.join(models, n)) == size
+               for n, (size, _sha) in latex_ocr.MODEL_FILES.items())
+
+
 def load_equation_reader():
     """An EquationReader (latex_ocr.py), or None when the component is missing."""
     from . import latex_ocr

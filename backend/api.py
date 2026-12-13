@@ -412,6 +412,15 @@ class Api:
         desktop.debug(f"[equation] {res.get('success')} {res.get('sure', '')} {res.get('error', '')}")
         return res
 
+    def extras_installed(self):
+        """Which optional components are there: {"equations": bool} (the import dialog ticks
+        "Turn pictures of equations into LaTeX" by default when it is)."""
+        from .importers import extras
+        try:
+            return {"success": True, "equations": extras.equations_installed()}
+        except Exception as e:
+            return {"success": False, "error": str(e), "equations": False}
+
     def install_extra(self, name):
         """Download an optional component (PDF import; translate:fr:en a translator), after the user agreed."""
         if str(name).startswith("translate:"):

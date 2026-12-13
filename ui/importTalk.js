@@ -21,6 +21,8 @@ import { progressBar } from './busy.js';
 import { prepareTabFor } from './tabs.js';
 import { loadPrefs, defaultProjectFolder, rememberProjectFolder, pref, setPref } from '../core/prefs.js';
 import { flashSaveIndicator } from '../editor-core/saving.js';
+import { fitTextsToInk } from '../core/inkFit.js';
+import { findRepeats, applyRepeats } from '../core/factoring.js';
 
 /** import_talk with a progress bar in the dialog (the backend reports how far it is). */
 function importWithProgress(api, source, folder, name, options) {
@@ -89,14 +91,22 @@ function refresh() {
     const source = exts.some(e => ['tex', 'md', 'zip', ''].includes(e));
     $('import-folder').textContent = chosen.folder || 'No folder selected';
     $('import-pdf-options').hidden = !onlyPdf;
-    $('import-use-pdf-row').hidden = !source;
+    $('import-use-pdf-row').hidden = !(source || exts.some(e => e === 'pptx' || e === 'key'));
     $('import-equations-row').hidden = !exts.some(e => e === 'pptx' || e === 'pdf');
+    // references in the text: every talk but a Beamer one (it cites already)
+    $('import-references-row').hidden = !exts.length || exts.every(e => e === 'tex');
     const name = $('import-name').value.trim();
     $('import-go').disabled = Boolean(running) || !(chosen.sources.length && chosen.folder && name);
 }
 
 export function showImportModal() {
-    loadPrefs().then(() => { $('import-equations').checked = Boolean(pref('importEquations', false)); });
+    loadPrefs().then(async () => {
+        // on by default when the component is there (it was downloaded once)
+        const api = await whenApiReady(3000);
+        const has = api && typeof api.extras_installed === 'function' ? await api.extras_installed() : null;
+        $('import-equations').checked = Boolean(pref('importEquations', Boolean(has && has.equations)));
+        $('import-references').checked = Boolean(pref('importReferences', false));
+    });
     // Saved where projects were last created or imported (can be changed).
     chosen = { sources: [], folder: defaultProjectFolder() || '' };
     loadPrefs().then(() => {
@@ -111,7 +121,7 @@ export function showImportModal() {
     $('import-status').textContent = '';
     // the button as new (not "Open project" of an import left before)
     $('import-go').textContent = 'Import';
-    $('import-go').onclick = null;
+    openAfter = null;
     refresh();
     if (running) waitForCancelled();
     $('import-modal').classList.add('show');
@@ -178,6 +188,7 @@ export async function buildImportedProject(api, result, name) {
     state.slideHeight = p.height || state.slideHeight;
     if (p.author) state.author = p.author;
     if (p.date) state.date = p.date;
+    if (p.citestyle) state.citestyle = p.citestyle; // references found in the text: cited author-year
     // Masters with nothing on them are dropped (and slides that named them show none).
     const masters = (p.masters || []).filter(m => (m.elements || []).length);
     const names = new Set(masters.map(m => m.name));
@@ -191,6 +202,9 @@ export async function buildImportedProject(api, result, name) {
         else if (s.master === 'none' && masters.length) slide.master = 'none';
         return slide;
     });
+    // texts the talk's PDF showed: moved so that their words land where the PDF has them (core/inkFit.js)
+    const fitted = await fitTextsToInk(state.slides);
+    if (p.groundTruth) p.groundTruth.fitted = fitted;
     ensureIds();
     // big drawings (paths of more than 20 points) go to drawings.gl, each defined once (core/drawings.js)
     const { moved } = moveBigDrawings();
@@ -202,6 +216,16 @@ export async function buildImportedProject(api, result, name) {
     return result.path;
 }
 
+/** One repeat as offered after an import: what it becomes, what it stands for, how often. */
+function repeatLabel(r) {
+    const places = `${r.count} place${r.count > 1 ? 's' : ''}`;
+    if (r.kind === 'macro') {
+        return `<code>\\${escapeHtml(r.name)}{…}</code> for <code>{\\color{${escapeHtml(r.colour)}}…}</code> in equations, a macro in macros.tex — ${places}`;
+    }
+    const settings = Object.entries(r.params).map(([k, v]) => `${k}:${v}`).join(' ');
+    return `<code>.${escapeHtml(r.name)} {…}</code>, a text style (${escapeHtml(settings)}), for words such as “${escapeHtml(String(r.sample).slice(0, 30))}” — ${places}`;
+}
+
 export async function confirmImport() {
     const api = await whenApiReady(3000);
     if (!api) return;
@@ -210,6 +234,8 @@ export async function confirmImport() {
     const usePdf = $('import-use-pdf').checked;
     const equations = !$('import-equations-row').hidden && $('import-equations').checked;
     setPref('importEquations', $('import-equations').checked);
+    const lookupReferences = !$('import-references-row').hidden && $('import-references').checked;
+    setPref('importReferences', $('import-references').checked);
     const source = chosen.sources.length === 1 ? chosen.sources[0] : chosen.sources;
     $('import-error').textContent = '';
     $('import-status').textContent = 'Importing…';
@@ -221,7 +247,7 @@ export async function confirmImport() {
         if (res && res.success && res.folder && res.path && typeof api.discard_import === 'function') await api.discard_import(res.folder, res.path);
     };
     try {
-        const options = { pdfMode, usePdf, equations };
+        const options = { pdfMode, usePdf, equations, lookupReferences };
         let res = await importWithProgress(api, source, chosen.folder, name, options);
         if (run.cancelled) { await dropCancelled(res); return; }
         // Extra components (PDF reading, equations), downloaded once each: asked first.
@@ -250,14 +276,28 @@ export async function confirmImport() {
         const gt = res.project.groundTruth;
         const opened = async () => {
             await openProjectByPath(path);
-            if (gt) flashSaveIndicator(`Layout checked against ${gt.pdf} ✓ (${gt.slides} slides)`);
+            if (gt) flashSaveIndicator(`Layout checked against ${gt.pdf} ✓ (${gt.slides} slides${gt.fitted ? `, ${gt.fitted} texts placed as there` : ''})`);
         };
-        if (warnings.length) {
-            // Show what to check, then open on "Open project".
-            $('import-warnings').innerHTML = `<p>Imported ${res.project.slides.length} slides. Worth checking:</p><ul>${warnings.slice(0, 12).map(w => `<li>${escapeHtml(w)}</li>`).join('')}${warnings.length > 12 ? `<li>… and ${warnings.length - 12} more</li>` : ''}</ul>`;
+        // what repeats in the talk, offered as the project's own macros and text styles (core/factoring.js)
+        const taken = [...String(res.project.macros || '').matchAll(/\\(?:newcommand|renewcommand|def)\s*\{?\s*(\\[A-Za-z]+)/g)].map(m => m[1]);
+        const repeats = findRepeats(state, { macros: taken });
+        if (warnings.length || repeats.length) {
+            // Show what to check (and what repeats), then open on "Open project".
+            $('import-warnings').innerHTML = `<p>Imported ${res.project.slides.length} slides.${warnings.length ? ' Worth checking:' : ''}</p>`
+                + (warnings.length ? `<ul>${warnings.slice(0, 12).map(w => `<li>${escapeHtml(w)}</li>`).join('')}${warnings.length > 12 ? `<li>… and ${warnings.length - 12} more</li>` : ''}</ul>` : '')
+                + (repeats.length ? `<p>Used again and again in the talk: make them the project's own (the ticked ones, when it opens).</p><ul class="import-repeats">${repeats.map((r, i) => `<li><label><input type="checkbox" data-repeat="${i}" checked> ${repeatLabel(r)}</label></li>`).join('')}</ul>` : '');
             $('import-go').textContent = 'Open project';
             $('import-go').disabled = false;
-            $('import-go').onclick = () => { closeImport(); opened(); };
+            openAfter = async () => {
+                const chosen = repeats.filter((_r, i) => document.querySelector(`#import-warnings [data-repeat="${i}"]`)?.checked);
+                if (chosen.length) {
+                    const macros = applyRepeats(state, chosen);
+                    if (macros) await api.save_text_file(res.folder, 'macros.tex', `${String(res.project.macros || '').trimEnd()}\n${macros}\n`.trimStart());
+                    await api.save_project_data(path, serializeProject());
+                }
+                closeImport();
+                opened();
+            };
             return;
         }
         closeImport();
@@ -287,7 +327,18 @@ document.addEventListener('click', (e) => {
 function closeImport() {
     $('import-modal').classList.remove('show');
     $('import-go').textContent = 'Import';
-    $('import-go').onclick = null;
+    openAfter = null;
+}
+
+// After an import with things to check, the button opens the project (and applies the ticked repeats)
+let openAfter = null;
+
+/** The dialog's button: Import, or, once imported, Open project. */
+export function importGo() {
+    if (!openAfter) return confirmImport();
+    const open = openAfter;
+    openAfter = null;
+    return open();
 }
 
 /** Asks before downloading the PDF component; downloads it. */

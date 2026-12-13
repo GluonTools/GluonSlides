@@ -63,6 +63,12 @@ async function start(behaviour) {
                 const p = JSON.parse(JSON.stringify(project));
                 if (behaviour.warnings) p.warnings = behaviour.warnings;
                 if (behaviour.groundTruth) p.groundTruth = behaviour.groundTruth;
+                if (behaviour.repeats) {
+                    p.slides.push({ title: 'Repeats', elements: [
+                        { type: 'text', x: 100, y: 100, width: 800, height: 60, fontSize: 30, content: '$\\nabla {\\color{blue}u} = {\\color{blue}u}_k + {\\color{blue}v}$ .style fontColor:#c00000 {one}' },
+                        { type: 'text', x: 100, y: 200, width: 800, height: 60, fontSize: 30, content: '$x_{\\color{blue}k}$ .style fontColor:#c00000 {two} .style fontColor:#c00000 {three}' },
+                    ] });
+                }
                 return ok({ path: `${folder}/${name}/${name}.gl`, folder: `${folder}/${name}`, project: p });
             },
             install_extra: (name) => { window.__calls.push(['install', name]); return ok(); },
@@ -127,6 +133,22 @@ check('…with "Open project"', (await page.textContent('#import-go')).trim() ==
 await page.click('#import-go');
 await page.waitForTimeout(600);
 check('which opens it', await page.isVisible('#editor-view.active') && !(await page.isVisible('#import-modal.show')));
+await page.close();
+
+// ---------- What repeats in the talk: offered as the project's own macros and text styles ----------
+page = await start({ source: '/x/talk.pptx', repeats: true });
+await page.click('[data-action="import-choose-source"]');
+await page.click('[data-action="import-choose-folder"]');
+await page.click('#import-go');
+await page.waitForTimeout(600);
+const offered = await page.$$eval('#import-warnings .import-repeats li', ns => ns.map(n => [n.textContent.trim(), n.querySelector('input').checked]));
+check('repeats offered after the import, ticked, with how many places', offered.length === 2 && offered.every(o => o[1]) && /\\cblue\{…\}.*4 places/.test(offered[0][0]) && /\.red \{…\}.*3 places/.test(offered[1][0]), JSON.stringify(offered));
+await page.click('#import-warnings [data-repeat="1"]'); // not the style
+await page.click('#import-go');
+await page.waitForTimeout(800);
+const factored = await page.evaluate(() => ({ macros: window.__files['macros.tex'], gl: window.__files.__gl }));
+check('…the ticked macro applied: in macros.tex (after the talk\'s own) and in the equations', /\\newcommand\{\\R\}[\s\S]*\\newcommand\{\\cblue\}\[1\]\{\{\\color\{blue\}#1\}\}/.test(factored.macros || '') && factored.gl.includes('$\\nabla \\cblue{u} = \\cblue{u}_k + \\cblue{v}$') && factored.gl.includes('$x_{\\cblue{k}}$'), JSON.stringify(factored.macros) + (factored.gl || ''));
+check('…the style not ticked left as it was', (factored.gl.match(/\.style fontColor:#c00000 \{/g) || []).length === 3 && !/\.style\.text \{red\}/.test(factored.gl));
 await page.close();
 
 // ---------- A PDF: options, and the extra component (asked first) ----------
@@ -261,6 +283,48 @@ await page.click('#import-go');
 await page.waitForTimeout(1500);
 check('…and a new import opens its project', await page.isVisible('#editor-view.active'));
 await page.close();
+
+// the talk's PDF as ground truth: a text carrying `ink` (where the PDF has its words) is moved so that what Gluon draws lands there
+const inkPage = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+await inkPage.goto(`${BASE_URL}/index.html`);
+await inkPage.waitForTimeout(300);
+const ink = await inkPage.evaluate(async () => {
+    const { fitTextsToInk } = await import('/core/inkFit.js');
+    const { buildStaticElement } = await import('/core/render.js');
+    const mk = (over) => ({ type: 'text', id: 1, x: 100, y: 100, width: 600, height: 80, fontSize: 32, fontColor: '#000000', content: 'Where the words are', ...over });
+    const left = mk({});
+    const centred = mk({ id: 2, textAlign: 'center', verticalAlign: 'bottom', y: 300 });
+    const narrow = mk({ id: 3, y: 600, width: 120, content: 'A line that wraps here but not there' });
+    const far = mk({ id: 4, y: 800 });
+    const target = { left: [130, 150, 420, 190], centred: [400, 330, 690, 370], narrow: [130, 650, 820, 690], far: [1500, 150, 1790, 190] };
+    left.ink = [...target.left]; centred.ink = [...target.centred]; narrow.ink = [...target.narrow]; far.ink = [...target.far];
+    const moved = await fitTextsToInk([{ elements: [left, centred, narrow, far] }], 1920, 1080);
+    const stage = document.createElement('div');
+    stage.style.cssText = 'position:fixed;left:0;top:0;width:1920px;height:1080px;visibility:hidden';
+    document.body.appendChild(stage);
+    const drawn = (el) => {
+        stage.replaceChildren(buildStaticElement(el));
+        const r = document.createRange();
+        const rects = [];
+        const w = document.createTreeWalker(stage.firstChild, NodeFilter.SHOW_TEXT);
+        for (let t = w.nextNode(); t; t = w.nextNode()) { if (!t.data.trim()) continue; r.selectNodeContents(t); rects.push(...[...r.getClientRects()].filter(x => x.width > 0.5)); }
+        return [Math.min(...rects.map(x => x.left)), Math.min(...rects.map(x => x.top)), Math.max(...rects.map(x => x.right)), Math.max(...rects.map(x => x.bottom))].map(Math.round);
+    };
+    // an equation read from a picture: sized to fill the picture's ink, then placed on it
+    const eq = mk({ id: 5, x: 400, y: 600, width: 600, height: 200, fontSize: 20, textAlign: 'center', verticalAlign: 'center', content: '$\\displaystyle a+b=c$', ink: [500, 650, 900, 730], inkScale: true });
+    await fitTextsToInk([{ elements: [eq] }], 1920, 1080);
+    stage.replaceChildren(buildStaticElement(eq));
+    const bases = [...stage.querySelectorAll('.katex-html .base')].map(b => b.getBoundingClientRect());
+    const eqBox = [Math.min(...bases.map(b => b.left)), Math.min(...bases.map(b => b.top)), Math.max(...bases.map(b => b.right)), Math.max(...bases.map(b => b.bottom))].map(Math.round);
+    const out = { moved, left: drawn(left), centred: drawn(centred), narrow: drawn(narrow), narrowW: narrow.width, far: [far.x, far.y], kept: [left, centred, narrow, far, eq].some(e => 'ink' in e || 'inkScale' in e), eq: { size: eq.fontSize, box: eqBox } };
+    stage.remove();
+    return out;
+});
+check('ink fit: a left-aligned text drawn from where the PDF has its words', Math.abs(ink.left[0] - 130) <= 1 && Math.abs(ink.left[1] - 150) <= 1, JSON.stringify(ink));
+check('…a centred, bottom-anchored one by its middle and bottom', Math.abs((ink.centred[0] + ink.centred[2]) / 2 - 545) <= 1 && Math.abs(ink.centred[3] - 370) <= 1, JSON.stringify(ink.centred));
+check('…one wrapping onto more lines than the PDF widened to one line', ink.narrowW > 120 && ink.narrow[3] - ink.narrow[1] < 60, JSON.stringify([ink.narrowW, ink.narrow]));
+check('…an equation from a picture sized to fill its ink (as wide there) and centred on it', ink.eq.size > 20 && Math.abs((ink.eq.box[0] + ink.eq.box[2]) / 2 - 700) <= 2 && (Math.abs(ink.eq.box[2] - ink.eq.box[0] - 400) <= 14 || Math.abs(ink.eq.box[3] - ink.eq.box[1] - 80) <= 6), JSON.stringify(ink.eq));
+check('…one far from its words left where it was; ink never kept', ink.far[0] === 100 && ink.far[1] === 800 && !ink.kept && ink.moved === 3, JSON.stringify(ink));
 
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));

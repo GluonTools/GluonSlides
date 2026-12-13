@@ -227,6 +227,14 @@ export function textStyleCss(name, p = state) {
     return st ? inlineCss(st, inlineContext(p)) : '';
 }
 
+/**
+ * What KaTeX may write as HTML: \htmlData (the markers of \var{…} values, core/variables.js),
+ * and \htmlStyle with an opacity and nothing else (rows dimmed until their click, as Slidev's
+ * $${1|all} highlights them).
+ */
+export const katexTrust = (ctx) => ctx.command === '\\htmlData'
+    || (ctx.command === '\\htmlStyle' && /^\s*opacity\s*:\s*(0|1|0?\.\d+)\s*;?\s*$/.test(String(ctx.style || '')));
+
 export function renderMarkdownAndKatex(element, rawText, p = state) {
     // Citations are resolved at render time only — the stored content
     // keeps the raw \cite{...} markers for round-trip fidelity.
@@ -286,8 +294,7 @@ function drawText(element, code, processed, p) {
                 ],
                 macros: p.projectMacros,
                 ignoredClasses: ['gl-dollar'],
-                // \htmlData only: the markers of \var{…} values (core/variables.js)
-                trust: (ctx) => ctx.command === '\\htmlData',
+                trust: katexTrust,
                 throwOnError: false,
             });
         } catch (e) {

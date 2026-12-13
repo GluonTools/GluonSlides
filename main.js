@@ -43,7 +43,7 @@ import { startVarSync } from './core/variables.js';
 import { startPlotDataSync } from './core/plotData.js';
 import {
     showImportModal, chooseImportSource, chooseImportSourceFolder, chooseImportFolder,
-    confirmImport, onImportNameInput,
+    confirmImport, importGo, onImportNameInput,
 } from './ui/importTalk.js';
 
 import {
@@ -86,7 +86,7 @@ const clickActions = {
     'import-choose-source': chooseImportSource,
     'import-choose-source-folder': chooseImportSourceFolder,
     'import-choose-folder': chooseImportFolder,
-    'import-go': () => { if (!document.getElementById('import-go').onclick) confirmImport(); },
+    'import-go': importGo,
     'create-project': confirmCreateProject,
     'close-modal': (id) => closeModal(id),
     'open-macros': openMacrosModal,

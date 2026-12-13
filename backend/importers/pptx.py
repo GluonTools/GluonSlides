@@ -396,6 +396,7 @@ class Converter:
                 self.warnings.append("A freeform drawing was not converted.")
             if sh.has_text_frame and sh.text_frame.text.strip():
                 md, size, align, box = self.text_of(sh.text_frame, False, sh)
+                x, y, w, h = self.text_area(sh, x, y, w, h)
                 out.append(model.text(x, y, w, h, md, (size or 18) * self.pt, colour=box["colour"] or "#000000",
                                       align=align or "left", family=box["family"], **self.box_extra(box), **extra))
             return
@@ -435,10 +436,26 @@ class Converter:
             if ph in (PP_PLACEHOLDER.CENTER_TITLE, PP_PLACEHOLDER.SUBTITLE) and align is None:
                 align = "center"  # PowerPoint's default for title-slide placeholders
             anchor = self.styles.body_props(sh).get("anchor")  # its own, else its layout's or master's
+            x, y, w, h = self.text_area(sh, x, y, w, h)
             valign = "center" if anchor == "ctr" or (anchor is None and ph in (PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE)) \
                 else "bottom" if anchor == "b" else "top"
             out.append(model.text(x, y, w, h, md, size * self.pt, colour=box["colour"] or "#000000", align=align or "left",
                                   valign=valign, family=box["family"], **self.box_extra(box), **extra))
+
+    def text_area(self, sh, x, y, w, h):
+        """Where PowerPoint writes a shape's text: its box less the text insets
+        (<a:bodyPr lIns tIns rIns bIns>, by default 0.1" across and 0.05" down)."""
+        bp = self.styles.body_props(sh)
+
+        def ins(key, default):
+            try:
+                return int(bp.get(key, default)) * self.k
+            except (TypeError, ValueError):
+                return default * self.k
+        left, top, right, bottom = ins("lIns", 91440), ins("tIns", 45720), ins("rIns", 91440), ins("bIns", 45720)
+        if w - left - right < 8 or h - top - bottom < 4:
+            return x, y, w, h  # too small a box to take them from
+        return x + left, y + top, w - left - right, h - top - bottom
 
     def group_transform(self, group, outer):
         gx, gy, gw, gh = outer(group)
