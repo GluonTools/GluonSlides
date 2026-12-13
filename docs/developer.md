@@ -103,6 +103,7 @@ editor/             the editing UI
   toolbar.js        the toolbar, built from the registry's categories and variants
   tools.js          drawing tools (lines, curves, freehand, boxes)
   marquee.js        rectangle selection
+  zoom.js           zooming into the slide (Ctrl+wheel, keys, the control), the workspace scrolling, panning
   groupOps.js macroOps.js   group / ungroup; make and detach components
   formatBar.js      the bar over selected words (bold, italic, colours)
   addHere.js        right-click → Add here: the toolbar's kinds, then their entries, or the search

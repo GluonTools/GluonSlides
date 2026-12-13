@@ -289,8 +289,15 @@
             <button class="toolbar-btn pane-btn active" data-action="toggle-pane" data-arg="properties" title="Hide the properties pane (Ctrl+Alt+2)">◨</button>
         </div>
 
-        <div class="workspace" id="workspace-area">
-            <div class="slide-canvas" id="slide-canvas"></div>
+        <div class="workspace-stage">
+            <div class="workspace" id="workspace-area">
+                <div class="slide-canvas" id="slide-canvas"></div>
+            </div>
+            <div class="zoom-control" id="zoom-control" role="group" aria-label="Zoom">
+                <button type="button" data-zoom="out" title="Zoom out (Ctrl+-)" aria-label="Zoom out">−</button>
+                <button type="button" data-zoom="fit" title="Fit the slide to the view (Ctrl+0)" aria-label="Zoom: fit the slide">100 %</button>
+                <button type="button" data-zoom="in" title="Zoom in (Ctrl+=, or Ctrl+wheel)" aria-label="Zoom in">+</button>
+            </div>
         </div>
     </div>
 

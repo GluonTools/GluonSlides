@@ -53,6 +53,8 @@ Select an object with a click; **Ctrl+click** (or dragging a rectangle on an emp
 
 Everything can be undone (**Ctrl+Z** / **Ctrl+Shift+Z**), objects and slides can be cut, copied and pasted (also between projects, see [tabs](#several-projects-tabs)), and the project is saved by itself as you work.
 
+**Zooming into a slide**, to reach objects that sit close together: **Ctrl+wheel** (or a pinch on a trackpad) zooms around the pointer, **Ctrl+=** / **Ctrl+-** zoom in and out, and **Ctrl+0** fits the slide to the view again. Zoomed, the view scrolls: use its scrollbars, hold **Space** and drag, or drag with the middle button. The control at the bottom right of the canvas shows the zoom (100 % is the slide fitted to the view); a click on the percentage fits it again. Everything works as usual while zoomed (selecting, dragging, resizing, typing; the handles keep their size). Another project or slide size starts fitted. A page fits its width and scrolls instead.
+
 ### Arranging: align, guides, layers, lock
 
 The **Arrange** part of the properties panel works on the selected objects:

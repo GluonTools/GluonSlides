@@ -2762,3 +2762,24 @@ button.version-missing-count { cursor: pointer; border: 0; font: inherit; }
 #import-modal.import-done [data-action="import-choose-folder"],
 #import-modal.import-done #import-pdf-options,
 #import-modal.import-done .prop-check { pointer-events: none; opacity: 0.6; }
+
+/* the workspace and, over its bottom right corner, the zoom control (editor/zoom.js) */
+.workspace-stage { flex: 1; display: flex; position: relative; min-height: 0; min-width: 0; }
+.workspace.zoomed { overflow: auto !important; justify-content: flex-start; align-items: flex-start; }
+.zoom-sizer { position: absolute; left: 0; top: 0; pointer-events: none; visibility: hidden; }
+.workspace.pan-ready, .workspace.pan-ready * { cursor: grab !important; }
+.workspace.panning, .workspace.panning * { cursor: grabbing !important; user-select: none; }
+.zoom-control {
+    position: absolute; right: 18px; bottom: 14px; z-index: 20;
+    display: flex; align-items: center; gap: 2px; padding: 2px;
+    background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); opacity: 0.85;
+}
+.zoom-control:hover { opacity: 1; }
+.zoom-control button {
+    background: none; border: none; color: var(--text-color, #e2e8f0); cursor: pointer;
+    font-size: 13px; padding: 4px 8px; border-radius: 6px; min-width: 28px;
+}
+.zoom-control button[data-zoom="fit"] { min-width: 56px; font-variant-numeric: tabular-nums; font-size: 12px; }
+.zoom-control button:hover { background: rgba(255, 255, 255, 0.08); }
+.workspace-stage:not(:has(.workspace[data-zoomable])) .zoom-control { display: none; }

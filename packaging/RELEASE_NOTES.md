@@ -21,11 +21,14 @@
 - **Pasting:** pasting into another project brings the functions and styles the words use.
 - **Whole boxes:** a box can be bold, italic or underlined as a whole.
 
+**Zoom into a slide.** Ctrl+wheel (or a pinch) zooms around the pointer, Ctrl+= / Ctrl+- step in and out, Ctrl+0 fits again; zoomed, Space+drag or the middle button moves around. A control at the bottom right shows the zoom. Objects that sit close together can now be picked and placed precisely.
+
 **Gradient backgrounds.** A box's or shape's background can be a gradient: the colour picker has a *Gradient* tab where you drag stops on a bar, click to add one, and choose linear or radial and the angle. Stops can be theme colours, which follow a theme change.
 
 - **Ctrl+click on a link** in the source view follows it: to the object, the other file, or the address in the browser.
 - **Printing a page:** its PDF goes on A4 sheets as wide as the page, and an object that would be cut at a sheet's end starts the next sheet.
 - **Fixes:** a PDF exported from Keynote keeps its equations (as pictures; they were dropped). A talk with its own macros no longer freezes on a slide with `\notag` in an `aligned` equation. A macro in `macros.tex` with a colour like `\color{#ff0000}` in it now works (KaTeX took the `#` for a parameter).
+- **Fixes found before the release:** pressing Delete on a gradient stop no longer also deletes the selected object; the import dialog can no longer import twice or open the previous import for new files; a Quarkdown function that calls itself no longer hangs the import; PowerPoint equations with a coloured aligned row or an unusual bracket now show; (Smith 2020a) and (Smith 2020b) stay two references; a failed import no longer blocks its name; a repeating gradient now paints.
 - **File format:** `.gl` files are now written in the short form (`.text …`), format edition 4. This version still reads older files; 0.6.4 and earlier cannot open files saved by this one.
 
 ## What's new in 0.6.4

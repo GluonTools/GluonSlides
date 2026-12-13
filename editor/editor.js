@@ -51,6 +51,7 @@ import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
 import { EVENT, emit, on } from '../core/events.js';
 import { lastTextAlign, renderPropertiesPanel } from './propertiesPanel.js';
 import { attachDrawnLine, renderInteractiveElements } from './canvasHandles.js';
+import { zoomFactor, placeZoomed, notZoomable, setRefit } from './zoom.js';
 // what moved there, for the modules that import it from here
 export { alignSelected, detachSelectedMacros, distributeSelected, makeMacroFromPanel, manageStyles, reorderSelected, styleFromSelected, toggleLockSelected } from './propertiesPanel.js';
 
@@ -282,13 +283,15 @@ export function fitCanvas() {
     const ws = document.getElementById('workspace-area');
     const canvas = document.getElementById('slide-canvas');
     if (!ws || !canvas || !ws.clientWidth) return;
-    if (pageHook('fitCanvas', ws, canvas)) return; // the type's own (a page: fits the width, scrolls)
-    const s = Math.max(0.05, Math.min(1.5, Math.min((ws.clientWidth - 2 * FIT_MARGIN) / state.slideWidth,
+    if (pageHook('fitCanvas', ws, canvas)) { notZoomable(ws); return; } // the type's own (a page: fits the width, scrolls)
+    // fitted (the zoom's 100 %), times the zoom (editor/zoom.js); scrolled when it no longer fits
+    const fit = Math.max(0.05, Math.min(1.5, Math.min((ws.clientWidth - 2 * FIT_MARGIN) / state.slideWidth,
         (ws.clientHeight - 2 * FIT_MARGIN) / state.slideHeight)));
+    const s = fit * zoomFactor();
     canvas.style.setProperty('--canvas-scale', String(s));
-    canvas.style.left = `${Math.round((ws.clientWidth - state.slideWidth * s) / 2)}px`;
-    canvas.style.top = `${Math.round((ws.clientHeight - state.slideHeight * s) / 2)}px`;
+    placeZoomed(ws, canvas, state.slideWidth, state.slideHeight, s, FIT_MARGIN);
 }
+setRefit(fitCanvas);
 
 let fitObserver = null;
 function watchSizes() {

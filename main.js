@@ -16,6 +16,7 @@ import { loadLayoutLibraries } from './core/layouts.js';
 import { startAutosave, flushPendingSave } from './editor-core/saving.js';
 import { bindMarkDirtyAndRender, changeGridSize, changeSlideSizePreset, syncProjectChrome } from './editor/projectChrome.js';
 import { initKeyboardShortcuts } from './editor/clipboard.js';
+import { initZoom } from './editor/zoom.js';
 import { initStyledSelects } from './ui/selectMenu.js';
 import { fillFormatIcons } from './ui/formatIcons.js';
 import { loadSystemFonts } from './core/fonts.js';
@@ -182,6 +183,7 @@ bindMarkDirtyAndRender(renderEditor);
 syncProjectChrome();
 startAutosave();
 initKeyboardShortcuts();
+initZoom();
 
 // Best effort only: the window may close before an async save finishes;
 // autosave (every few seconds) is the real safety net.
