@@ -31,6 +31,9 @@ from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 
 from . import model
 from . import pptx_draw
+from .omml import omml_latex, M as OMML, A
+
+MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 from .pptx_text import TextStyles
 
 NS = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main",
@@ -239,6 +242,11 @@ class Converter:
         for t, rl in self.pieces(tf, looks):
             if rl.get("size") and not rl.get("baseline"):
                 chars[rl["size"]] = chars.get(rl["size"], 0) + len(t)
+        if not chars:  # only equations: the size their letters have, less KaTeX's 1.21 (it draws math larger)
+            for rpr in tf._txBody.iter(A + "rPr"):
+                if rpr.get("sz") and rpr.getparent() is not None and rpr.getparent().tag == OMML + "r":
+                    pt = round(int(rpr.get("sz")) / 100 / 1.21, 1)
+                    chars[pt] = chars.get(pt, 0) + 1
         base = max(chars, key=chars.get) if chars else next((pl["size"] for pl, _ in looks if pl.get("size")), None)
         size = base
         box = self.box_look(tf, looks)
@@ -254,6 +262,17 @@ class Converter:
                         md = " " + md  # \slidenumber's name must end
                     text += md
                     after_field = False
+                elif tag == "m":  # an equation (a14:m: Office math, as PowerPoint and Keynote write it)
+                    o = child.find(OMML + "oMathPara")
+                    o = o if o is not None else child.find(OMML + "oMath")
+                    latex = omml_latex(o, self.styles.colour_of, box.get("colour") or plook.get("colour") or "#000000") if o is not None else ""
+                    if latex:
+                        alone = not "".join(r.text for r in p.runs).strip()
+                        jc = child.find(f"{OMML}oMathPara/{OMML}oMathParaPr/{OMML}jc")
+                        # an equation in the line (no oMathPara), or a displayed one set left: placed as the box's words are
+                        left = o.tag == OMML + "oMath" or (jc is not None and jc.get(OMML + "val") in ("left", "right"))
+                        # on its own: displayed ($$, centred), or set on the left as the box's words are (in braces: never cut over two lines)
+                        text += (f"$\\displaystyle{{{latex}}}$" if left else f"$$\n{latex}\n$$") if alone else f"${latex}$"
                 elif tag == "br":
                     text = text.rstrip(" ") + "<br>"
                 elif tag == "fld":  # the slide number (shown as <number> / ‹#›) and the date
@@ -287,6 +306,13 @@ class Converter:
         md = re.sub(r"\n{3,}", "\n\n", md)
         return md, size, align, box
 
+    @staticmethod
+    def has_words(sh):
+        """A shape with words in it, or an equation (Office math has no plain text)."""
+        if not sh.has_text_frame:
+            return False
+        return bool(sh.text_frame.text.strip()) or sh.text_frame._txBody.find(".//" + OMML + "oMath") is not None
+
     def box_look(self, tf, looks=None):
         """The box's own colour (only if every run has it: else it stays on
         its runs) and font (the one most of its characters have)."""
@@ -308,8 +334,28 @@ class Converter:
 
     # ---------- shapes ----------
 
+    SHAPE_TAGS = ("sp", "grpSp", "graphicFrame", "cxnSp", "pic", "contentPart")
+
+    def with_alternates(self, shapes):
+        """The shapes in order, those PowerPoint wraps in <mc:AlternateContent> too (an equation's
+        box: its mc:Choice, which holds the math, not the picture in mc:Fallback). python-pptx skips them."""
+        tree = getattr(shapes, "_spTree", None)
+        if tree is None or not hasattr(shapes, "_shape_factory"):
+            yield from shapes
+            return
+        for child in tree.iterchildren():
+            tag = child.tag.rsplit("}", 1)[-1] if isinstance(child.tag, str) else ""
+            if tag == "AlternateContent":
+                choice = child.find(MC + "Choice")
+                elm = next((c for c in choice if isinstance(c.tag, str) and c.tag.rsplit("}", 1)[-1] in self.SHAPE_TAGS), None) \
+                    if choice is not None else None
+                if elm is not None:
+                    yield shapes._shape_factory(elm)
+            elif tag in self.SHAPE_TAGS:
+                yield shapes._shape_factory(child)
+
     def convert_shapes(self, shapes, out, xf, slide_steps=None, in_layout=False):
-        for sh in shapes:
+        for sh in self.with_alternates(shapes):
             first = len(out)
             self.convert_shape(sh, out, xf, slide_steps, in_layout)
             if len(out) > first and not in_layout:
@@ -394,7 +440,7 @@ class Converter:
                 out.append(self.drawing(sh, d, (x, y, w, h), extra))
             else:
                 self.warnings.append("A freeform drawing was not converted.")
-            if sh.has_text_frame and sh.text_frame.text.strip():
+            if self.has_words(sh):
                 md, size, align, box = self.text_of(sh.text_frame, False, sh)
                 x, y, w, h = self.text_area(sh, x, y, w, h)
                 out.append(model.text(x, y, w, h, md, (size or 18) * self.pt, colour=box["colour"] or "#000000",
@@ -424,7 +470,7 @@ class Converter:
                     pass
                 out.append(model.shape(x, y, w, h, fill=fill, border=border, border_w=bw, kind=kind, radius=radius,
                                        dashed=dashed, **extra))
-        if sh.has_text_frame and sh.text_frame.text.strip():
+        if self.has_words(sh):
             ph = sh.placeholder_format.type if sh.is_placeholder else None
             bulleted = ph in (PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT)
             md, size, align, box = self.text_of(sh.text_frame, bulleted, sh)

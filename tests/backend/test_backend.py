@@ -1131,6 +1131,104 @@ class PptxInheritTest(TempDirTest):
         self.assertEqual(dashed["dash"], "dashed")
 
 
+class OmmlTest(TempDirTest):
+    """Office math (OMML) in a PowerPoint text as LaTeX (backend/importers/omml.py): Keynote writes its
+    equations so in a .pptx, PowerPoint inside <mc:AlternateContent> with a picture as fallback."""
+
+    MNS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+    ANS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+
+    def math(self, body):
+        from lxml import etree
+        return etree.fromstring(f'<m:oMath xmlns:m="{self.MNS}" xmlns:a="{self.ANS}">{body}</m:oMath>')
+
+    @staticmethod
+    def r(t, colour=None, sty=None):
+        rpr = f'<m:rPr><m:sty m:val="{sty}"/></m:rPr>' if sty else ""
+        fill = f'<a:rPr><a:solidFill><a:srgbClr val="{colour}"/></a:solidFill></a:rPr>' if colour else ""
+        return f"<m:r>{rpr}{fill}<m:t>{t}</m:t></m:r>"
+
+    def latex(self, body, default="#000000"):
+        from backend.importers.omml import omml_latex
+        from backend.importers.pptx_text import TextStyles
+        colour = lambda rpr: TextStyles.colour_of(self.styles, rpr)  # noqa: E731
+        return omml_latex(self.math(body), colour, default)
+
+    def setUp(self):
+        super().setUp()
+        from pptx import Presentation
+        from backend.importers.pptx_text import TextStyles
+        self.styles = TextStyles(Presentation())
+
+    def test_structures(self):
+        r = self.r
+        self.assertEqual(self.latex(r("P") + r("e") + r("=") + f"<m:f><m:num>{r('ρ')}<m:sSub><m:e>{r('C')}</m:e><m:sub>{r('p')}</m:sub></m:sSub></m:num><m:den>{r('λ')}</m:den></m:f>"),
+                         r"Pe=\frac{\rho C_{p}}{\lambda}")
+        # Keynote's sum: the operator with its limits under and over it
+        self.assertEqual(self.latex(f"<m:limUpp><m:e><m:limLow><m:e>{r('∑')}</m:e><m:lim>{r('i=1')}</m:lim></m:limLow></m:e><m:lim>{r('N')}</m:lim></m:limUpp>"),
+                         r"\sum_{i=1}^{N}")
+        self.assertEqual(self.latex(f'<m:nary><m:naryPr><m:chr m:val="∫"/></m:naryPr><m:sub>{r("Ω")}</m:sub><m:sup/><m:e>{r("f")}{r("dx")}</m:e></m:nary>'),
+                         r"\int_{\Omega}fdx")
+        # Keynote's hat: a lone combining accent above; a bold letter by its style
+        self.assertEqual(self.latex(f"<m:limUpp><m:e>{r('u', sty='b')}</m:e><m:lim>{r(chr(0x302))}</m:lim></m:limUpp>"), r"\hat{\mathbf{u}}")
+        self.assertEqual(self.latex(f'<m:d><m:dPr><m:begChr m:val="{{"/><m:endChr m:val="}}"/></m:dPr><m:e>{r("x")}</m:e></m:d>'), r"\left\{x\right\}")
+        self.assertEqual(self.latex(f"<m:func><m:fName>{r('exp', sty='p')}</m:fName><m:e>{r('x')}</m:e></m:func>"), r"\exp x")
+        self.assertEqual(self.latex(f'<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>{r("2")}</m:e></m:rad>'), r"\sqrt{2}")
+        self.assertEqual(self.latex(r("∇") + r("⋅") + r("u") + r("&amp;")), r"\nabla\cdot u\&")
+        # Keynote's aligned: a matrix with hidden placeholders, an empty first column for &
+        rows = "".join(f"<m:mr><m:e/><m:e>{r(t)}</m:e></m:mr>" for t in ("a=1", "b=2"))
+        self.assertEqual(self.latex(f'<m:m><m:mPr><m:plcHide m:val="on"/></m:mPr>{rows}</m:m>'), r"\begin{aligned} & a=1 \\ & b=2\end{aligned}")
+
+    def test_colours_kept_other_than_the_texts_own(self):
+        r = self.r
+        self.assertEqual(self.latex(r("L") + r("(") + r("θ", "FF0000") + r(")") + r("=") + r("0")), r"L({\color{#ff0000}\theta})=0")
+        # one colour for a whole structure: one group around it
+        frac = f"<m:f><m:num>{r('1', '0000FF')}</m:num><m:den>{r('Pe', '0000FF')}</m:den></m:f>"
+        self.assertEqual(self.latex(r("x") + frac), r"x{\color{#0000ff}\frac{1}{Pe}}")
+        # the whole equation in the text's colour (or a step away from it): no \color
+        self.assertEqual(self.latex(r("x", "D71E00"), default="#d81e00"), "x")
+
+    def deck(self):
+        """A .pptx with a Keynote-style equation in a paragraph and a PowerPoint-style one in mc:AlternateContent."""
+        from copy import deepcopy
+        from lxml import etree
+        from pptx import Presentation
+        from pptx.util import Inches
+        prs = Presentation()
+        slide = prs.slides.add_slide(prs.slide_layouts[6])
+        A14 = "http://schemas.microsoft.com/office/drawing/2010/main"
+        MC = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+        frac = f"<m:f><m:num>{self.r('a')}</m:num><m:den>{self.r('b', 'FF0000')}</m:den></m:f>"
+
+        def put_math(box, para=True, jc=None):
+            p = box.text_frame.paragraphs[0]._p
+            pr = f'<m:oMathParaPr><m:jc m:val="{jc}"/></m:oMathParaPr>' if jc else ""
+            inner = f"<m:oMathPara>{pr}<m:oMath>{frac}</m:oMath></m:oMathPara>" if para else f"<m:oMath>{frac}</m:oMath>"
+            p.append(etree.fromstring(f'<a14:m xmlns:a14="{A14}" xmlns:m="{self.MNS}" xmlns:a="{self.ANS}">{inner}</a14:m>'))
+
+        keynote = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(3), Inches(1))
+        put_math(keynote, para=False)
+        office = slide.shapes.add_textbox(Inches(1), Inches(3), Inches(3), Inches(1))
+        put_math(office)
+        sp = office._element
+        alt = etree.fromstring(f'<mc:AlternateContent xmlns:mc="{MC}"><mc:Choice xmlns:a14="{A14}" Requires="a14"/><mc:Fallback/></mc:AlternateContent>')
+        sp.addprevious(alt)
+        alt[0].append(sp)  # the math's box in mc:Choice
+        alt[1].append(deepcopy(sp))  # (PowerPoint puts a picture here: never shown twice)
+        path = os.path.join(self.tmp, "src", "math.pptx")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        prs.save(path)
+        return path
+
+    def test_equations_in_a_deck_keynote_and_powerpoint(self):
+        from backend.importers import import_talk
+        res = import_talk(self.deck(), self.tmp, "Math", {})
+        self.assertTrue(res["success"], res)
+        texts = [e["content"] for e in res["project"]["slides"][0]["elements"] if e["type"] == "text"]
+        # in the line (Keynote): set as the words are, never cut; displayed (PowerPoint): $$
+        self.assertEqual(texts, [r"$\displaystyle{\frac{a}{{\color{#ff0000}b}}}$", "$$\n" + r"\frac{a}{{\color{#ff0000}b}}" + "\n$$"])
+
+
 class PptxDrawingsTest(TempDirTest):
     """PowerPoint shapes without an element of their own (backend/importers/pptx_draw.py),
     cropped pictures, mixed sizes, fields, and a chart taken from the deck's PDF."""
@@ -1485,6 +1583,18 @@ class EquationsTest(TempDirTest):
         self.assertFalse(wheel_fits("onnxruntime-1.32.0-cp314-cp314t-manylinux_2_28_x86_64.whl", ("linux", "x86_64"), "cp314"))
         self.assertTrue(wheel_fits("numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl", ("darwin", "arm64"), "cp313"))
         self.assertTrue(wheel_fits("onnxruntime-1.32.0-cp313-cp313-win_amd64.whl", ("win32", "amd64"), "cp313"))
+
+
+class PdfMathFontTest(unittest.TestCase):
+    """A line set in a math font is an equation (a picture of its region): Keynote's and MathType's STIX fonts too."""
+
+    def test_math_fonts(self):
+        from backend.importers.pdf import MATH_FONT
+        for font in ("CMMI10", "STIXGeneral-Italic", "STIXGeneral-Regular", "STIXSizeOneSym-Regular", "STIXVariants-Regular",
+                     "STIXIntegralsUpD-Regular", "STIXTwoMath-Regular", "CambriaMath"):
+            self.assertTrue(MATH_FONT.search(font), font)
+        for font in ("AvenirNext-Regular", "ArialMT", "Helvetica-Bold", "TimesNewRomanPSMT"):
+            self.assertFalse(MATH_FONT.search(font), font)
 
 
 class PdfImportTest(TempDirTest):

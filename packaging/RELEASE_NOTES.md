@@ -1,10 +1,10 @@
 ## What's new in 0.6.5
 
 **Imported talks that look like the original.** Import a PowerPoint, Keynote or Slidev talk together with its PDF, and each text is placed where the PDF has its words, with the PDF's font, colour and opacity. On the two talks used for testing, most texts now land within a few pixels of the original.
-- **PowerPoint:** text takes the looks it doesn't set itself from its layout, master and theme, as PowerPoint does. Equations shown as pictures are read as LaTeX. A picture cut into pieces is read as one equation, and plots are left as pictures. Gradients, outlines, dashes and freeform shapes are kept.
+- **PowerPoint:** text takes the looks it doesn't set itself from its layout, master and theme, as PowerPoint does. Equations made in PowerPoint, or by Keynote and exported to `.pptx`, become LaTeX with their colours; equations shown as pictures are read as LaTeX. A picture cut into pieces is read as one equation, and plots are left as pictures. Gradients, outlines, dashes and freeform shapes are kept.
 - **Slidev:** `v-mark` marks and highlighted equation rows (`{1|2|all}`) are kept, one build step per click.
 - **References and fonts:** references written in the slides become citations, with their entries in `bibliography.bib`, optionally completed from Crossref. The talk's fonts are copied into the project when their licence allows; a note lists the ones missing.
-- **What repeats:** when the import is done, you are offered what comes back across the talk. A colour used in many equations can become a macro (`\cblue{…}`), and a look given to many words a text style. Each comes with how many places use it; untick what you'd rather keep as it is.
+- **What repeats:** when the import is done, you are offered what comes back across the talk. A colour used in many equations can become a macro (`\cblue{…}`), a look given to many words a text style, and a shape with words in it that comes back (a numbered badge, a labelled box) a component whose words and colour change from place to place. Each comes with how many places use it and a name you can change; untick what you'd rather keep as it is.
 
 **Typing in a box shows how it will look.** Bold, colours, sizes, headings and equations are drawn in place as you type. A part's marks (`**`, `\textcolor`, LaTeX) show only while the cursor is in it, and the `.gl` file keeps them. The box has its own Ctrl+Z, format bar included.
 
@@ -20,6 +20,7 @@
 
 - **Ctrl+click on a link** in the source view follows it: to the object, the other file, or the address in the browser.
 - **Printing a page:** its PDF goes on A4 sheets as wide as the page, and an object that would be cut at a sheet's end starts the next sheet.
+- **Fixes:** a PDF exported from Keynote keeps its equations (as pictures; they were dropped). A talk with its own macros no longer freezes on a slide with `\notag` in an `aligned` equation. A macro in `macros.tex` with a colour like `\color{#ff0000}` in it now works (KaTeX took the `#` for a parameter).
 - **File format:** `.gl` files are now written in the short form (`.text …`), format edition 4. This version still reads older files; 0.6.4 and earlier cannot open files saved by this one.
 
 ## What's new in 0.6.4

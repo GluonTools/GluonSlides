@@ -23,7 +23,7 @@ import statistics
 from . import model
 from .extras import load_pymupdf
 
-MATH_FONT = re.compile(r"CMMI|CMSY|CMEX|CMBSY|MSBM|MSAM|EUFM|EURM|EUSM|RSFS|LMMath|LatinModernMath|STIX.*Math|CambriaMath|"
+MATH_FONT = re.compile(r"CMMI|CMSY|CMEX|CMBSY|MSBM|MSAM|EUFM|EURM|EUSM|RSFS|LMMath|LatinModernMath|STIX|CambriaMath|"
                        r"Asana|XITSMath|TeXGyre.*Math|Symbol|LINE10|LCIRCLE", re.I)
 FONTS = {"inter": "Inter", "roboto": "Roboto", "lato": "Lato", "opensans": "Open Sans", "sourcesans": "Source Sans 3",
          "montserrat": "Montserrat", "merriweather": "Merriweather", "sourceserif": "Source Serif 4",
