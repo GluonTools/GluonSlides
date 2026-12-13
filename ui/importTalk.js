@@ -17,7 +17,8 @@ import { builtinMacroNames } from '../core/builtinMacros.js';
 import { state, whenApiReady, ensureIds, serializeProject, resetProjectState, parseTexMacros } from '../core/state.js';
 import { openProjectByPath } from './project.js';
 import { escapeHtml } from '../core/render.js';
-import { formatIcon, formatOfPath } from './formatIcons.js';
+import { formatIcon } from './formatIcons.js';
+import { IMPORT_FORMATS, formatOf, formatOfPath, fileName, extOf, withoutExt } from './importFormats.js';
 import { registerDropZone } from '../editor/fileDrop.js';
 import { progressBar } from './busy.js';
 import { prepareTabFor } from './tabs.js';
@@ -56,20 +57,21 @@ async function withProgress(api, firstStage, call) {
 const $ = (id) => document.getElementById(id);
 let chosen = { sources: [], folder: '' };
 
-const fileName = (path) => String(path || '').split(/[/\\]/).filter(Boolean).pop() || '';
-const extOf = (path) => (fileName(path).match(/\.(\w+)$/) || [, ''])[1].toLowerCase();
-
 function baseName(path) {
-    return fileName(path).replace(/\.(tex|zip|pptx|key|pdf|md|qd)$/i, '').replace(/[_]+/g, ' ').trim();
+    return withoutExt(fileName(path)).replace(/[_]+/g, ' ').trim();
 }
 
-/** A name for the project: the main-looking file (or the folder / zip). */
+// a source's usual main file names (main.tex, slides.md…): not a name for the project, its folder's is
+const MAIN_NAMES = new Set(IMPORT_FORMATS.flatMap(f => f.main || []));
+const roleOf = (p) => formatOf(p)?.role || (extOf(p) ? '' : 'folder');
+
+/** A name for the project: a deck, a zip or a folder, else the main-looking source file, else the first. */
 function suggestedName(paths) {
-    const pick = paths.find(p => /\.(zip|pptx|key)$/i.test(p)) || paths.find(p => !/\.\w+$/.test(fileName(p)))
-        || paths.find(p => /^(main|slides|talk|presentation)\.(tex|md|qd)$/i.test(fileName(p)))
-        || paths.find(p => /\.(tex|md|qd)$/i.test(p)) || paths[0];
+    const pick = paths.find(p => ['deck', 'archive'].includes(roleOf(p))) || paths.find(p => roleOf(p) === 'folder')
+        || paths.find(p => roleOf(p) === 'source' && MAIN_NAMES.has(baseName(p).toLowerCase()))
+        || paths.find(p => roleOf(p) === 'source') || paths[0];
     const name = baseName(pick);
-    return /^(main|slides|talk|presentation)$/i.test(name) && pick.split(/[/\\]/).length > 1
+    return MAIN_NAMES.has(name.toLowerCase()) && pick.split(/[/\\]/).length > 1
         ? fileName(pick.slice(0, pick.length - fileName(pick).length)) || name  // its folder's name
         : name;
 }
@@ -90,12 +92,14 @@ function refresh() {
         <li><span class="import-source-name" title="${escapeHtml(p)}">${formatIcon(formatOfPath(p)) || (/\.\w+$/.test(fileName(p)) ? '📄' : '📁')} <span class="import-source-file">${escapeHtml(fileName(p))}</span></span>
         <button class="import-source-remove" data-remove-source="${i}" title="Remove" aria-label="Remove ${escapeHtml(fileName(p))}">×</button></li>`).join('');
     const exts = chosen.sources.map(extOf);
-    const onlyPdf = exts.length > 0 && exts.every(e => e === 'pdf');
-    const source = exts.some(e => ['tex', 'md', 'qd', 'zip', ''].includes(e));
+    const formats = chosen.sources.map(formatOf);
+    const roles = chosen.sources.map(roleOf);
+    const onlyPdf = roles.length > 0 && roles.every(r => r === 'pdf');
+    const source = roles.some(r => ['source', 'archive', 'folder'].includes(r));
     $('import-folder').textContent = chosen.folder || 'No folder selected';
     $('import-pdf-options').hidden = !onlyPdf;
-    $('import-use-pdf-row').hidden = !(source || exts.some(e => e === 'pptx' || e === 'key'));
-    $('import-equations-row').hidden = !exts.some(e => e === 'pptx' || e === 'pdf');
+    $('import-use-pdf-row').hidden = !(source || roles.includes('deck'));
+    $('import-equations-row').hidden = !formats.some(f => f?.equationPictures);
     // a Keynote or PowerPoint deck alone: its other exports help
     const hasKey = exts.includes('key'), hasPptx = exts.includes('pptx'), hasPdf = exts.includes('pdf');
     const missing = hasKey ? [!hasPptx && 'its .pptx export', !hasPdf && 'its PDF export'].filter(Boolean)
@@ -103,7 +107,7 @@ function refresh() {
     $('import-more-hint').hidden = !missing.length;
     $('import-more-hint').textContent = missing.length ? `Tip: add ${missing.join(' and ')} if you have ${missing.length > 1 ? 'them' : 'it'}: all are used together.` : '';
     // references in the text: every talk but a Beamer one (it cites already)
-    $('import-references-row').hidden = !exts.length || exts.every(e => e === 'tex');
+    $('import-references-row').hidden = !formats.length || formats.every(f => f?.cites);
     const name = $('import-name').value.trim();
     if (!imported()) $('import-go').disabled = Boolean(running) || !(chosen.sources.length && chosen.folder && name);
 }

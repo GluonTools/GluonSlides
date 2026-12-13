@@ -2120,6 +2120,19 @@ class ImportExamplesTest(TempDirTest):
                     self.assertEqual(sum(e["type"] == "figure" for e in els), 1)  # the plot; the equation's picture gone
 
 
+class ImportFormatsTest(unittest.TestCase):
+    """The formats in one table each side (backend/importers/formats.py, ui/importFormats.js): the same ones."""
+
+    def test_the_page_and_the_backend_agree(self):
+        from backend.importers import formats
+        js = (REPO / "ui" / "importFormats.js").read_text(encoding="utf-8")
+        page = re.findall(r"\{ id: '(\w+)', label: '([^']+)', ext: '(\w+)'", js)
+        self.assertEqual([(i, label, "." + e) for i, label, e in page if i != "zip"],
+                         [(f.id, f.label, f.ext) for f in formats.FORMATS])
+        self.assertEqual(sorted("." + e for _i, _l, e in page), sorted(formats.SUPPORTED))
+        self.assertEqual(formats.file_filter()[0], "Talks (*.tex;*.md;*.qd;*.pptx;*.key;*.pdf;*.zip)")
+
+
 class ImportSourcesTest(TempDirTest):
     """Several files, folders, a zip: which file is the talk (backend/importers/__init__.py)."""
 

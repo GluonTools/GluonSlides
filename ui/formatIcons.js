@@ -4,10 +4,14 @@
 // drawings, made to be recognised next to the originals (their colours, what
 // they show: a slide with a chart, a lectern…), not copies of the products'
 // logos, which are their makers' trademarks.
+// The formats themselves: ui/importFormats.js.
 //   formatIcon('pptx')            -> '<svg …>'   (by format or file extension)
-//   formatOfPath('/a/talk.key')   -> 'key'
-//   fillFormatIcons(root)         -> fills each <span data-format-icon="…">
+//   fillFormatIcons(root)         -> fills each <span data-format-icon="…">,
+//                                    each [data-format-strip] (every format's icon)
+//                                    and each [data-format-list] (icons and names)
 // ============================================================
+
+import { IMPORT_FORMATS, formatById, formatLabels } from './importFormats.js';
 
 let uid = 0; // gradients need ids of their own on the page
 
@@ -53,30 +57,30 @@ const DRAW = {
         <path d="M11 3h2M12 5h2M11 7h2M12 9h2M11 11h2" stroke="#fff" stroke-width="1.2"/><rect x="10.6" y="12.5" width="2.8" height="3.6" rx=".8" fill="#fff"/>`,
 };
 
-export const FORMATS = {
-    beamer: { label: 'Beamer' }, slidev: { label: 'Slidev' }, quarkdown: { label: 'Quarkdown' },
-    pptx: { label: 'PowerPoint' }, key: { label: 'Keynote' }, pdf: { label: 'PDF' }, zip: { label: 'Zip' },
-};
-
-const BY_EXTENSION = { tex: 'beamer', md: 'slidev', qd: 'quarkdown', pptx: 'pptx', key: 'key', pdf: 'pdf', zip: 'zip' };
-
-/** The format of a file by its extension ('' when none: a folder, another file). */
-export function formatOfPath(path) {
-    const ext = (String(path || '').split(/[/\\]/).pop().match(/\.(\w+)$/) || [, ''])[1].toLowerCase();
-    return BY_EXTENSION[ext] || '';
-}
-
-/** The icon of a format (or an extension), as SVG markup; '' when unknown. */
+/** The icon of a format (by its id or extension), as SVG markup; '' when unknown. */
 export function formatIcon(format, size = 18) {
-    const name = FORMATS[format] ? format : BY_EXTENSION[format];
-    if (!name) return '';
-    return `<svg class="format-icon" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${FORMATS[name].label}">`
-        + `${DRAW[name](`fmt${++uid}`)}</svg>`;
+    const f = formatById(format);
+    if (!f || !DRAW[f.id]) return '';
+    return `<svg class="format-icon" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${f.label}">`
+        + `${DRAW[f.id](`fmt${++uid}`)}</svg>`;
 }
 
-/** Fills each <span data-format-icon="pptx"> under `root` with its icon. */
+const slot = (f, size) => `<span class="format-icon-slot">${formatIcon(f.id, size)}</span>`;
+
+/** Fills, under `root`: each <span data-format-icon="pptx"> with its icon; each [data-format-strip]
+ *  with every format's icon (its title naming them); each [data-format-list] with icons and names. */
 export function fillFormatIcons(root = document) {
     root.querySelectorAll('[data-format-icon]').forEach(el => {
         if (!el.innerHTML) el.innerHTML = formatIcon(el.dataset.formatIcon, Number(el.dataset.size) || 18);
+    });
+    root.querySelectorAll('[data-format-strip]').forEach(el => {
+        if (el.innerHTML) return;
+        el.innerHTML = IMPORT_FORMATS.map(f => slot(f, Number(el.dataset.formatStrip) || 18)).join('');
+        el.closest('[title]')?.setAttribute('title', formatLabels());
+    });
+    root.querySelectorAll('[data-format-list]').forEach(el => {
+        if (el.innerHTML) return;
+        const items = IMPORT_FORMATS.map(f => `${slot(f, 18)} ${f.label === f.ext.toUpperCase() ? '' : `${f.label} `}<strong>${f.shown || `.${f.ext}`}</strong>`);
+        el.innerHTML = `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}: each becomes a new GluonSlides project.`;
     });
 }

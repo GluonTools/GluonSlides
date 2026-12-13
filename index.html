@@ -37,7 +37,7 @@
             <button class="btn btn-primary new-doc-btn" data-action="new-project" data-arg="site" title="Ties pages (and talks) together: one export of them all, with a menu and previous / next"><span class="doc-type-icon">⧉</span> New site</button>
         </div>
         <button class="btn btn-secondary" data-action="open-project">📂 Open Project File...</button>
-        <button class="btn btn-secondary import-talk-btn" data-action="import-talk" title="Beamer, Slidev, Quarkdown, PowerPoint, Keynote or PDF">⬇ Import Talk... <span class="format-strip"><span class="format-icon-slot" data-size="20" data-format-icon="beamer"></span><span class="format-icon-slot" data-size="20" data-format-icon="slidev"></span><span class="format-icon-slot" data-size="20" data-format-icon="quarkdown"></span><span class="format-icon-slot" data-size="20" data-format-icon="pptx"></span><span class="format-icon-slot" data-size="20" data-format-icon="key"></span><span class="format-icon-slot" data-size="20" data-format-icon="pdf"></span></span></button>
+        <button class="btn btn-secondary import-talk-btn" data-action="import-talk" title="">⬇ Import Talk... <span class="format-strip" data-format-strip="20"></span></button>
         <button class="btn btn-secondary" data-action="help" data-arg="tutorial-menu" title="Learn by doing: a presentation, a page or a site that shows what you can do">🎓 Tutorial</button>
         <button class="btn btn-secondary" data-action="open-example" title="A project with a small results file and the script that writes it: run it again and the slides change">📊 Example: results that update</button>
         <div class="storage-panel" id="storage-panel" hidden></div>
@@ -65,7 +65,7 @@
 <div class="modal-backdrop" id="import-modal">
     <div class="modal" style="width: 520px;">
         <h3>Import a Talk</h3>
-        <p class="prop-hint import-formats"><span class="format-icon-slot" data-format-icon="beamer"></span> Beamer <strong>.tex</strong>, <span class="format-icon-slot" data-format-icon="slidev"></span> Slidev <strong>slides.md</strong>, <span class="format-icon-slot" data-format-icon="quarkdown"></span> Quarkdown <strong>.qd</strong>, <span class="format-icon-slot" data-format-icon="pptx"></span> PowerPoint <strong>.pptx</strong>, <span class="format-icon-slot" data-format-icon="key"></span> Keynote <strong>.key</strong> or <span class="format-icon-slot" data-format-icon="pdf"></span> <strong>.pdf</strong>: each becomes a new GluonSlides project.</p>
+        <p class="prop-hint import-formats" data-format-list></p>
         <div class="import-drop" id="import-drop">
             <div class="import-drop-title">Drop the talk here</div>
             <div class="import-drop-text">The whole <strong>.zip</strong> (as Overleaf downloads it), the <strong>project folder</strong>, or <strong>all its files at once</strong>: a talk split over several .tex or .md files is fine, the main one is found. Add the <strong>compiled PDF</strong> too and it is used to check the layout.<br><strong>Have the talk in several forms? Give them all:</strong> a Keynote <strong>.key</strong> with its <strong>.pptx</strong> and <strong>PDF</strong> exports gives the closest copy (the .key first, the .pptx for what it lacks, the PDF for where the words are).</div>
