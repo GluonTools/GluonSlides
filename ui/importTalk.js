@@ -13,6 +13,7 @@
 
 import { moveBigDrawings } from '../core/drawings.js';
 import { saveChangedLibraries } from '../core/macros.js';
+import { builtinMacroNames } from '../core/builtinMacros.js';
 import { state, whenApiReady, ensureIds, serializeProject, resetProjectState } from '../core/state.js';
 import { openProjectByPath } from './project.js';
 import { escapeHtml } from '../core/render.js';
@@ -22,7 +23,7 @@ import { prepareTabFor } from './tabs.js';
 import { loadPrefs, defaultProjectFolder, rememberProjectFolder, pref, setPref } from '../core/prefs.js';
 import { flashSaveIndicator } from '../editor-core/saving.js';
 import { fitTextsToInk } from '../core/inkFit.js';
-import { findRepeats, applyRepeats } from '../core/factoring.js';
+import { findRepeats, applyRepeats, nameProblem } from '../core/factoring.js';
 
 /** import_talk with a progress bar in the dialog (the backend reports how far it is). */
 function importWithProgress(api, source, folder, name, options) {
@@ -216,14 +217,46 @@ export async function buildImportedProject(api, result, name) {
     return result.path;
 }
 
-/** One repeat as offered after an import: what it becomes, what it stands for, how often. */
-function repeatLabel(r) {
+/** One repeat as offered after an import: its name to change, what it stands for, how often. */
+function repeatRow(r, i) {
     const places = `${r.count} place${r.count > 1 ? 's' : ''}`;
+    const name = `<input class="import-repeat-name" data-repeat-name="${i}" value="${escapeHtml(r.name)}" size="${Math.max(6, r.name.length + 1)}" spellcheck="false" aria-label="Name">`;
+    const sample = escapeHtml(String(r.sample).slice(0, 30));
+    let what;
     if (r.kind === 'macro') {
-        return `<code>\\${escapeHtml(r.name)}{…}</code> for <code>{\\color{${escapeHtml(r.colour)}}…}</code> in equations, a macro in macros.tex — ${places}`;
+        what = `<code>\\${name}{…}</code> for <code>{\\color{${escapeHtml(r.colour)}}…}</code> in equations, a macro in macros.tex`;
+    } else if (r.kind === 'style') {
+        const settings = Object.entries(r.params).map(([k, v]) => `${k}:${v}`).join(' ');
+        what = `<code>.${name} {…}</code>, a text style (${escapeHtml(settings)}), for words such as “${sample}”`;
+    } else {
+        const params = [r.changing.includes(true) ? 'its words' : '', r.coloured >= 0 ? 'its colour (color:)' : ''].filter(Boolean).join(' and ');
+        what = `<code>.${name}</code>, a component: a shape and what's in it (${r.parts - 1} object${r.parts > 2 ? 's' : ''}), ${params} changing${sample ? `, such as “${sample}”` : ''}`;
     }
-    const settings = Object.entries(r.params).map(([k, v]) => `${k}:${v}`).join(' ');
-    return `<code>.${escapeHtml(r.name)} {…}</code>, a text style (${escapeHtml(settings)}), for words such as “${escapeHtml(String(r.sample).slice(0, 30))}” — ${places}`;
+    return `<li><input type="checkbox" data-repeat="${i}" checked aria-label="Make it the project's own"> <span>${what} — ${places} <span class="import-repeat-problem" data-repeat-problem="${i}"></span></span></li>`;
+}
+
+/** True when KaTeX already has the command \name (a macro can't take its name). */
+function isTexCommand(name) {
+    if (!window.katex) return false;
+    try { window.katex.renderToString(`\\${name}`, { throwOnError: true }); return true; } catch (e) { return !/Undefined control sequence/.test(e.message); }
+}
+
+/** The names as typed: each ticked one checked (shown next to it); Open project only when all can be. */
+function checkRepeatNames(repeats, taken) {
+    const box = (i) => document.querySelector(`#import-warnings [data-repeat="${i}"]`);
+    const ticked = repeats.filter((_r, i) => box(i)?.checked);
+    let ok = true;
+    repeats.forEach((r, i) => {
+        const field = document.querySelector(`#import-warnings [data-repeat-name="${i}"]`);
+        if (field) r.name = field.value.trim();
+        const problem = box(i)?.checked ? nameProblem(r, r.name, state, ticked, { macros: taken, names: builtinMacroNames(), isTexCommand }) : '';
+        const shown = document.querySelector(`#import-warnings [data-repeat-problem="${i}"]`);
+        if (shown) shown.textContent = problem ? `(${problem})` : '';
+        field?.classList.toggle('invalid', Boolean(problem));
+        if (problem) ok = false;
+    });
+    $('import-go').disabled = !ok;
+    return ok;
 }
 
 export async function confirmImport() {
@@ -278,26 +311,31 @@ export async function confirmImport() {
             await openProjectByPath(path);
             if (gt) flashSaveIndicator(`Layout checked against ${gt.pdf} ✓ (${gt.slides} slides${gt.fitted ? `, ${gt.fitted} texts placed as there` : ''})`);
         };
-        // what repeats in the talk, offered as the project's own macros and text styles (core/factoring.js)
+        // what repeats in the talk, offered as the project's own macros, text styles and components (core/factoring.js)
         const taken = [...String(res.project.macros || '').matchAll(/\\(?:newcommand|renewcommand|def)\s*\{?\s*(\\[A-Za-z]+)/g)].map(m => m[1]);
-        const repeats = findRepeats(state, { macros: taken });
+        const repeats = findRepeats(state, { macros: taken, names: builtinMacroNames() });
         if (warnings.length || repeats.length) {
             // Show what to check (and what repeats), then open on "Open project".
             $('import-warnings').innerHTML = `<p>Imported ${res.project.slides.length} slides.${warnings.length ? ' Worth checking:' : ''}</p>`
                 + (warnings.length ? `<ul>${warnings.slice(0, 12).map(w => `<li>${escapeHtml(w)}</li>`).join('')}${warnings.length > 12 ? `<li>… and ${warnings.length - 12} more</li>` : ''}</ul>` : '')
-                + (repeats.length ? `<p>Used again and again in the talk: make them the project's own (the ticked ones, when it opens).</p><ul class="import-repeats">${repeats.map((r, i) => `<li><label><input type="checkbox" data-repeat="${i}" checked> ${repeatLabel(r)}</label></li>`).join('')}</ul>` : '');
+                + (repeats.length ? `<p>Used again and again in the talk: make them the project's own (the ticked ones, when it opens; the names can be changed).</p><ul class="import-repeats">${repeats.map(repeatRow).join('')}</ul>` : '');
             $('import-go').textContent = 'Open project';
             $('import-go').disabled = false;
-            openAfter = async () => {
+            const recheck = () => checkRepeatNames(repeats, taken);
+            $('import-warnings').querySelectorAll('[data-repeat], [data-repeat-name]').forEach(n => n.addEventListener(n.type === 'checkbox' ? 'change' : 'input', recheck));
+            const open = async () => {
+                if (!checkRepeatNames(repeats, taken)) { openAfter = open; return; } // a name to change first
                 const chosen = repeats.filter((_r, i) => document.querySelector(`#import-warnings [data-repeat="${i}"]`)?.checked);
                 if (chosen.length) {
                     const macros = applyRepeats(state, chosen);
+                    ensureIds();
                     if (macros) await api.save_text_file(res.folder, 'macros.tex', `${String(res.project.macros || '').trimEnd()}\n${macros}\n`.trimStart());
                     await api.save_project_data(path, serializeProject());
                 }
                 closeImport();
-                opened();
+                await opened();
             };
+            openAfter = open;
             return;
         }
         closeImport();

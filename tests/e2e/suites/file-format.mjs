@@ -48,7 +48,7 @@ const parseLibrary = (text) => page.evaluate(async (text) => {
         return { error: e.message };
     }
 }, text);
-const isLibrary = (text) => !/^\.slide\b/m.test(text) && /^\.(define|layout)\b/m.test(text);
+const isLibrary = (text) => !/^\.slide\b/m.test(text) && /^\.(define|layout|function)\b/m.test(text);
 
 // Round-trip of every file
 const files = [...glFiles(FIXTURES_DIR), ...glFiles(join(REPO_DIR, 'Slides')), join(REPO_DIR, 'layouts', 'default.gl')]; // the app's layouts too

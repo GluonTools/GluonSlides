@@ -194,6 +194,9 @@ export function findElementPath(slide, id) {
 
 // ---------- LaTeX macros ----------
 
+// A # not followed by a digit or another # is a colour's (\color{#ff0000}), not a parameter: doubled for KaTeX
+const literalHashes = (body) => body.replace(/##|#(?![1-9])/g, '##');
+
 export function parseTexMacros(texText) {
     const macros = {};
     const lines = (texText || '').split('\n');
@@ -203,12 +206,12 @@ export function parseTexMacros(texText) {
 
         const ncMatch = line.match(/\\newcommand\{\s*(\\[a-zA-Z]+)\s*\}(?:\[(\d+)\])?\s*\{([\s\S]*)\}/);
         if (ncMatch) {
-            macros[ncMatch[1]] = ncMatch[3].trim();
+            macros[ncMatch[1]] = literalHashes(ncMatch[3].trim());
             continue;
         }
         const defMatch = line.match(/\\def\s*(\\[a-zA-Z]+)\s*\{([\s\S]*)\}/);
         if (defMatch) {
-            macros[defMatch[1]] = defMatch[2].trim();
+            macros[defMatch[1]] = literalHashes(defMatch[2].trim());
         }
     }
     return macros;

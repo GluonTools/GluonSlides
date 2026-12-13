@@ -3,7 +3,7 @@
 // building and opening the project (slides, steps, sections, notes,
 // masters, macros, bibliography), the warnings list, the PDF component
 // download (asked first), and errors.
-import { launchBrowser, BASE_URL } from '../helpers.mjs';
+import { launchBrowser, BASE_URL, OUT_DIR } from '../helpers.mjs';
 
 const browser = await launchBrowser();
 const out = [];
@@ -70,6 +70,12 @@ async function start(behaviour) {
                         { type: 'text', x: 100, y: 100, width: 800, height: 60, fontSize: 30, content: '$\\nabla {\\color{blue}u} = {\\color{blue}u}_k + {\\color{blue}v}$ .style fontColor:#c00000 {one}' },
                         { type: 'text', x: 100, y: 200, width: 800, height: 60, fontSize: 30, content: '$x_{\\color{blue}k}$ .style fontColor:#c00000 {two} .style fontColor:#c00000 {three}' },
                     ] });
+                    // a numbered badge on three slides, its colour changing once: a component
+                    [['1', '#d81e00'], ['2', '#d81e00'], ['3', '#2563eb']].forEach(([n, bg]) => p.slides.push({ title: `Part ${n}`, elements: [
+                        { type: 'shape', kind: 'ellipse', x: 20, y: 94, width: 94, height: 94, bg },
+                        { type: 'text', x: 20, y: 94, width: 94, height: 94, fontSize: 36, fontColor: '#ffffff', textAlign: 'center', content: `**${n}**` },
+                        { type: 'text', x: 150, y: 100, width: 600, height: 80, fontSize: 40, content: `Part ${n}` },
+                    ] }));
                 }
                 return ok({ path: `${folder}/${name}/${name}.gl`, folder: `${folder}/${name}`, project: p });
             },
@@ -149,20 +155,51 @@ await page.waitForTimeout(600);
 check('which opens it', await page.isVisible('#editor-view.active') && !(await page.isVisible('#import-modal.show')));
 await page.close();
 
-// ---------- What repeats in the talk: offered as the project's own macros and text styles ----------
+// ---------- What repeats in the talk: offered as the project's own macros, text styles and components, names to change ----------
 page = await start({ source: '/x/talk.pptx', repeats: true });
 await page.click('[data-action="import-choose-source"]');
 await page.click('[data-action="import-choose-folder"]');
 await page.click('#import-go');
 await page.waitForTimeout(600);
-const offered = await page.$$eval('#import-warnings .import-repeats li', ns => ns.map(n => [n.textContent.trim(), n.querySelector('input').checked]));
-check('repeats offered after the import, ticked, with how many places', offered.length === 2 && offered.every(o => o[1]) && /\\cblue\{…\}.*4 places/.test(offered[0][0]) && /\.red \{…\}.*3 places/.test(offered[1][0]), JSON.stringify(offered));
-await page.click('#import-warnings [data-repeat="1"]'); // not the style
+const offered = await page.$$eval('#import-warnings .import-repeats li', ns => ns.map(n => [n.textContent.trim(), n.querySelector('[data-repeat]').checked, n.querySelector('[data-repeat-name]').value]));
+check('repeats offered after the import, ticked, with how many places and their names to change',
+    offered.length === 3 && offered.every(o => o[1]) && offered.map(o => o[2]).join() === 'cblue,red,badge'
+    && /\{\\color\{blue\}…\}.*4 places/.test(offered[0][0]) && /a text style.*3 places/.test(offered[1][0]) && /a component.*its words and its colour.*3 places/.test(offered[2][0]), JSON.stringify(offered));
+const named = async (i, value) => {
+    await page.fill(`#import-warnings [data-repeat-name="${i}"]`, value);
+    return page.evaluate((i) => [document.querySelector(`#import-warnings [data-repeat-problem="${i}"]`).textContent, document.getElementById('import-go').disabled], i);
+};
+const taken = await named(0, 'R');
+const command = await named(0, 'frac');
+const clash = await named(2, 'red');
+await page.locator('#import-modal .modal-content, #import-modal > div').first().screenshot({ path: `${OUT_DIR}/import-repeats.png` });
+check('a name already used, or a LaTeX command, is refused: Open project waits', /already used/.test(taken[0]) && taken[1] && /LaTeX command/.test(command[0]) && command[1] && /already used/.test(clash[0]) && clash[1], JSON.stringify([taken, command, clash]));
+await page.click('#import-warnings [data-repeat="1"]'); // not the style: its name no longer clashes
+const freed = await page.evaluate(() => document.querySelector('#import-warnings [data-repeat-problem="2"]').textContent);
+await named(0, 'cB');
+const fine = await named(2, 'num');
+check('…unticking the other frees the name; good names: Open project again', freed === '' && fine[0] === '' && !fine[1], JSON.stringify([freed, fine]));
 await page.click('#import-go');
 await page.waitForTimeout(800);
 const factored = await page.evaluate(() => ({ macros: window.__files['macros.tex'], gl: window.__files.__gl }));
-check('…the ticked macro applied: in macros.tex (after the talk\'s own) and in the equations', /\\newcommand\{\\R\}[\s\S]*\\newcommand\{\\cblue\}\[1\]\{\{\\color\{blue\}#1\}\}/.test(factored.macros || '') && factored.gl.includes('$\\nabla \\cblue{u} = \\cblue{u}_k + \\cblue{v}$') && factored.gl.includes('$x_{\\cblue{k}}$'), JSON.stringify(factored.macros) + (factored.gl || ''));
+check('…the ticked macro applied by its new name: in macros.tex (after the talk\'s own) and in the equations', /\\newcommand\{\\R\}[\s\S]*\\newcommand\{\\cB\}\[1\]\{\{\\color\{blue\}#1\}\}/.test(factored.macros || '') && factored.gl.includes('$\\nabla \\cB{u} = \\cB{u}_k + \\cB{v}$') && factored.gl.includes('$x_{\\cB{k}}$'), JSON.stringify(factored.macros) + (factored.gl || ''));
 check('…the style not ticked left as it was', (factored.gl.match(/\.style fontColor:#c00000 \{/g) || []).length === 3 && !/\.style\.text \{red\}/.test(factored.gl));
+const comp = await page.evaluate(async () => {
+    const { state } = await import('/core/state.js');
+    const { resolveInstance } = await import('/core/macros.js');
+    const insts = state.slides.flatMap(s => s.elements).filter(e => e.type === 'macro');
+    return {
+        def: state.macros.num && { params: state.macros.num.params, bg: state.macros.num.children[0].bg, words: state.macros.num.children[1].content },
+        insts: insts.map(e => [e.ref, e.text, e.args && e.args.color, e.x, e.width]),
+        drawn: insts.map(e => { const r = resolveInstance(e); return [r.children[0].bg, r.children[1].content]; }),
+        left: state.slides.slice(-3).map(s => s.elements.length),
+    };
+});
+check('…the badges are one component by its new name: the words and the colour its parameters, each place an instance',
+    JSON.stringify(comp.def) === JSON.stringify({ params: ['label', 'color'], bg: '.color', words: '.label' })
+    && JSON.stringify(comp.insts) === JSON.stringify([['num', '**1**', '#d81e00', 20, 94], ['num', '**2**', '#d81e00', 20, 94], ['num', '**3**', '#2563eb', 20, 94]])
+    && JSON.stringify(comp.drawn) === JSON.stringify([['#d81e00', '**1**'], ['#d81e00', '**2**'], ['#2563eb', '**3**']]) && comp.left.join() === '2,2,2', JSON.stringify(comp));
+check('…written in the .gl: .function {num} with its frame, .num with its words', /^\.function \{num\} width:94 height:94/m.test(factored.gl) && /^\.num id:\d+ x:20 y:94 width:94 height:94 color:#2563eb\n\t\*\*3\*\*/m.test(factored.gl), factored.gl);
 await page.close();
 
 // ---------- A PDF: options, and the extra component (asked first) ----------
