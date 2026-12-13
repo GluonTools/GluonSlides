@@ -170,6 +170,15 @@ function resolveImages(root, p) {
 // each box its own copy) and by what else changes it (macros, colours).
 // A text with an image not loaded yet is not kept.
 
+// Lines indented by four spaces are words as any other, not a block of code (as when typing in
+// the box, editor-core/liveText.js; an imported paragraph often starts with spaces): code is ``` … ```.
+let indentedCodeOff = false;
+function noIndentedCode() {
+    if (indentedCodeOff || typeof window.marked.use !== 'function') return;
+    window.marked.use({ tokenizer: { code: () => undefined } });
+    indentedCodeOff = true;
+}
+
 const TEXTS_KEPT = 4000;
 const keptTexts = new WeakMap(); // project -> Map(key -> html)
 const settingsSeen = new WeakMap(); // project -> { parts, key }
@@ -274,6 +283,7 @@ function drawText(element, code, processed, p) {
     let html = source;
     if (window.marked && typeof window.marked.parse === 'function') {
         try {
+            noIndentedCode();
             html = window.marked.parse(source, { breaks: true, gfm: true });
         } catch (e) {
             console.error('Markdown parsing error:', e);

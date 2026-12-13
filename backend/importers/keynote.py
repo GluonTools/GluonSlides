@@ -347,6 +347,8 @@ class Converter:
                 t = t[lead:]
             out.append(self._styled(t, props, colour))
         content = "".join(out).replace("\ufffc", "")
+        # a paragraph's leading spaces and tabs (typed to indent it): gone, but a list item's (its level)
+        content = "\n".join(l if re.match(r"\s*([-*+]|\d+\.)\s", l) else l.lstrip(" \t") for l in content.split("\n"))
         content = re.sub(r"\n{3,}", "\n\n", content).strip("\n")
         # how big the text is: per line, its characters and its equations (their own sizes)
         widths, height, pos = [], 0.0, 0

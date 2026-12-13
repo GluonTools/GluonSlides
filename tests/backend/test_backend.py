@@ -324,13 +324,16 @@ class KeynoteImportTest(TempDirTest):
             (501, 2021, m((11, m((1, 1))))),                                  # bold
         ]
         slide = [
-            (100, 5, m((5, r(110)), (7, r(101)), (7, r(103)), (42, r(101)), (42, r(103)))),  # title placeholder 110 not drawn
+            (100, 5, m((5, r(110)), (7, r(101)), (7, r(103)), (7, r(106)), (42, r(101)), (42, r(103)), (42, r(106)))),  # title placeholder 110 not drawn
             (101, 2011, text_box(self.geometry(100, 200, 900, 0, flags=1), 102)),
             # "Loss is ￼ now": bold from 8, an equation anchored at 8
             (102, 2001, m((3, "Loss is \ufffc now"), (5, table((0, 500))), (8, table((0, 500), (8, 501))), (9, table((8, 104))))),
             (104, 2003, m((1, r(105)))),
             (105, 3005, m((1, m((1, self.geometry(0, 0, 80, 30)))), (100, "{\\color{OliveGreen}L(\\theta)}"))),
             (103, 3005, m((1, m((1, self.geometry(1000, 300, 400, 300)))), (11, r(777)))),  # a picture: Data/plot-777.png
+            # paragraphs indented with spaces and a tab (not a block of code in Markdown)
+            (106, 2011, text_box(self.geometry(100, 600, 900, 0, flags=1), 107)),
+            (107, 2001, m((3, "Ex.\n      Faster results\n\n\tHybrid modeling"), (5, table((0, 500))), (8, table((0, 500))))),
             (110, 7, m((1, text_box(self.geometry(0, 0, 300, 70), 111)), (2, 2))),
             (111, 2001, m((3, "Hidden author"))),
         ]
@@ -352,6 +355,8 @@ class KeynoteImportTest(TempDirTest):
         self.assertEqual((res["width"], res["height"], len(res["slides"])), (1920, 1080, 1))
         els = res["slides"][0]["elements"]
         text = next(e for e in els if e["type"] == "text")
+        indented = next(e for e in els if e["type"] == "text" and "Ex." in e["content"])
+        self.assertEqual(indented["content"], "Ex.\nFaster results\n\nHybrid modeling")
         # the size and colour of the paragraph style, bold from character 8, the equation inline as LaTeX (its colour as hex)
         self.assertEqual((text["fontSize"], text["fontColor"]), (40, "#0000ff"))
         self.assertIn("Loss is $", text["content"])
@@ -1364,7 +1369,7 @@ class PptxDrawingsTest(TempDirTest):
 
 
 class ReferencesTest(unittest.TestCase):
-    """References written as text become \cite and BibTeX entries (backend/importers/references.py)."""
+    r"""References written as text become \cite and BibTeX entries (backend/importers/references.py)."""
 
     def talk(self):
         return {"slides": [
