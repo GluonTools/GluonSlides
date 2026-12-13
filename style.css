@@ -71,6 +71,21 @@ body {
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
 }
 
+/* two columns: what to do on the left, the recent projects on the right (with room for them) */
+.welcome-card { width: min(1080px, 92vw); max-height: 90vh; display: flex; flex-direction: column; }
+.welcome-columns { display: flex; gap: 36px; min-height: 0; flex: 1; }
+.welcome-left { flex: 0 0 380px; display: flex; flex-direction: column; overflow-y: auto; }
+.welcome-right { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border-color); padding-left: 32px; }
+.welcome-right .existing-projects { margin-top: 0; border-top: none; padding-top: 4px; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.welcome-right .project-list { max-height: none; flex: 1; min-height: 240px; height: calc(90vh - 160px); }
+.welcome-right .project-item-path { max-width: 420px; }
+@media (max-width: 860px) {
+    .welcome-columns { flex-direction: column; }
+    .welcome-left { flex: none; }
+    .welcome-right { border-left: none; padding-left: 0; border-top: 1px solid var(--border-color); padding-top: 16px; }
+    .welcome-right .project-list { height: auto; max-height: 300px; }
+}
+
 .welcome-card h1 {
     font-size: 24px;
     margin-bottom: 8px;

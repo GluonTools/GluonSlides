@@ -490,7 +490,7 @@ The report lists what was removed or rewritten, the files not found, and the fon
 
 ### Importing a talk (Beamer, Slidev, Quarkdown, PowerPoint, Keynote, PDF)
 
-**⬇ Import Talk...** on the start screen (with a badge for each format it reads: Beamer, Slidev, Quarkdown, PowerPoint, Keynote, PDF; the same badges mark the dialog's formats, the files you chose and the examples) turns an existing talk into a new project (in a folder you choose, with the figures copied into `figures/`). Drop it on the dialog or choose it: the `.zip` (as Overleaf downloads it), the project folder, or **all its files at once**. A talk split over several `.tex` or `.md` files is fine: the main one is found and the others are read from where they are.
+**⬇ Import Talk...** on the start screen (with an icon for each format it reads: Beamer, Slidev, Quarkdown, PowerPoint, Keynote, PDF; the same icons mark the dialog's formats, the files you chose and the examples) turns an existing talk into a new project (in a folder you choose, with the figures copied into `figures/`). Drop it on the dialog or choose it: the `.zip` (as Overleaf downloads it), the project folder, or **all its files at once**. A talk split over several `.tex` or `.md` files is fine: the main one is found and the others are read from where they are.
 
 **Try it first:** *Or try an example* in the dialog fills it with a small example talk, *Heat in a rod*, in each format: Beamer with its PDF, Slidev, Quarkdown with its PDF, PowerPoint with its PDF, Keynote alone, Keynote with its `.pptx` and PDF together, and a PDF. Choose where to save it and import it to see what each way gives. (The examples are in the app's `examples/imports/` folder; `build_examples.py` there makes them again.)
 
@@ -530,6 +530,8 @@ The import lists anything worth checking (a figure not found, a very full slide,
 ## Projects and tabs
 
 ### Slides, pages and sites
+
+The app opens maximized. On the start screen, what to do (new document, open, import, tutorial, example, the downloaded components) is on the left and the recent projects fill the right.
 
 **Forgetting or deleting a project.** The **⋯** at the end of a recent project offers *Forget* (it leaves the list; its files stay where they are) and *Delete…*, which asks again (*Are you sure?*), naming its folder with its number of files and size, before deleting the folder and everything in it for good. Only a project's own folder is deleted: one in your home folder or straight in Documents, Downloads, the Desktop…, one sharing its folder with other projects, or a folder that is a git repository is refused, with why (forget it and delete the file yourself).
 
