@@ -29,13 +29,22 @@ YEAR = r"(?:19|20)\d\d[a-z]?"
 # [Gruhlke, Robert, Anthony Nouy, and Philipp Trunschke. 2024], $[$…$]$, (Amari 1998), (Smith et al., 2020)
 INLINE = re.compile(
     r"(?:\$\[\$|\[|\()\s*"
-    r"(?P<who>[A-ZÀ-Þ][\w'’\-À-ÿ]+(?:[\s,.]+(?:and\s+|&\s*|et\s+al\.?\s*)?[A-ZÀ-Þa-z][\w'’.\-À-ÿ]*){0,14}?)"
+    r"(?P<who>[A-ZÀ-Þ][\w'’\-À-ÿ]+(?:[\s,.]+(?:and\s+|&\s*|et\s+al\.?\s*)?[A-ZÀ-Þa-z][\w'’\-À-ÿ]*){0,14}?)"
     r"[\s,.]+(?P<year>" + YEAR + r")\s*(?:\$\]\$|\]|\))")
 # a list line: [2025] Nouy, Anthony, … “Title.” (2024). / (1998) S. Amari. / 📗 &#91;2023&#93; Cohen, …
 LISTED = re.compile(
     r"^(?P<lead>[^\w\[(&]*)(?:\[|\(|&#91;)(?P<year>" + YEAR + r")(?:\]|\)|&#93;)\s*(?P<rest>.+)$", re.M)
 TITLE = re.compile(r"[“\"](?P<title>[^”\"]{6,300}?)[.,]?[”\"]")
 LINK = re.compile(r"https?://[^\s)\]}>\"]+")
+def _letters(n):
+    """1 -> a, 26 -> z, 27 -> aa: a key's letter after the year."""
+    out = ""
+    while n:
+        n, r = divmod(n - 1, 26)
+        out = chr(97 + r) + out
+    return out
+
+
 NOT_NAMES = {"Fig", "Figure", "Table", "Section", "Eq", "Slide", "See", "Page", "Chapter"}
 
 
@@ -86,20 +95,26 @@ class Library:
         self.entries = {}
         self.taken = set(re.findall(r"@\w+\s*\{\s*([^,\s]+)", existing_bib or ""))
 
-    def key_for(self, authors, year):
-        base = (_plain(authors[0][0]) or "ref") + re.sub(r"[a-z]$", "", year)
+    def key_for(self, authors, year, title=""):
+        """The work's key: the one it has already (same first author and year, the year's letter and the
+        title not saying otherwise: 2020a and 2020b are two works), else a new one."""
+        suffix = year[4:]
+        base = (_plain(authors[0][0]) or "ref") + year[:4]
         for k, e in self.entries.items():
-            if k.startswith(base) and _plain(e["authors"][0][0]) == _plain(authors[0][0]) and e["year"] == year[:4]:
+            if (_plain(e["authors"][0][0]) == _plain(authors[0][0]) and e["year"] == year[:4]
+                    and (not suffix or not e["suffix"] or suffix == e["suffix"])
+                    and (not title or not e["title"] or _plain(title) == _plain(e["title"]))):
                 return k  # the same work again
-        key, n = base, 0
+        key, n = base + suffix, 0
         while key in self.entries or key in self.taken:
             n += 1
-            key = base + "abcdefghijklmnopqrstuvwxyz"[n - 1]
+            key = base + (_letters(n) if not suffix else suffix + str(n + 1))
         return key
 
     def add(self, authors, year, title="", url=""):
-        key = self.key_for(authors, year)
-        e = self.entries.setdefault(key, {"authors": authors, "year": year[:4], "title": "", "url": ""})
+        key = self.key_for(authors, year, title)
+        e = self.entries.setdefault(key, {"authors": authors, "year": year[:4], "suffix": year[4:], "title": "", "url": ""})
+        e["suffix"] = e["suffix"] or year[4:]
         fuller = lambda a: (len(a), sum(len(g.replace(".", "")) for _s, g in a))  # more authors, then given names not initials
         if fuller(authors) > fuller(e["authors"]):
             e["authors"] = authors  # the fuller list (the slide's list, not "et al."; Robert, not R.)

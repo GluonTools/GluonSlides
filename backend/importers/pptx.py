@@ -56,11 +56,11 @@ class Converter:
         sw, sh = self.prs.slide_width, self.prs.slide_height
         ratio = sw / sh
         if abs(ratio - 16 / 9) < 0.02:
-            self.W, self.H = 1920, 1080
+            self.W, self.H = model.SLIDE_W, model.SLIDE_H
         elif abs(ratio - 4 / 3) < 0.02:
             self.W, self.H = 1280, 960
         else:
-            self.W, self.H = 1920, round(1920 / ratio)
+            self.W, self.H = model.SLIDE_W, round(model.SLIDE_W / ratio)
         self.k = self.W / sw                     # px per EMU
         self.next_id = 10000                     # ids given here, for connectors to name their shapes
         self.shape_ids = {}                      # this slide: PowerPoint shape id -> element id

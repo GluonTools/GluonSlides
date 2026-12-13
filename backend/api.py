@@ -11,6 +11,7 @@ import webview
 
 from . import __version__, desktop, dialogs, figures, fonts, pdf_export, project_io, projectfiles, share_zip, tables, updates, user_settings, variables
 from .presentation import Presentation
+from .importers import formats as import_formats
 
 
 
@@ -22,7 +23,7 @@ FIGURE_FILE_TYPES = ("Figure Files (*.png;*.jpg;*.jpeg;*.svg;*.pdf;*.eps)", "All
 PDF_FILE_TYPES = ("PDF Files (*.pdf)", "All Files (*.*)")
 TABLE_FILE_TYPES = ("Tables (*.csv;*.tsv;*.txt)", "All Files (*.*)")
 VARS_FILE_TYPES = ("Variables (*.json;*.csv)", "All Files (*.*)")
-IMPORT_FILE_TYPES = ("Talks (*.tex;*.md;*.qd;*.zip;*.pptx;*.key;*.pdf)", "All Files (*.*)")  # several: a split talk + its PDF
+IMPORT_FILE_TYPES = import_formats.file_filter()  # several at once: a split talk + its PDF
 FONT_FILE_TYPES = ("Font Files (*.ttf;*.otf;*.woff;*.woff2)", "All Files (*.*)")
 
 

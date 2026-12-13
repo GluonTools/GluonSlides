@@ -56,8 +56,58 @@ ALNUM_FONTS = [("BOLD ITALIC", r"\boldsymbol"), ("BOLD SCRIPT", r"\mathcal"), ("
                ("SANS-SERIF", r"\mathsf"), ("MONOSPACE", r"\mathtt"), ("DOUBLE-STRUCK", r"\mathbb"), ("SCRIPT", r"\mathcal"),
                ("FRAKTUR", r"\mathfrak"), ("BOLD", r"\mathbf"), ("ITALIC", "")]
 
+TEXT_ESCAPES = {"\\": r"\textbackslash{}", "{": r"\{", "}": r"\}"}  # inside \text{…}
 MIXED = object()  # parts of several colours
 BIG_OP = re.compile(r"\\(sum|prod|coprod|int|iint|iiint|oint|bigcup|bigcap|bigvee|bigwedge|bigoplus|bigotimes)(\\limits)?(_\{.*\})?")
+
+
+def _matching(tex, i):
+    """The index after the brace closing the one at tex[i] (escaped braces skipped), or -1."""
+    depth, j = 0, i
+    while j < len(tex):
+        if tex[j] == "\\":
+            j += 2
+            continue
+        depth += {"{": 1, "}": -1}.get(tex[j], 0)
+        j += 1
+        if depth == 0:
+            return j
+    return -1
+
+
+def _split_colour_groups(tex):
+    r"""A coloured group holding a row's & or \\ split at them, each piece in the colour
+    ({\color{red}a&=b} -> {\color{red}a}&{\color{red}=b}): KaTeX can't have them inside braces."""
+    out, i, head = [], 0, "{\\color{"
+    while i < len(tex):
+        end = _matching(tex, i) if tex.startswith(head, i) else -1
+        if end < 0:
+            step = 2 if tex[i] == "\\" else 1
+            out.append(tex[i:i + step])
+            i += step
+            continue
+        close = tex.index("}", i + len(head))
+        colour, body = tex[i + len(head):close], _split_colour_groups(tex[close + 1:end - 1])
+        pieces, k, last = [], 0, 0  # [(piece, separator after it)]
+        while k < len(body):
+            if body.startswith("\\\\", k):
+                pieces.append((body[last:k], " \\\\ "))
+                k = last = k + 2
+            elif body[k] == "\\":
+                k += 2
+            elif body[k] == "{":
+                k = max(k + 1, _matching(body, k))
+            elif body[k] == "&":
+                pieces.append((body[last:k], "&"))
+                k = last = k + 1
+            else:
+                k += 1
+        pieces.append((body[last:], ""))
+        out.append("".join((head + colour + "}" + pc + "}" if pc.strip() else pc) + sep for pc, sep in pieces))
+        i = end
+    return "".join(out)
+
+
 
 
 def _close(a, b):
@@ -105,7 +155,7 @@ def _char(ch):
 def _text(t, style=None, script=None, plain_text=False):
     """A run's text as LaTeX."""
     if plain_text:  # m:nor: words, as text
-        return r"\text{" + t.replace("\\", r"\backslash ").replace("{", r"\{").replace("}", r"\}") + "}"
+        return r"\text{" + "".join(TEXT_ESCAPES.get(ch, ch) for ch in t) + "}"
     if style == "p" and re.fullmatch(r"[A-Za-z]{2,}", t):
         return "\\" + t if t in FUNCTIONS else r"\mathrm{" + t + "}"
     pieces = []  # [font command, latex]
@@ -250,11 +300,14 @@ class Converter:
         beg, end, sep = (_val(pr, k, d) for k, d in (("begChr", "("), ("endChr", ")"), ("sepChr", "|")))
         parts = [self.seq(list(e)) for e in el.findall(M + "e")]
         texts, colour = self.args(*parts) if parts else ([], None)
-        sep_tex = DELIMS.get(sep, SYMBOLS.get(sep, sep))
-        inner = join(*[x for i, t in enumerate(texts) for x in ((r"\middle" + sep_tex) if i else "", t)])
+        # a bracket \left can't take (⟦, ⦃…): written as it is around \left. … \right.
+        sep_tex = (r"\middle" + DELIMS[sep]) if sep in DELIMS else SYMBOLS.get(sep, sep)
+        inner = join(*[x for i, t in enumerate(texts) for x in (sep_tex if i else "", t)])
         if not inner and not beg and not end:
             return "", None
-        return join(r"\left" + DELIMS.get(beg, SYMBOLS.get(beg, beg)), inner, r"\right" + DELIMS.get(end, SYMBOLS.get(end, end))), colour
+        left = (r"\left" + DELIMS[beg],) if beg in DELIMS else (SYMBOLS.get(beg, beg), r"\left.")
+        right = (r"\right" + DELIMS[end],) if end in DELIMS else (r"\right.", SYMBOLS.get(end, end))
+        return join(*left, inner, *right), colour
 
     def m_func(self, el):
         (name, e), colour = self.args(self.part(el, "fName"), self.part(el, "e"))
@@ -323,7 +376,7 @@ class Converter:
         texts, colour = self.args(*rows) if rows else ([], None)
         if not any("&" in t for t in texts):  # rows on the left, as Office shows them
             texts = ["&" + t for t in texts]
-        return r"\begin{aligned}" + r" \\ ".join(texts) + r"\end{aligned}", colour
+        return r"\begin{aligned}" + _split_colour_groups(r" \\ ".join(texts)) + r"\end{aligned}", colour
 
     def m_m(self, el):
         rows, colours = [], []

@@ -52,8 +52,14 @@ def read(path):
 
 
 def find_entry(folder):
-    """The main .qd of a folder: main.qd, else the one with .doctype, else the first."""
-    qds = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".qd"))
+    """The main .qd of a folder (or of the first folder down holding one, as a zipped folder has it):
+    main.qd, else the one with .doctype, else the first."""
+    qds = []
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in ("node_modules", "quarkdown-output", "output"))
+        qds = sorted(os.path.join(root, f) for f in files if f.lower().endswith(".qd"))
+        if qds:
+            break
     for p in qds:
         if os.path.basename(p).lower() == "main.qd":
             return p
@@ -137,6 +143,10 @@ def dedent(lines):
     return [l[n:] if l.strip() else "" for l in lines]
 
 
+# Calls that are words: one alone on a line inside a paragraph stays in it
+INLINE_CALLS = {"text", "br", "emoji", "currentpage", "totalpages"}
+
+
 def parse(text):
     """Top-level items: ("md", text) and ("call", name, pos, named, body text)."""
     lines = text.split("\n")
@@ -161,7 +171,11 @@ def parse(text):
             while body and not body[-1].strip():
                 body.pop()
                 j -= 1
-            # a lone line in the middle of a paragraph (.text {…}) or an inline function: words
+            # a lone line in the middle of a paragraph (.text {…}, .br): words of that paragraph
+            if not body and name.lower() in INLINE_CALLS and md and md[-1].strip():
+                md.append(line)
+                i += 1
+                continue
             flush()
             items.append(("call", name, pos, named, "\n".join(dedent(body))))
             i = j if body else i + 1
@@ -213,6 +227,7 @@ class Converter:
         self.margins = []           # (position, md) of .pagemargin: the master
         self.slides = []            # [{"title", "blocks", "ctx"}]
         self.unknown = set()
+        self.expanding = set()      # the talk's own functions being expanded (one calling itself is not again)
         self.new_slide()
 
     # ----- slides -----
@@ -257,13 +272,17 @@ class Converter:
             return self.styled(self.inline(pos[0], depth + 1), named)
         if name in self.vars and not pos:
             return self.vars[name]
-        if name in self.funcs and depth < 8:
-            text = self.expand(name, pos, named, "")
-            return self.inline(text.strip(), depth + 1) if "\n" not in text.strip() else None
+        if name in self.funcs and name not in self.expanding and depth < 8:
+            text = self.expand(name, pos, named, "").strip()
+            if "\n" in text:
+                return None
+            self.expanding.add(name)
+            try:
+                return self.inline(text, depth + 1)
+            finally:
+                self.expanding.discard(name)
         if low in ("emoji",) and pos:
             return pos[0]
-        if low in ("sum", "multiply", "subtract", "divide"):
-            return None
         return None
 
     @staticmethod
@@ -389,12 +408,21 @@ class Converter:
         ctx = self.cur()["ctx"]
         if depth > 12:
             return []
+        if name in self.funcs and name in self.expanding:
+            note = f".{name} calls itself: left out where it does."
+            if note not in self.warnings:
+                self.warnings.append(note)
+            return []
         if name in self.funcs:
             text = self.expand(name, pos, named, body)
-            if top:
-                self.run(text, depth + 1)
-                return []
-            return self.blocks_of(text, depth + 1)
+            self.expanding.add(name)
+            try:
+                if top:
+                    self.run(text, depth + 1)
+                    return []
+                return self.blocks_of(text, depth + 1)
+            finally:
+                self.expanding.discard(name)
         if low in META:
             self.meta_call(low, pos, named, body)
             return []
@@ -623,8 +651,12 @@ WHOLE_SIZE = re.compile(r"\.style fontSize:(\d+)%((?: [A-Za-z]+:\S+)*) \{(.*)\}"
 
 def whole_size(md):
     """A text that is one `.style fontSize:N% … {words}`: (N, the words, with the other settings kept)."""
-    m = WHOLE_SIZE.fullmatch(md.strip())
-    if not m or m.group(3).count("{") != m.group(3).count("}"):  # (one call around all of it)
+    md = md.strip()
+    m = WHOLE_SIZE.fullmatch(md)
+    if not m:
+        return None
+    inside, end = braced(md, m.start(3) - 1)
+    if inside is None or end != len(md):  # (one call around all of it, not two side by side)
         return None
     rest = m.group(2).strip()
     return int(m.group(1)), (f".style {rest} {{{m.group(3)}}}" if rest else m.group(3))

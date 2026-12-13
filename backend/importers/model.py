@@ -17,6 +17,7 @@ import re
 
 # ---------- colours ----------
 
+SLIDE_W, SLIDE_H = 1920, 1080  # the size a slide gets when its talk says nothing else (16:9 at 1920 wide)
 SAFE_COLOUR = re.compile(r"^[#@A-Za-z0-9!./ -]+$")
 
 

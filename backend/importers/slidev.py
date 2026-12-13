@@ -28,7 +28,7 @@ import shutil
 from . import model
 
 CANVAS_W, CANVAS_H = 980, 552
-W, H = 1920, 1080
+W, H = model.SLIDE_W, model.SLIDE_H
 K = W / CANVAS_W          # px per Slidev px
 BASE = 17.6 * K           # body text (Slidev's layouts: 1.1rem)
 

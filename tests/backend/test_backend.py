@@ -10,6 +10,7 @@ opening a window. Run from the repository root:
 import base64
 import glob
 import io
+import json
 import os
 import re
 import shutil
@@ -1284,6 +1285,26 @@ class OmmlTest(TempDirTest):
         rows = "".join(f"<m:mr><m:e/><m:e>{r(t)}</m:e></m:mr>" for t in ("a=1", "b=2"))
         self.assertEqual(self.latex(f'<m:m><m:mPr><m:plcHide m:val="on"/></m:mPr>{rows}</m:m>'), r"\begin{aligned} & a=1 \\ & b=2\end{aligned}")
 
+    def test_what_katex_could_not_read(self):
+        """An aligned row in a colour (its & outside the colour's braces), a bracket \\left can't take, a
+        backslash in words: KaTeX reads each."""
+        r = self.r
+        rows = f'<m:eqArr><m:e>{r("a", "FF0000")}{r("&amp;=b", "FF0000")}</m:e><m:e>{r("c")}{r("&amp;=d")}</m:e></m:eqArr>'
+        aligned = self.latex(rows)
+        self.assertIn(r"{\color{#ff0000}a}&{\color{#ff0000}=b}", aligned.replace("#FF0000", "#ff0000"))
+        odd = self.latex(f'<m:d><m:dPr><m:begChr m:val="⟦"/><m:endChr m:val="⟧"/></m:dPr><m:e>{r("x")}</m:e></m:d>')
+        self.assertIn(r"\left.", odd)
+        words = self.latex('<m:r><m:rPr><m:nor/></m:rPr><m:t>a\\b</m:t></m:r>')
+        self.assertIn(r"\textbackslash{}", words)
+        katex = REPO / "libs" / "katex.min.js"
+        if not katex.is_file() or not shutil.which("node"):
+            self.skipTest("KaTeX or node not here")
+        script = ("const m={exports:{}};require('vm').runInNewContext(require('fs').readFileSync(process.argv[1],'utf8'),"
+                  "{module:m,exports:m.exports});for(const t of JSON.parse(process.argv[2]))"
+                  "m.exports.renderToString(t,{throwOnError:true,displayMode:true});console.log('ok')")
+        res = subprocess.run(["node", "-e", script, str(katex), json.dumps([aligned, odd, words])], capture_output=True, text=True, timeout=60)
+        self.assertEqual(res.stdout.strip(), "ok", res.stderr[-500:] + "\n" + aligned + "\n" + odd + "\n" + words)
+
     def test_colours_kept_other_than_the_texts_own(self):
         r = self.r
         self.assertEqual(self.latex(r("L") + r("(") + r("θ", "FF0000") + r(")") + r("=") + r("0")), r"L({\color{#ff0000}\theta})=0")
@@ -1494,6 +1515,19 @@ class ReferencesTest(unittest.TestCase):
         self.assertIn("title = {Natural Gradient Works Efficiently in Learning}", bib)
         self.assertIn("url = {https://doi.org/10.1162/089976698300017746}", bib)
         self.assertEqual(bib.count("@misc{gruhlke2024"), 1)
+
+    def test_two_works_of_one_year_and_odd_text(self):
+        """(Smith 2020a) and (Smith 2020b) are two works; text that looks almost like a reference is read quickly."""
+        import time
+        from backend.importers.references import cite_references
+        r = {"slides": [{"elements": [{"type": "text", "content": "First (Smith 2020a), then (Smith 2020b), again (Smith 2020a)."},
+                                      {"type": "text", "content": "(Aa" + " .a" * 40 + " x"}]},
+                        {"elements": [{"type": "text", "content": "[2020a] Smith, John. “Waves in rods.”\n\n[2020b] Smith, John. “Heat in plates.”"}]}]}
+        t = time.time()
+        got = cite_references(r)
+        self.assertLess(time.time() - t, 2)
+        self.assertEqual(got["entries"], 2)
+        self.assertEqual(r["slides"][0]["elements"][0]["content"], "First \\cite{smith2020a}, then \\cite{smith2020b}, again \\cite{smith2020a}.")
 
     def test_crossref_completes_only_the_same_work(self):
         from backend.importers.references import cite_references
@@ -2013,6 +2047,55 @@ Words.
         self.assertIn(".mystery", warnings)
         self.assertIn("darko", warnings)
 
+    def test_what_could_go_wrong(self):
+        """A function calling itself (once, not forever), a .text line inside a paragraph, two .text side by side,
+        a zipped folder holding the talk."""
+        import time
+        from backend.importers import import_talk, resolve_sources
+        main = self.write("main.qd", """.function {a}
+    x:
+    .a .a .a .a .a .a .a .x
+
+.function {b}
+    .b
+    .b
+    .b
+    .b
+
+# One
+
+.a {hi}
+
+.b
+
+The value is
+.text {big} size:{huge}
+and more.
+
+.text {Big} size:{large} and .text {small} size:{small}
+""")
+        t = time.time()
+        res = import_talk(main, self.tmp, "Loop", {})
+        self.assertLess(time.time() - t, 5)
+        self.assertTrue(res["success"], res)
+        p = res["project"]
+        self.assertTrue(any("calls itself" in w for w in p["warnings"]), p["warnings"])
+        contents = [e["content"] for e in p["slides"][0]["elements"] if e["type"] == "text"]
+        para = next(c for c in contents if "The value is" in c)
+        self.assertIn("and more.", para)  # one paragraph, the size on its words
+        self.assertIn("big", para)
+        two = next(e for e in p["slides"][0]["elements"] if "Big" in e.get("content", ""))
+        self.assertIn(".style fontSize:150% {Big} and .style fontSize:75% {small}", two["content"])  # each its own size
+        # a zip of a folder: the talk one level down
+        z = os.path.join(self.tmp, "zipped.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("talk-main/main.qd", "# Hello\n\nWords.\n")
+            zf.writestr("talk-main/quarkdown-output/x.qd", "# Not this\n")
+        res = import_talk(z, self.tmp, "Zipped", {})
+        self.assertTrue(res["success"], res)
+        self.assertEqual(res["project"]["slides"][0]["title"], "Hello")
+
+
 
 class ImportExamplesTest(TempDirTest):
     """The example talks of the import dialog (examples/imports): each there, and each imports."""
@@ -2044,6 +2127,34 @@ class ImportSourcesTest(TempDirTest):
         super().setUp()
         from backend.importers import resolve_sources
         self.resolve = resolve_sources
+
+    def test_a_failed_import_leaves_no_folder(self):
+        """Nothing imported (no slides, a converter error, a zip without a talk): the name stays free."""
+        from backend.importers import import_talk
+        empty = os.path.join(self.tmp, "empty.qd")
+        Path(empty).write_text("")
+        out = os.path.join(self.tmp, "out")
+        os.makedirs(out)
+        res = import_talk(empty, out, "Nothing", {})
+        self.assertFalse(res["success"])
+        z = os.path.join(self.tmp, "junk.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("readme.txt", "no talk")
+        self.assertFalse(import_talk(z, out, "Junk", {})["success"])
+        with mock.patch("backend.importers.quarkdown.import_quarkdown", side_effect=RuntimeError("boom")):
+            Path(empty).write_text("# A\n\nB\n")
+            res = import_talk(empty, out, "Broken", {})
+        self.assertIn("boom", res["error"])
+        self.assertEqual(os.listdir(out), [])
+
+    def test_a_relative_path(self):
+        Path(self.tmp, "talk.qd").write_text("# A\n")
+        cwd = os.getcwd()
+        os.chdir(self.tmp)
+        try:
+            self.assertEqual(self.resolve("talk.qd")["path"], os.path.abspath("talk.qd"))  # (it failed listing "")
+        finally:
+            os.chdir(cwd)
 
     def write(self, rel, text="x"):
         p = os.path.join(self.tmp, rel)

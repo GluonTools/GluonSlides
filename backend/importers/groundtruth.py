@@ -174,9 +174,8 @@ ZOOM = 2  # the page drawn at twice its points to read its colours: strokes of s
 
 
 def _zoom(page):
-    import importlib
-    fitz = importlib.import_module(type(page).__module__.split(".")[0])
-    return fitz.Matrix(ZOOM, ZOOM)
+    """The matrix drawing a page at ZOOM (PyMuPDF is loaded: the page is one of its)."""
+    return extras.load_pymupdf().Matrix(ZOOM, ZOOM)
 
 
 def _opacity(img, bbox, colour):
@@ -628,7 +627,7 @@ def mark_elements(mark, rects):
         pad = 0.18 * h
         return [model.shape(x0 - pad, y0 - pad, w + 2 * pad, h + 2 * pad, border=colour, border_w=stroke, **extra)]
     if kind == "highlight":
-        return [model.shape(x0 - 2, y0, w + 4, h, fill=f"{colour}/40" if colour.startswith("#") else colour, opacity=0.4, **extra)]
+        return [model.shape(x0 - 2, y0, w + 4, h, fill=colour, opacity=0.4, **extra)]  # (one transparency, not two)
     if kind == "strike-through":
         return [model.path([(x0, (y0 + y1) / 2), (x1, (y0 + y1) / 2)], stroke=colour, width=stroke, **extra)]
     if kind == "crossed-off":
@@ -679,7 +678,7 @@ def _align(result, doc, pdf_path, folder, slides):
     rect = doc[0].rect
     if rect.width <= rect.height:
         return False  # a portrait page: an article / a figure, not slides
-    W = result.get("width") or 1920
+    W = result.get("width") or model.SLIDE_W
     scale = W / rect.width
     from . import progress
     name = pdf_path.replace("\\", "/").split("/")[-1]

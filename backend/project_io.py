@@ -9,11 +9,14 @@ def _write_text(path, content):
         f.write(content)
 
 
+def safe_name(name):
+    """A project's name as its folder and file are named: letters, digits, spaces, - and _ only."""
+    return "".join(c for c in str(name or "") if c.isalnum() or c in (" ", "-", "_")).strip() or "Presentation"
+
+
 def project_paths(parent, name):
     """Create <parent>/<safe name>/ and return the project file path to use."""
-    safe = "".join(c for c in name if c.isalnum() or c in (" ", "-", "_")).strip()
-    if not safe:
-        safe = "Presentation"
+    safe = safe_name(name)
 
     folder = os.path.join(parent, safe)
     project_file = os.path.join(folder, safe + ".gl")

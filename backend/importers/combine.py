@@ -20,10 +20,13 @@ import os
 import re
 import shutil
 
+from . import model
 from .groundtruth import element_words, slide_words
 
 SAME_TALK = 0.5     # mean share of a slide's words found on its pair
 SAME_TEXT = 0.6     # share of a text's words found in the other
+SAME_PLACE = 0.5    # share of the smaller box covered by the other: the same object
+INSIDE = 0.7        # share of a picture inside a text's box: the text's (its equation drawn)
 
 
 def _box(e):
@@ -110,7 +113,7 @@ def _merge_slide(key_els, pptx_els, k, pptx_folder, folder, copied):
             continue  # comes with its picture
         pe = _scaled(pe, k)
         pw = element_words(pe)
-        here = [(i, ke) for i, ke in enumerate(key_els) if _overlap(pe, ke) >= 0.5]
+        here = [(i, ke) for i, ke in enumerate(key_els) if _overlap(pe, ke) >= SAME_PLACE]
         if pe.get("type") == "text":
             same = [(i, ke) for i, ke in here if ke.get("type") == "text" and pw and _share(pw, key_words[i]) >= SAME_TEXT]
             if same:
@@ -119,13 +122,13 @@ def _merge_slide(key_els, pptx_els, k, pptx_folder, folder, copied):
                     ke["content"] = pe["content"]
                     taken += 1
                     # its equations' pictures beside the words (MathType) go: they are in the words now
-                    gone = [j for j, o in enumerate(key_els) if o.get("type") == "figure" and _overlap(o, pe) >= 0.7
+                    gone = [j for j, o in enumerate(key_els) if o.get("type") == "figure" and _overlap(o, pe) >= INSIDE
                             and _area(o) < _area(pe)]
                     for j in reversed(gone):
                         del key_els[j]
                         del key_words[j]
                 continue
-            pic = [(i, ke) for i, ke in here if ke.get("type") == "figure" and _overlap(pe, ke) >= 0.7]
+            pic = [(i, ke) for i, ke in here if ke.get("type") == "figure" and _overlap(pe, ke) >= INSIDE]
             if pic and _maths(pe) and not re.sub(r"\$\$[\s\S]+?\$\$|\$[^$\n]+\$", "", pe["content"]).strip():
                 i, ke = pic[0]  # an equation the Keynote kept as a picture
                 key_els[i] = dict(pe, x=ke["x"], y=ke["y"], width=max(ke["width"], pe["width"]), height=max(ke["height"], pe["height"]))
@@ -153,7 +156,7 @@ def fill_from_pptx(key_result, pptx_result, pptx_folder, folder, pptx_name="the 
     if pairs is None:
         return (f"{pptx_name} was not used: its slides are not the Keynote's ({len(pptx_result.get('slides') or [])} "
                 f"against {len(key_slides)}, or other words). Export the .pptx from this Keynote document to use both.")
-    k = (key_result.get("width") or 1920) / (pptx_result.get("width") or key_result.get("width") or 1920)
+    k = (key_result.get("width") or model.SLIDE_W) / (pptx_result.get("width") or key_result.get("width") or model.SLIDE_W)
     copied = {}
     taken = sum(_merge_slide(ks.setdefault("elements", []), ps.get("elements") or [], k, pptx_folder, folder, copied)
                 for ks, ps in zip(key_slides, pairs))

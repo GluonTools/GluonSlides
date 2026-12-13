@@ -17,9 +17,11 @@ import shutil
 import tempfile
 import zipfile
 
-from ..project_io import project_paths
+from ..project_io import project_paths, safe_name
+from . import model
+from .formats import BY_EXT, SOURCE_EXTS, SUPPORTED, names as format_names
 
-SUPPORTED = (".tex", ".zip", ".pptx", ".key", ".pdf", ".md", ".qd")
+SAME_DECK = 0.4  # mean share of a slide's words on its PDF page: the deck's own PDF, not another talk's
 
 
 def _safe_extract(zf, dest):
@@ -67,7 +69,7 @@ def resolve_sources(source):
     {"path": file to convert, "ext": its kind, "pdfs": candidate compiled
     PDFs of it (given along, or next to the main .tex / .md)} or {"error"}.
     A .zip stays a .zip (extracted later)."""
-    paths = [source] if isinstance(source, str) else [p for p in (source or []) if p]
+    paths = [os.path.abspath(p) for p in ([source] if isinstance(source, str) else [p for p in (source or []) if p])]
     if not paths:
         return {"error": "Choose the talk to import."}
     missing = [p for p in paths if not os.path.exists(p)]
@@ -85,23 +87,23 @@ def resolve_sources(source):
         stem = os.path.splitext(os.path.basename(main))[0].lower()
         here = os.path.dirname(main)
         near = sorted(os.path.join(here, f) for f in os.listdir(here) if f.lower().endswith(".pdf"))
-        if ext == ".qd":  # Quarkdown writes its PDF in an output folder
-            for sub in ("quarkdown-output", "output"):
-                for root, _dirs, names in os.walk(os.path.join(here, sub)):
-                    near += sorted(os.path.join(root, f) for f in names if f.lower().endswith(".pdf"))
+        fmt = BY_EXT[ext]
+        for sub in fmt.pdf_folders:  # where the tool writes its PDF (Quarkdown: quarkdown-output/)
+            for root, _dirs, names in os.walk(os.path.join(here, sub)):
+                near += sorted(os.path.join(root, f) for f in names if f.lower().endswith(".pdf"))
         cands = []
         for p in pdfs + near:
             if p not in cands:
                 cands.append(p)
         # given along first, then the one named like the talk
-        cands.sort(key=lambda p: (p not in pdfs, os.path.splitext(os.path.basename(p))[0].lower() not in (stem, "slides-export")))
+        cands.sort(key=lambda p: (p not in pdfs, os.path.splitext(os.path.basename(p))[0].lower() not in (stem, *fmt.pdf_names)))
         return {"path": main, "ext": ext, "pdfs": cands}
 
     # one file: as it is (a lone PDF is the talk itself)
     if len(paths) == 1 and files:
         ext = os.path.splitext(files[0])[1].lower()
         if ext not in SUPPORTED:
-            return {"error": "Choose a Beamer .tex, a Slidev .md, a Quarkdown .qd (or a .zip of one), a PowerPoint .pptx, a Keynote .key or a .pdf."}
+            return {"error": f"Choose {format_names()}."}
         if ext == ".tex":
             return with_pdf(files[0], ext) if _is_main_tex(files[0]) else {"path": files[0], "ext": ext, "pdfs": []}
         if ext in (".md", ".qd", ".pptx"):  # a PowerPoint's PDF: pictures of what can't be converted
@@ -181,6 +183,51 @@ def _is_example(path):
     return os.path.realpath(path).startswith(root + os.sep)
 
 
+class NeedsExtra(Exception):
+    """The import needs a component downloaded first (asked in the dialog)."""
+
+    def __init__(self, extra, message, error):
+        super().__init__(error)
+        self.extra, self.message, self.error = extra, message, error
+
+
+def _convert(path, ext, folder, found, pdfs, options, linked=True):
+    """One talk converted into `folder`, checked against its compiled PDF: (result, the PDF used or why not)."""
+    if ext == ".tex":
+        from .beamer import import_beamer
+        result = import_beamer(path, folder, linked=linked)
+        return result, _apply_ground_truth(result, pdfs, folder)
+    if ext == ".md":
+        from .slidev import import_slidev
+        result = import_slidev(path, folder, linked=linked)
+        return result, _apply_ground_truth(result, pdfs, folder)
+    if ext == ".qd":
+        from .quarkdown import import_quarkdown
+        result = import_quarkdown(path, folder, linked=linked)
+        return result, _apply_ground_truth(result, pdfs, folder)
+    from .model import finish_fallbacks
+    if ext == ".key":
+        from .keynote import import_keynote
+        result = import_keynote(path, folder)
+        if found.get("companion"):  # its PowerPoint export fills its gaps
+            _fill_from_pptx(result, found["companion"], folder)
+        used = _pptx_pictures_from_pdf(result, pdfs, folder)
+        if found.get("companion"):
+            finish_fallbacks(result)
+        return result, used
+    if ext == ".pptx":
+        from .pptx import import_pptx
+        result = import_pptx(path, folder)
+        used = _pptx_pictures_from_pdf(result, pdfs, folder)
+        finish_fallbacks(result)
+        return result, used
+    from . import extras
+    if extras.load_pymupdf() is None:
+        raise NeedsExtra("pymupdf", extras.PYMUPDF_MESSAGE, "PDF import needs an extra component.")
+    from .pdf import import_pdf
+    return import_pdf(path, folder, mode=options.get("pdfMode", "editable")), ""
+
+
 def import_talk(source, parent_folder, name, options=None):
     from . import progress
     progress.report("Starting", 0, 0)
@@ -205,73 +252,39 @@ def _import_talk(source, parent_folder, name, options=None):
             return {"success": False, "needs_extra": "equations", "extra_message": _extras.EQUATIONS_MESSAGE,
                     "error": "Recognising equations needs an extra component."}
     ground_truth = found.get("pdfs", []) if options.get("usePdf", True) else []
-    target = os.path.join(parent_folder or "", "".join(c for c in name if c.isalnum() or c in (" ", "-", "_")).strip() or "Presentation")
+    target = os.path.join(parent_folder or "", safe_name(name))
     if os.path.isdir(target) and os.listdir(target):
         return {"success": False, "error": "A folder with this name already exists there: choose another name."}
     paths = project_paths(parent_folder, name)
     if not paths.get("success"):
         return paths
     folder = paths["folder"]
-    ground_truth_used = ""
+
+    def failed(res):
+        """The import gave nothing: its folder (made for it, empty before) goes, so the name stays free."""
+        shutil.rmtree(folder, ignore_errors=True)
+        return res
     try:
-        if ext in (".tex", ".zip", ".md", ".qd"):
-            from .beamer import find_main_tex, import_beamer
-            from .slidev import find_entry, import_slidev
-            if ext == ".zip":
-                with tempfile.TemporaryDirectory(prefix="gluon-import-") as tmp:
-                    progress.report("Unpacking the zip", 0, 0)
-                    with zipfile.ZipFile(source) as zf:
-                        _safe_extract(zf, tmp)
-                    inner = resolve_sources([tmp])
-                    if inner.get("error") or inner["ext"] not in (".tex", ".md", ".qd"):
-                        return {"success": False, "error": "No LaTeX document (\\documentclass ... \\begin{document}), Slidev slides.md or Quarkdown .qd in the zip."}
-                    pdf = inner.get("pdfs", []) if options.get("usePdf", True) else []
-                    from .quarkdown import import_quarkdown
-                    result = (import_beamer(inner["path"], folder, linked=False) if inner["ext"] == ".tex"
-                              else import_quarkdown(inner["path"], folder, linked=False) if inner["ext"] == ".qd"
-                              else import_slidev(inner["path"], folder, linked=False))
-                    ground_truth_used = _apply_ground_truth(result, pdf, folder)
-            elif ext == ".qd":
-                from .quarkdown import import_quarkdown
-                result = import_quarkdown(source, folder, linked=not _is_example(source))
-                ground_truth_used = _apply_ground_truth(result, ground_truth, folder)
-            elif ext == ".md":
-                result = import_slidev(source, folder)
-                ground_truth_used = _apply_ground_truth(result, ground_truth, folder)
-            else:  # its figures linked to the talk's (not to the app's examples)
-                result = import_beamer(source, folder, linked=not _is_example(source))
-                ground_truth_used = _apply_ground_truth(result, ground_truth, folder)
-        elif ext == ".key":
-            from .keynote import import_keynote
-            result = import_keynote(source, folder)
-            if found.get("companion"):
-                _fill_from_pptx(result, found["companion"], folder)
-            ground_truth_used = _pptx_pictures_from_pdf(result, ground_truth, folder)
-            if found.get("companion"):
-                from .model import finish_fallbacks
-                finish_fallbacks(result)
-        elif ext == ".pptx":
-            from .pptx import import_pptx
-            result = import_pptx(source, folder)
-            ground_truth_used = _pptx_pictures_from_pdf(result, ground_truth, folder)
-            from .model import finish_fallbacks
-            finish_fallbacks(result)
-        else:
-            from . import extras
-            fitz = extras.load_pymupdf()
-            if fitz is None:
-                if not os.listdir(folder):
-                    os.rmdir(folder)  # nothing imported yet: the name stays free
-                return {"success": False, "needs_extra": "pymupdf", "extra_message": extras.PYMUPDF_MESSAGE,
-                        "error": "PDF import needs an extra component."}
-            from .pdf import import_pdf
-            result = import_pdf(source, folder, mode=options.get("pdfMode", "editable"))
+        if ext == ".zip":
+            with tempfile.TemporaryDirectory(prefix="gluon-import-") as tmp:
+                progress.report("Unpacking the zip", 0, 0)
+                with zipfile.ZipFile(source) as zf:
+                    _safe_extract(zf, tmp)
+                inner = resolve_sources([tmp])
+                if inner.get("error") or inner["ext"] not in SOURCE_EXTS:
+                    return failed({"success": False, "error": "No LaTeX document (\\documentclass ... \\begin{document}), Slidev slides.md or Quarkdown .qd in the zip."})
+                pdfs = inner.get("pdfs", []) if options.get("usePdf", True) else []
+                result, ground_truth_used = _convert(inner["path"], inner["ext"], folder, inner, pdfs, options, linked=False)
+        else:  # a source's figures linked to the talk's (not to the app's examples)
+            result, ground_truth_used = _convert(source, ext, folder, found, ground_truth, options, linked=not _is_example(source))
+    except NeedsExtra as e:
+        return failed({"success": False, "needs_extra": e.extra, "extra_message": e.message, "error": e.error})
     except ImportError as e:
-        return {"success": False, "error": f"Missing component for this import: {e}", "missing": str(e)}
+        return failed({"success": False, "error": f"Missing component for this import: {e}", "missing": str(e)})
     except Exception as e:  # a converter bug must not leave the app stuck
-        return {"success": False, "error": f"Could not import {os.path.basename(source)}: {type(e).__name__}: {e}"}
+        return failed({"success": False, "error": f"Could not import {os.path.basename(source)}: {type(e).__name__}: {e}"})
     if not result.get("slides"):
-        return {"success": False, "error": "No slides were found in that file."}
+        return failed({"success": False, "error": "No slides were found in that file."})
     if want_equations:
         from . import extras as _extras
         from .equations import recognise_equations
@@ -388,14 +401,15 @@ def _apply_ground_truth(result, pdfs, folder):
             f"{os.path.basename(pdfs[0])} was not used to check the layout: that needs the PDF component (import a PDF once to get it).")
         return "needs-pymupdf"
     from .groundtruth import align_with_pdf
-    for pdf in pdfs:
+    failed = False
+    for pdf in pdfs:  # the next candidate when one can't be read
         try:
             if align_with_pdf(result, pdf, folder):
                 return os.path.basename(pdf)
         except Exception as e:  # never lose the import for this
             result.setdefault("warnings", []).append(f"Could not compare with {os.path.basename(pdf)}: {type(e).__name__}: {e}")
-            return "failed"
-    return ""
+            failed = True
+    return "failed" if failed else ""
 
 
 def _fill_from_pptx(result, pptx, folder):
@@ -441,11 +455,11 @@ def _pptx_pictures_from_pdf(result, pdfs, folder):
             slides = shown if doc.page_count == len(shown) else result["slides"]
             if doc.page_count != len(slides) or doc[0].rect.width <= doc[0].rect.height:
                 continue
-            same = [len(slide_words(s) & set(words(doc[i].get_text()))) / len(slide_words(s))
-                    for i, s in enumerate(slides) if slide_words(s)]
-            if same and sum(same) / len(same) < 0.4:
+            same = [len(sw & set(words(doc[i].get_text()))) / len(sw)
+                    for i, sw in enumerate(slide_words(s) for s in slides) if sw]
+            if same and sum(same) / len(same) < SAME_DECK:
                 continue  # another talk
-            scale = (result.get("width") or 1920) / doc[0].rect.width
+            scale = (result.get("width") or model.SLIDE_W) / doc[0].rect.width
             got, inked = [], 0
             for i, s in enumerate(slides):
                 progress.report(f"Comparing with {os.path.basename(pdf)}", i, len(slides))
