@@ -106,18 +106,22 @@ async function start(behaviour) {
 let page = await start({ source: '/home/me/Downloads/Natural_Gradient.zip' });
 check('the dialog opens from the start screen', await page.isVisible('#import-modal.show'));
 check('Import is disabled until file and folder are chosen', await page.isDisabled('#import-go'));
+// each format shown with its badge (ui/formatIcons.js): the dialog's list of formats
+check('the formats listed with their badges', JSON.stringify(await page.$$eval('.import-formats .format-icon', ss => ss.map(s => s.getAttribute('aria-label'))))
+    === '["Beamer","Slidev","Quarkdown","PowerPoint","Keynote","PDF"]');
 // the example talks: one chosen gives its files and a name
-check('"Or try an example" lists the example talks', JSON.stringify(await page.$$eval('#import-example option', os => os.map(o => o.value))) === '["","slidev","key-pptx-pdf"]');
-await page.selectOption('#import-example', 'key-pptx-pdf');
-check('…one chosen: its files and its name', JSON.stringify(await page.$$eval('#import-source .import-source-name', ls => ls.map(l => l.textContent.trim().slice(3))))
-    === '["talk.key","talk.pptx","talk.pdf"]' && await page.inputValue('#import-name') === 'Heat in a rod - Keynote PowerPoint PDF');
+const sourceFiles = () => page.$$eval('#import-source .import-source-name', ls => ls.map(l => [l.querySelector('.format-icon')?.getAttribute('aria-label'), l.querySelector('.import-source-file').textContent]));
+check('"Or try an example" lists the example talks, with their formats\' badges',
+    JSON.stringify(await page.$$eval('#import-example-list [data-example]', bs => bs.map(b => [b.dataset.example, b.querySelectorAll('.format-icon').length]))) === '[["slidev",1],["key-pptx-pdf",3]]');
+await page.click('[data-example="key-pptx-pdf"]');
+check('…one chosen: its files (each with its badge) and its name', JSON.stringify(await sourceFiles())
+    === '[["Keynote","talk.key"],["PowerPoint","talk.pptx"],["PDF","talk.pdf"]]' && await page.inputValue('#import-name') === 'Heat in a rod - Keynote PowerPoint PDF', JSON.stringify(await sourceFiles()));
 check('…all three given: no tip to add more', !(await page.isVisible('#import-more-hint')));
-await page.selectOption('#import-example', 'slidev');
-check('…another chosen replaces them', JSON.stringify(await page.$$eval('#import-source .import-source-name', ls => ls.map(l => l.textContent.trim().slice(3)))) === '["slides.md"]'
-    && await page.inputValue('#import-name') === 'Heat in a rod - Slidev');
+await page.click('[data-example="slidev"]');
+check('…another chosen replaces them', JSON.stringify(await sourceFiles()) === '[["Slidev","slides.md"]]'
+    && await page.inputValue('#import-name') === 'Heat in a rod - Slidev' && await page.isVisible('[data-example="slidev"].active'));
 await page.click('#import-source [data-remove-source="0"]');
 await page.fill('#import-name', '');
-await page.evaluate(() => { document.getElementById('import-example').value = ''; });
 await page.click('[data-action="import-choose-source"]');
 check('choosing a file fills in the project name', await page.inputValue('#import-name') === 'Natural Gradient');
 check('PDF options are hidden for a .zip', !(await page.isVisible('#import-pdf-options')));

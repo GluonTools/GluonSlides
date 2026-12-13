@@ -1868,6 +1868,127 @@ class KeynoteWithPptxTest(KeynoteWriter, TempDirTest):
         self.assertIn("other.pptx was not used", " ".join(res["project"]["warnings"]))
 
 
+class QuarkdownImportTest(TempDirTest):
+    """Quarkdown .qd (backend/importers/quarkdown.py): functions, page breaks, math, boxes, columns."""
+
+    def write(self, rel, text):
+        p = os.path.join(self.tmp, "talk", rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w" if isinstance(text, str) else "wb") as f:
+            f.write(text)
+        return p
+
+    def deck(self):
+        self.write("figures/plot.png", png_bytes(size=(40, 20)))
+        self.write("intro.qd", "# Included\n\nFrom another file.\n")
+        return self.write("main.qd", """.docname {Waves}
+.doctype {slides}
+.docauthors
+  - Ana
+  - Bo
+.theme {darko} layout:{minimal}
+.var {speed} {c = 3}
+
+.function {question}
+    content:
+    .box {Question} type:{note}
+        .content
+
+.center
+    .text {Waves} size:{huge} weight:{bold}
+    .br
+    .text {A talk} size:{larger}
+
+.tableofcontents
+
+.pagebreak
+# Equations
+
+The speed is .speed and $ \\omega = c k $ inline.
+
+$ u_{tt} = c^2 u_{xx} $
+
+$$$
+\\nabla^2 u = 0
+$$$
+
+.question
+    What is $ k $?
+
+# Columns
+
+.row
+    !(50%)[A plot](figures/plot.png)
+
+    .column
+        | a | b |
+        | --- | --- |
+        | 1 | 2 |
+
+.fragment
+    Shown later.
+
+.speakernote
+    Say it slowly.
+
+<<<
+
+## Not a new slide by itself
+
+Words.
+
+.include {intro.qd}
+
+.mystery {x}
+    Kept words.
+
+.pagemargin {bottomright}
+    .currentpage / .totalpages
+""")
+
+    def test_a_deck(self):
+        from backend.importers import import_talk, resolve_sources
+        main = self.deck()
+        self.assertEqual(resolve_sources(main)["ext"], ".qd")
+        self.assertEqual(resolve_sources([os.path.join(self.tmp, "talk")])["path"], main)  # a folder: main.qd
+        res = import_talk(main, self.tmp, "Waves", {})
+        self.assertTrue(res["success"], res)
+        p = res["project"]
+        self.assertEqual((p["title"], p["author"], p["width"], p["height"]), ("Waves", "Ana, Bo", 1920, 1400))
+        titles = [s["title"] for s in p["slides"]]
+        self.assertEqual(titles, ["Slide 1", "Equations", "Columns", "Not a new slide by itself", "Included"])
+        texts = lambda n: [e["content"] for e in p["slides"][n]["elements"] if e["type"] == "text"]  # noqa: E731
+        # the title slide: centred lines, each in its size; the table of contents lists the slides after it
+        first = p["slides"][0]["elements"]
+        self.assertEqual([(e["content"], e["textAlign"]) for e in first[:2]], [("**Waves**", "center"), ("A talk", "center")])
+        self.assertGreater(first[0]["fontSize"], first[1]["fontSize"])
+        self.assertIn("- Equations\n- Columns", texts(0)[2])
+        # math: inline, a lone line displayed, $$$ displayed; a variable replaced; a function's box
+        eq = texts(1)
+        self.assertIn("The speed is c = 3 and $\\omega = c k$ inline.", eq[1])
+        self.assertIn("$$\nu_{tt} = c^2 u_{xx}\n$$", eq[1])
+        self.assertIn("$$\n\\nabla^2 u = 0\n$$", eq[1])
+        box = next(e for e in p["slides"][1]["elements"] if "**Question**" in e.get("content", ""))
+        self.assertEqual((box["bg"], box["borderCol"]), ("#eef4ff", "#3b82f6"))
+        self.assertIn("What is $k$?", box["content"])
+        # a row: the picture beside the table; a fragment a step; notes
+        cols = p["slides"][2]["elements"]
+        fig = next(e for e in cols if e["type"] == "figure")
+        table = next(e for e in cols if e["type"] == "table")
+        self.assertLess(fig["x"] + fig["width"], table["x"] + 1)
+        self.assertEqual(table["rows"], [["a", "b"], ["1", "2"]])
+        self.assertEqual(next(e for e in cols if "Shown later" in e.get("content", "")).get("step"), 2)
+        self.assertEqual(p["slides"][2]["notes"], "Say it slowly.")
+        self.assertTrue(os.path.exists(os.path.join(res["folder"], "figures", "plot.png")))
+        # an unknown function keeps its words; the page numbers in a master
+        self.assertIn("Kept words.", " ".join(texts(4) + texts(3)))
+        self.assertEqual(p["masters"][0]["elements"][0]["content"], "\\slidenumber / \\totalslides")
+        self.assertEqual(p["masters"][0]["elements"][0]["textAlign"], "right")
+        warnings = " ".join(p["warnings"])
+        self.assertIn(".mystery", warnings)
+        self.assertIn("darko", warnings)
+
+
 class ImportExamplesTest(TempDirTest):
     """The example talks of the import dialog (examples/imports): each there, and each imports."""
 
@@ -1875,7 +1996,7 @@ class ImportExamplesTest(TempDirTest):
         from backend.importers import _is_example, extras, import_examples, import_talk
         got = import_examples()
         self.assertFalse(_is_example(os.path.join(self.tmp, "talk.tex")))
-        self.assertEqual([x["id"] for x in got], ["beamer", "slidev", "pptx", "key", "key-pptx-pdf", "pdf"])
+        self.assertEqual([x["id"] for x in got], ["beamer", "slidev", "quarkdown", "pptx", "key", "key-pptx-pdf", "pdf"])
         for x in got:
             if x["id"] == "pdf" and extras.load_pymupdf() is None:
                 continue

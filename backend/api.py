@@ -22,7 +22,7 @@ FIGURE_FILE_TYPES = ("Figure Files (*.png;*.jpg;*.jpeg;*.svg;*.pdf;*.eps)", "All
 PDF_FILE_TYPES = ("PDF Files (*.pdf)", "All Files (*.*)")
 TABLE_FILE_TYPES = ("Tables (*.csv;*.tsv;*.txt)", "All Files (*.*)")
 VARS_FILE_TYPES = ("Variables (*.json;*.csv)", "All Files (*.*)")
-IMPORT_FILE_TYPES = ("Talks (*.tex;*.md;*.zip;*.pptx;*.key;*.pdf)", "All Files (*.*)")  # several: a split talk + its PDF
+IMPORT_FILE_TYPES = ("Talks (*.tex;*.md;*.qd;*.zip;*.pptx;*.key;*.pdf)", "All Files (*.*)")  # several: a split talk + its PDF
 FONT_FILE_TYPES = ("Font Files (*.ttf;*.otf;*.woff;*.woff2)", "All Files (*.*)")
 
 

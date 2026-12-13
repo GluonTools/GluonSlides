@@ -2,7 +2,7 @@
 
     import_talk(source, parent_folder, name, options)
 
-source: a Beamer .tex, a Slidev .md, a .zip of either project (Overleaf's
+source: a Beamer .tex, a Slidev .md, a Quarkdown .qd, a .zip of one of those projects (Overleaf's
 download), a PowerPoint .pptx, a Keynote .key, or a .pdf; or several of those paths at
 once, folders included (a talk split over many .tex / .md files: the
 main one is found, the others are read from where they are). Creates
@@ -19,7 +19,7 @@ import zipfile
 
 from ..project_io import project_paths
 
-SUPPORTED = (".tex", ".zip", ".pptx", ".key", ".pdf", ".md")
+SUPPORTED = (".tex", ".zip", ".pptx", ".key", ".pdf", ".md", ".qd")
 
 
 def _safe_extract(zf, dest):
@@ -85,6 +85,10 @@ def resolve_sources(source):
         stem = os.path.splitext(os.path.basename(main))[0].lower()
         here = os.path.dirname(main)
         near = sorted(os.path.join(here, f) for f in os.listdir(here) if f.lower().endswith(".pdf"))
+        if ext == ".qd":  # Quarkdown writes its PDF in an output folder
+            for sub in ("quarkdown-output", "output"):
+                for root, _dirs, names in os.walk(os.path.join(here, sub)):
+                    near += sorted(os.path.join(root, f) for f in names if f.lower().endswith(".pdf"))
         cands = []
         for p in pdfs + near:
             if p not in cands:
@@ -97,10 +101,10 @@ def resolve_sources(source):
     if len(paths) == 1 and files:
         ext = os.path.splitext(files[0])[1].lower()
         if ext not in SUPPORTED:
-            return {"error": "Choose a Beamer .tex, a Slidev .md (or a .zip of either), a PowerPoint .pptx, a Keynote .key or a .pdf."}
+            return {"error": "Choose a Beamer .tex, a Slidev .md, a Quarkdown .qd (or a .zip of one), a PowerPoint .pptx, a Keynote .key or a .pdf."}
         if ext == ".tex":
             return with_pdf(files[0], ext) if _is_main_tex(files[0]) else {"path": files[0], "ext": ext, "pdfs": []}
-        if ext in (".md", ".pptx"):  # a PowerPoint's PDF: pictures of what can't be converted
+        if ext in (".md", ".qd", ".pptx"):  # a PowerPoint's PDF: pictures of what can't be converted
             return with_pdf(files[0], ext)
         return {"path": files[0], "ext": ext, "pdfs": []}
 
@@ -119,6 +123,14 @@ def resolve_sources(source):
             mains.append(m)
     if mains:
         return with_pdf(mains[0], ".tex")
+    from .quarkdown import find_entry as find_qd
+    qd = by_ext(".qd")
+    for folder in folders:
+        if not qd and find_qd(folder):
+            qd = [find_qd(folder)]
+    if qd:
+        mains_qd = [p for p in qd if os.path.basename(p).lower() == "main.qd"] or qd
+        return with_pdf(mains_qd[0], ".qd")
     entry = _slidev_entry(by_ext(".md"))
     for folder in folders:
         entry = entry or find_entry(folder)
@@ -133,12 +145,13 @@ def resolve_sources(source):
             return with_pdf(found[0], ext) if ext in (".pptx", ".key") else {"path": found[0], "ext": ext, "pdfs": []}
     if by_ext(".tex"):
         return {"error": "None of these .tex files is the main one (with \\documentclass and \\begin{document}): add it too."}
-    return {"error": "No talk found there: a Beamer .tex, a Slidev slides.md, a .zip, a .pptx, a Keynote .key or a .pdf."}
+    return {"error": "No talk found there: a Beamer .tex, a Slidev slides.md, a Quarkdown .qd, a .zip, a .pptx, a Keynote .key or a .pdf."}
 
 
 EXAMPLES = [  # the import dialog's "Try an example" (examples/imports/build_examples.py builds them): id, label, project name, files
     ("beamer", "Beamer (.tex with its PDF)", "Heat in a rod - Beamer", ["beamer/talk.tex", "beamer/talk.pdf"]),
     ("slidev", "Slidev (slides.md)", "Heat in a rod - Slidev", ["slidev/slides.md"]),
+    ("quarkdown", "Quarkdown (.qd with its PDF)", "Heat in a rod - Quarkdown", ["quarkdown/main.qd", "quarkdown/talk.pdf"]),
     ("pptx", "PowerPoint (.pptx with its PDF)", "Heat in a rod - PowerPoint", ["deck/talk.pptx", "deck/talk.pdf"]),
     ("key", "Keynote (.key alone)", "Heat in a rod - Keynote", ["deck/talk.key"]),
     ("key-pptx-pdf", "Keynote + its .pptx + its PDF (all together)", "Heat in a rod - Keynote PowerPoint PDF",
@@ -201,7 +214,7 @@ def _import_talk(source, parent_folder, name, options=None):
     folder = paths["folder"]
     ground_truth_used = ""
     try:
-        if ext in (".tex", ".zip", ".md"):
+        if ext in (".tex", ".zip", ".md", ".qd"):
             from .beamer import find_main_tex, import_beamer
             from .slidev import find_entry, import_slidev
             if ext == ".zip":
@@ -210,12 +223,18 @@ def _import_talk(source, parent_folder, name, options=None):
                     with zipfile.ZipFile(source) as zf:
                         _safe_extract(zf, tmp)
                     inner = resolve_sources([tmp])
-                    if inner.get("error") or inner["ext"] not in (".tex", ".md"):
-                        return {"success": False, "error": "No LaTeX document (\\documentclass ... \\begin{document}) or Slidev slides.md in the zip."}
+                    if inner.get("error") or inner["ext"] not in (".tex", ".md", ".qd"):
+                        return {"success": False, "error": "No LaTeX document (\\documentclass ... \\begin{document}), Slidev slides.md or Quarkdown .qd in the zip."}
                     pdf = inner.get("pdfs", []) if options.get("usePdf", True) else []
+                    from .quarkdown import import_quarkdown
                     result = (import_beamer(inner["path"], folder, linked=False) if inner["ext"] == ".tex"
+                              else import_quarkdown(inner["path"], folder, linked=False) if inner["ext"] == ".qd"
                               else import_slidev(inner["path"], folder, linked=False))
                     ground_truth_used = _apply_ground_truth(result, pdf, folder)
+            elif ext == ".qd":
+                from .quarkdown import import_quarkdown
+                result = import_quarkdown(source, folder, linked=not _is_example(source))
+                ground_truth_used = _apply_ground_truth(result, ground_truth, folder)
             elif ext == ".md":
                 result = import_slidev(source, folder)
                 ground_truth_used = _apply_ground_truth(result, ground_truth, folder)
@@ -288,7 +307,7 @@ def _import_talk(source, parent_folder, name, options=None):
     except Exception as e:  # never lose the import for this
         result.setdefault("warnings", []).append(f"Could not look at the talk's fonts: {type(e).__name__}: {e}")
     out = {"success": True, "path": paths["path"], "folder": folder, "project": result, "source": source}
-    if ext in (".tex", ".md", ".zip", ".pptx", ".key"):
+    if ext in (".tex", ".md", ".qd", ".zip", ".pptx", ".key"):
         out["ground_truth"] = ground_truth_used
     return out
 

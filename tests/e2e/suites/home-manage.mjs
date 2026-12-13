@@ -50,6 +50,8 @@ const more = (name) => page.click(`#project-list .project-item:has-text("${name}
 const choose = async (label) => { await page.click(`#choice-modal button:text-is("${label}")`); await page.waitForTimeout(250); };
 
 check('each recent has a ⋯ button', (await page.$$('#project-list .project-item-more')).length === 3);
+check('the Import button shows the badges of the formats it imports', JSON.stringify(await page.$$eval('.import-talk-btn .format-icon', ss => ss.map(s => s.getAttribute('aria-label'))))
+    === '["Beamer","Slidev","Quarkdown","PowerPoint","Keynote","PDF"]');
 
 // forgotten: leaves the list, nothing deleted
 await more('Lab meeting');

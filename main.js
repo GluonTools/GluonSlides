@@ -17,6 +17,7 @@ import { startAutosave, flushPendingSave } from './editor-core/saving.js';
 import { bindMarkDirtyAndRender, changeGridSize, changeSlideSizePreset, syncProjectChrome } from './editor/projectChrome.js';
 import { initKeyboardShortcuts } from './editor/clipboard.js';
 import { initStyledSelects } from './ui/selectMenu.js';
+import { fillFormatIcons } from './ui/formatIcons.js';
 import { loadSystemFonts } from './core/fonts.js';
 import { openProjectSettings } from './ui/projectSettings.js';
 import { openProjectFiles, startFilesBadge } from './ui/projectFiles.js';
@@ -170,6 +171,7 @@ document.addEventListener('change', runValueAction('change'));
 
 initGlInspector();
 initStyledSelects();
+fillFormatIcons(); // the badges of the formats a talk can be imported from (start screen, import dialog)
 initColorPicker();
 enableColorFormulas({ evaluateColor, allVariables, attachFormulaInput }); // colours that follow a variable (ƒ in the picker)
 on(EVENT.openProjectSettings, (detail) => {

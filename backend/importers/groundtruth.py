@@ -62,7 +62,7 @@ def font_family(pdf_font):
     "TimesNewRomanPSMT" -> "Times New Roman", "CMR10" -> "Computer Modern"); None for
     the fonts of equations, symbols and emoji."""
     name = pdf_font.split("+", 1)[-1]
-    if not name or MATH_FONT.match(name):
+    if not name or MATH_FONT.match(name) or re.match(r"Type3\b", name):  # (a browser's drawn glyphs: no family)
         return None
     if TEX_ROMAN.match(name):
         return "Computer Modern"
@@ -143,7 +143,13 @@ class Page:
                     fonts[fam] = fonts.get(fam, 0) + n
             top = max(colours, key=colours.get)
             main_font = max(fonts, key=fonts.get) if fonts else None
-            self.blocks.append({"box": [v * scale for v in b["bbox"]], "words": ws,
+            lines = []  # each line on its own: a block holding several texts' words is split (match_blocks)
+            for line in b["lines"]:
+                lsp = [sp for sp in line["spans"] if sp["text"].strip()]
+                lw = set(words(" ".join(sp["text"] for sp in lsp)))
+                if lw:
+                    lines.append({"box": [v * scale for v in line["bbox"]], "words": lw, "size": max(sp["size"] for sp in lsp) * scale})
+            self.blocks.append({"lines": lines, "box": [v * scale for v in b["bbox"]], "words": ws,
                                 "size": max(chars, key=chars.get) * scale,
                                 # its colour when nearly all its letters have it, else None
                                 "colour": top if colours[top] >= 0.9 * sum(colours.values()) else None,
@@ -267,8 +273,16 @@ def match_blocks(elements, page):
     """{id(el): (el, the page's text blocks holding its words)} for the text-like elements found there."""
     texts = [(el, element_words(el)) for el in elements if el.get("type") in TEXT_TYPES]
     texts = [(el, ws) for el, ws in texts if ws]
+    # a block holding most words of several texts (a title and its subtitle, set close): its lines, each a block
+    page_blocks = []
+    for b in page.blocks:
+        holders = [el for el, ws in texts if len(ws & b["words"]) >= max(1, 0.6 * len(ws))]
+        if len(holders) > 1 and len(b.get("lines") or []) > 1:
+            page_blocks.extend(dict(b, box=l["box"], words=l["words"], size=l["size"], bold=None) for l in b["lines"])
+        else:
+            page_blocks.append(b)
     owner = {}  # block index -> element
-    for bi, b in enumerate(page.blocks):
+    for bi, b in enumerate(page_blocks):
         best, best_key = None, None
         for el, ws in texts:
             inter = len(ws & b["words"])
@@ -282,7 +296,7 @@ def match_blocks(elements, page):
             owner[bi] = best
     found = {}
     for el, ws in texts:
-        blocks = [page.blocks[bi] for bi, o in owner.items() if o is el]
+        blocks = [page_blocks[bi] for bi, o in owner.items() if o is el]
         if blocks and len(ws & set().union(*(b["words"] for b in blocks))) / len(ws) >= MIN_ELEMENT_COVER:
             found[id(el)] = (el, blocks)
     return found

@@ -1,6 +1,6 @@
 // ============================================================
 // ui/importTalk.js — "Import talk…": a Beamer .tex, a Slidev slides.md (or a
-// .zip of either), a PowerPoint .pptx, a Keynote .key or a PDF becomes a new project.
+// .zip of either), a Quarkdown .qd, a PowerPoint .pptx, a Keynote .key or a PDF becomes a new project.
 // Files can be chosen (several at once: a talk split over many files),
 // a folder, or dropped on the dialog; a compiled PDF among them (or next
 // to the main file) is used to check the layout (groundtruth.py).
@@ -17,6 +17,7 @@ import { builtinMacroNames } from '../core/builtinMacros.js';
 import { state, whenApiReady, ensureIds, serializeProject, resetProjectState } from '../core/state.js';
 import { openProjectByPath } from './project.js';
 import { escapeHtml } from '../core/render.js';
+import { formatIcon, formatOfPath } from './formatIcons.js';
 import { registerDropZone } from '../editor/fileDrop.js';
 import { progressBar } from './busy.js';
 import { prepareTabFor } from './tabs.js';
@@ -59,14 +60,14 @@ const fileName = (path) => String(path || '').split(/[/\\]/).filter(Boolean).pop
 const extOf = (path) => (fileName(path).match(/\.(\w+)$/) || [, ''])[1].toLowerCase();
 
 function baseName(path) {
-    return fileName(path).replace(/\.(tex|zip|pptx|key|pdf|md)$/i, '').replace(/[_]+/g, ' ').trim();
+    return fileName(path).replace(/\.(tex|zip|pptx|key|pdf|md|qd)$/i, '').replace(/[_]+/g, ' ').trim();
 }
 
 /** A name for the project: the main-looking file (or the folder / zip). */
 function suggestedName(paths) {
     const pick = paths.find(p => /\.(zip|pptx|key)$/i.test(p)) || paths.find(p => !/\.\w+$/.test(fileName(p)))
-        || paths.find(p => /^(main|slides|talk|presentation)\.(tex|md)$/i.test(fileName(p)))
-        || paths.find(p => /\.(tex|md)$/i.test(p)) || paths[0];
+        || paths.find(p => /^(main|slides|talk|presentation)\.(tex|md|qd)$/i.test(fileName(p)))
+        || paths.find(p => /\.(tex|md|qd)$/i.test(p)) || paths[0];
     const name = baseName(pick);
     return /^(main|slides|talk|presentation)$/i.test(name) && pick.split(/[/\\]/).length > 1
         ? fileName(pick.slice(0, pick.length - fileName(pick).length)) || name  // its folder's name
@@ -85,11 +86,11 @@ function setSources(paths) {
 function refresh() {
     const list = $('import-source');
     list.innerHTML = chosen.sources.map((p, i) => `
-        <li><span class="import-source-name" title="${escapeHtml(p)}">${/\.\w+$/.test(fileName(p)) ? '📄' : '📁'} ${escapeHtml(fileName(p))}</span>
+        <li><span class="import-source-name" title="${escapeHtml(p)}">${formatIcon(formatOfPath(p)) || (/\.\w+$/.test(fileName(p)) ? '📄' : '📁')} <span class="import-source-file">${escapeHtml(fileName(p))}</span></span>
         <button class="import-source-remove" data-remove-source="${i}" title="Remove">×</button></li>`).join('');
     const exts = chosen.sources.map(extOf);
     const onlyPdf = exts.length > 0 && exts.every(e => e === 'pdf');
-    const source = exts.some(e => ['tex', 'md', 'zip', ''].includes(e));
+    const source = exts.some(e => ['tex', 'md', 'qd', 'zip', ''].includes(e));
     $('import-folder').textContent = chosen.folder || 'No folder selected';
     $('import-pdf-options').hidden = !onlyPdf;
     $('import-use-pdf-row').hidden = !(source || exts.some(e => e === 'pptx' || e === 'key'));
@@ -115,17 +116,18 @@ async function loadExamples(api) {
     try { res = await api.import_examples(); } catch (e) { res = null; }
     examples = (res && res.success && res.examples) || [];
     row.hidden = !examples.length;
-    $('import-example').innerHTML = '<option value="">Choose an example talk…</option>'
-        + examples.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join('');
+    $('import-example-list').innerHTML = examples.map(x => `<button type="button" class="import-example" data-example="${escapeHtml(x.id)}" title="${escapeHtml(x.label)}">`
+        + `${x.paths.map(p => formatIcon(formatOfPath(p), 16)).join('')} <span>${escapeHtml(x.label)}</span></button>`).join('');
 }
 
-document.addEventListener('change', (e) => {
-    if (e.target?.id !== 'import-example') return;
-    const x = examples.find(ex => ex.id === e.target.value);
+document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-example]');
+    const x = b && examples.find(ex => ex.id === b.dataset.example);
     if (!x) return;
     chosen.sources = [];
     $('import-name').value = x.name;
     setSources(x.paths);
+    document.querySelectorAll('#import-example-list [data-example]').forEach(o => o.classList.toggle('active', o === b));
 });
 
 export function showImportModal() {

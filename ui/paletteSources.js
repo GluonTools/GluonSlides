@@ -135,7 +135,7 @@ function actionEntries() {
         ...(open ? [{ kind: 'Command', icon: '🧪', title: cachesOn() ? 'Draw without caches (to diagnose a display problem)' : 'Draw with caches again', hint: cachesOn() ? '' : 'caches are off: slower', keywords: ['cache', 'caches', 'diagnose', 'debug', 'stale', 'slow', 'redraw'], run: () => { setCachesOn(!cachesOn()); renderEditor(); } }] : []),
         ...docTypes().flatMap(t => a(true, t.icon || '+', `New ${t.kind || t.label}`, 'new-project', t.name, ['new', 'create', t.name, ...(t.words || [])])),
         ...a(true, '📂', 'Open a project…', 'open-project', null, ['open', 'file', 'load']),
-        ...a(true, '📥', 'Import a talk (Beamer, PowerPoint, PDF…)', 'import-talk', null, ['import', 'beamer', 'pptx', 'powerpoint', 'slidev', 'pdf', 'latex']),
+        ...a(true, '📥', 'Import a talk (Beamer, Slidev, Quarkdown, PowerPoint, Keynote, PDF)', 'import-talk', null, ['import', 'beamer', 'pptx', 'powerpoint', 'slidev', 'quarkdown', 'keynote', 'pdf', 'latex']),
         ...tutorials().flatMap(({ type }) => { const t = getDocType(type) || {}; return a(true, '🎓', `Tutorial: a ${t.kind || type}`, 'help', `tutorial-${type}`, ['learn', 'tutorial', 'help', 'example', type, ...(t.words || [])]); }),
         ...a(true, '📘', 'Gluon format reference', 'help', 'format', ['format', 'syntax', 'reference', 'docs', 'help']),
         ...a(true, '📖', 'User guide', 'help', 'guide', ['guide', 'manual', 'docs', 'help']),

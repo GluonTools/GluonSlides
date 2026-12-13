@@ -3,12 +3,13 @@
 
     beamer/talk.tex, talk.pdf (pdflatex), figures/rod.png
     slidev/slides.md, public/rod.png
+    quarkdown/main.qd, talk.pdf (quarkdown --pdf), figures/rod.png
     deck/talk.key   a Keynote document, written here in its format (no table, one equation as a picture)
     deck/talk.pptx  its PowerPoint export (with the table, the equation as Office math)
     deck/talk.pdf   its PDF (LibreOffice, from the .pptx)
 
 Run from the repository: python3 examples/imports/build_examples.py
-(needs matplotlib, python-pptx, pdflatex and LibreOffice). The PDF example is beamer/talk.pdf.
+(needs matplotlib, python-pptx, pdflatex, quarkdown and LibreOffice). The PDF example is beamer/talk.pdf.
 """
 
 import io
@@ -172,6 +173,68 @@ def slidev():
     plot(os.path.join(d, "public", "rod.png"))
     with open(os.path.join(d, "slides.md"), "w") as f:
         f.write(SLIDEV)
+
+
+# ---------- Quarkdown ----------
+
+QUARKDOWN = """.docname {Heat in a rod}
+.doctype {slides}
+.doclang {English}
+.theme {paperwhite} layout:{minimal}
+
+.docauthors
+  - An example talk to import
+
+.function {result}
+    words:
+    .box {Result} type:{tip}
+        .words
+
+.center
+    .text {Heat in a rod} size:{huge} weight:{bold}
+    .br
+    .text {An example talk to import} size:{larger}
+
+# The model
+
+- Temperature $ u(x,t) $ along the rod
+- Diffusion with conductivity $ \\kappa $
+- Fixed temperatures at both ends
+
+$$$
+\\partial_t u = \\kappa \\, \\partial_{xx} u, \\qquad u(0,t) = u(1,t) = 0
+$$$
+
+# Results
+
+.row
+    !(420)[Temperature profiles](figures/rod.png)
+
+    .column
+        | Mesh | Error |
+        | --- | --- |
+        | $ h = 0.1 $ | $ 2.1\\cdot 10^{-3} $ |
+        | $ h = 0.05 $ | $ 5.3\\cdot 10^{-4} $ |
+        | $ h = 0.025 $ | $ 1.3\\cdot 10^{-4} $ |
+
+.fragment
+    .result
+        The error falls as $ e \\propto h^2 $.
+
+.pagemargin {bottomcenter}
+    .currentpage / .totalpages
+"""
+
+
+def quarkdown():
+    d = os.path.join(HERE, "quarkdown")
+    plot(os.path.join(d, "figures", "rod.png"))
+    with open(os.path.join(d, "main.qd"), "w") as f:
+        f.write(QUARKDOWN)
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["quarkdown", "c", "main.qd", "--pdf", "-o", tmp], cwd=d, check=True, capture_output=True)
+        pdf = next(os.path.join(r, n) for r, _, ns in os.walk(tmp) for n in ns if n.endswith(".pdf"))
+        shutil.copyfile(pdf, os.path.join(d, "talk.pdf"))
 
 
 # ---------- PowerPoint (the Keynote's export) ----------
@@ -376,5 +439,6 @@ def deck():
 if __name__ == "__main__":
     beamer()
     slidev()
+    quarkdown()
     deck()
     print("Built in", HERE)
