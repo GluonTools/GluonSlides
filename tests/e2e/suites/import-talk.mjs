@@ -19,7 +19,9 @@ const PROJECT = {
             { type: 'text', x: 100, y: 260, width: 800, height: 60, content: '- Two', fontSize: 36, step: 2 },
             { type: 'text', x: 100, y: 320, width: 800, height: 80, content: '$$\\R$$', fontSize: 36, step: 2 },
         ] },
-        { title: 'Plain one', section: 'Intro', master: 'none', elements: [] },
+        { title: 'Plain one', section: 'Intro', master: 'none', elements: [
+            { type: 'text', x: 100, y: 200, width: 800, height: 200, content: '$$\\begin{aligned} a &= \\R \\notag \\\\ b &= c \\end{aligned}$$', fontSize: 36 },
+        ] },
     ],
     masters: [
         { name: 'Beamer', elements: [{ type: 'shape', kind: 'rect', x: 0, y: 0, width: 1920, height: 90, bg: '#d9d9d9' }] },
@@ -120,6 +122,18 @@ check('math uses the imported macros', await page.evaluate(async () => {
     await new Promise(r => setTimeout(r, 200));
     return !document.querySelector('#slide-canvas .katex-error') && Boolean(document.querySelector('#slide-canvas .katex'));
 }));
+check('an aligned with \\notag and the macros doesn\'t block the editor (KaTeX keeps its state in a copy of the macros)', await page.evaluate(async () => {
+    const { selectSlide } = await import('/tests/e2e/editor-api.js');
+    const { state } = await import('/core/state.js');
+    try {
+        selectSlide(2);
+        await new Promise(r => setTimeout(r, 200));
+        selectSlide(0);
+        await new Promise(r => setTimeout(r, 200));
+        JSON.stringify(state.projectMacros);
+    } catch (e) { return e.message; }
+    return !document.querySelector('#slide-canvas .katex-error');
+}) === true);
 await page.close();
 
 // ---------- Warnings are shown before opening ----------

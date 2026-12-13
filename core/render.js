@@ -292,7 +292,7 @@ function drawText(element, code, processed, p) {
                     { left: '\\(', right: '\\)', display: false },
                     { left: '\\[', right: '\\]', display: true },
                 ],
-                macros: p.projectMacros,
+                macros: { ...(p.projectMacros || {}) }, // a copy: KaTeX writes into it (align keeps its own state there)
                 ignoredClasses: ['gl-dollar'],
                 trust: katexTrust,
                 throwOnError: false,
