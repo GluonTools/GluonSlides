@@ -21,6 +21,8 @@
 // variables, with code and math set aside.
 // ============================================================
 
+import { braceEnd } from './texSpans.js';
+
 /** The settings a style has on words (a box's alignment and borders stay the box's). */
 export const INLINE_KEYS = ['fontFamily', 'fontSize', 'fontColor', 'bg', 'bold', 'italic', 'underline'];
 
@@ -31,16 +33,6 @@ const MAX_DEPTH = 20;
 
 const unquote = (v) => (v.startsWith('"') ? v.slice(1, -1).replace(/\\(.)/g, '$1') : v);
 
-/** The end of the balanced {…} starting at s[i] ('{'), or -1 (\{ \} skipped). */
-function braceEnd(s, i) {
-    let depth = 0;
-    for (let j = i; j < s.length; j++) {
-        if (s[j] === '\\') { j++; continue; }
-        if (s[j] === '{') depth++;
-        else if (s[j] === '}' && --depth === 0) return j;
-    }
-    return -1;
-}
 
 /**
  * The call starting at src[i] (a '.'), or null:

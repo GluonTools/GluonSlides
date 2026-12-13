@@ -13,17 +13,8 @@
 // ============================================================
 
 import { inlineCallAt, inlineCss } from '../core/inlineCalls.js';
+import { braceEnd } from '../core/texSpans.js';
 
-/** The end of the balanced {…} at s[i] ('{'), or -1 (escaped braces skipped). */
-function braceEnd(s, i, limit) {
-    let depth = 0;
-    for (let j = i; j < limit; j++) {
-        if (s[j] === '\\') { j++; continue; }
-        if (s[j] === '{') depth++;
-        else if (s[j] === '}' && --depth === 0) return j;
-    }
-    return -1;
-}
 
 const ONE_GROUP = { textbf: 'font-weight:bold', textit: 'font-style:italic', emph: 'font-style:italic', underline: 'text-decoration:underline', texttt: 'font-family:monospace' };
 const TWO_GROUPS = { textcolor: 'color', highlight: 'background-color', colorbox: 'background-color' };

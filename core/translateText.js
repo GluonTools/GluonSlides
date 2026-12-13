@@ -27,6 +27,7 @@
 // ============================================================
 
 import { inlineCallAt } from './inlineCalls.js';
+import { braceEnd } from './texSpans.js';
 
 /** Commands whose last braced argument is words (translated): their name -> how many arguments before it. */
 const WORD_COMMANDS = {
@@ -37,16 +38,6 @@ const WORD_COMMANDS = {
 const MARK_RE = /\{(\d+)\}/g;
 const hasLetters = (s) => /[\p{L}]/u.test(String(s));
 
-/** The end of a balanced {…} starting at s[i] ('{'), or -1. */
-function braceEnd(s, i) {
-    let depth = 0;
-    for (let j = i; j < s.length; j++) {
-        if (s[j] === '\\') { j++; continue; }
-        if (s[j] === '{') depth++;
-        else if (s[j] === '}' && --depth === 0) return j;
-    }
-    return -1;
-}
 
 /**
  * A line cut into words, kept pieces and spans:

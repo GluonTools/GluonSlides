@@ -18,6 +18,7 @@
 
 import { inlineCalls } from './inlineCalls.js';
 import { isDirectiveWord } from './gl/glformat.js';
+import { braceEnd, mathSpans } from './texSpans.js';
 
 const MIN_COLOUR_USES = 4; // a colour in equations this often: a macro
 const MIN_LOOK_USES = 3;   // a look on words this often: a text style
@@ -43,23 +44,10 @@ function texts(p) {
 
 // ---------- colours in equations ----------
 
-/** The math of a text: [start, end] of each $…$ / $$…$$ (\$ is not one). */
-function mathSpans(src) {
-    const spans = [];
-    const re = /(?<!\\)\$\$([\s\S]*?)(?<!\\)\$\$|(?<!\\)\$((?:[^$\\]|\\[\s\S])+?)\$/g;
-    for (let m = re.exec(src); m; m = re.exec(src)) spans.push([m.index, m.index + m[0].length]);
-    return spans;
-}
-
 /** The end (index after) of the {…} group opening at s[i], or -1. */
 function groupEnd(s, i) {
-    let depth = 0;
-    for (let j = i; j < s.length; j++) {
-        if (s[j] === '\\') { j++; continue; }
-        if (s[j] === '{') depth++;
-        else if (s[j] === '}' && --depth === 0) return j + 1;
-    }
-    return -1;
+    const j = braceEnd(s, i);
+    return j < 0 ? -1 : j + 1;
 }
 
 /** Coloured pieces in a piece of math: [{ start, end, colour, inner }] ({\color{c}x} and \textcolor{c}{x}). */

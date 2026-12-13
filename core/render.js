@@ -7,6 +7,7 @@
 import { parseLink, exportHref } from './links.js';
 import { builtinImage } from './builtinMacros.js';
 import { state } from './state.js';
+import { MATH_RE } from './texSpans.js';
 import { resolveCitations } from './citations.js';
 import { resolveFields } from './fields.js';
 import { resolveVars } from './variables.js';
@@ -43,7 +44,6 @@ function sanitizeHtml(html) {
 // Math is set aside while Markdown runs, then put back untouched for KaTeX:
 // otherwise Markdown eats the \\ row breaks of aligned equations and
 // turns *...* inside formulas into italics. Same delimiters as below.
-const MATH_RE = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|(?<![\\$])\$(?![\s$])(?:\\.|[^$\\\n])+?\$/g;
 const MATH_TOKEN_RE = /GLMATH(\d+)X/g;
 // \$ is a literal dollar: kept apart (its own element) so KaTeX never pairs it.
 const DOLLAR_TOKEN = 'GLDOLLARX';
