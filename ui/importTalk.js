@@ -14,7 +14,7 @@
 import { moveBigDrawings } from '../core/drawings.js';
 import { saveChangedLibraries } from '../core/macros.js';
 import { builtinMacroNames } from '../core/builtinMacros.js';
-import { state, whenApiReady, ensureIds, serializeProject, resetProjectState } from '../core/state.js';
+import { state, whenApiReady, ensureIds, serializeProject, resetProjectState, parseTexMacros } from '../core/state.js';
 import { openProjectByPath } from './project.js';
 import { escapeHtml } from '../core/render.js';
 import { formatIcon, formatOfPath } from './formatIcons.js';
@@ -75,6 +75,7 @@ function suggestedName(paths) {
 }
 
 function setSources(paths) {
+    if (imported()) return; // (the talk is imported: the dialog shows what came of it)
     const fresh = paths.filter(p => p && !chosen.sources.includes(p));
     if (!fresh.length) return;
     chosen.sources = [...chosen.sources, ...fresh];
@@ -104,7 +105,7 @@ function refresh() {
     // references in the text: every talk but a Beamer one (it cites already)
     $('import-references-row').hidden = !exts.length || exts.every(e => e === 'tex');
     const name = $('import-name').value.trim();
-    $('import-go').disabled = Boolean(running) || !(chosen.sources.length && chosen.folder && name);
+    if (!imported()) $('import-go').disabled = Boolean(running) || !(chosen.sources.length && chosen.folder && name);
 }
 
 /** "Or try an example": the bundled example talks (backend import_examples), one chosen replaces the files. */
@@ -123,21 +124,28 @@ async function loadExamples(api) {
 document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-example]');
     const x = b && examples.find(ex => ex.id === b.dataset.example);
-    if (!x) return;
+    if (!x || imported()) return;
     chosen.sources = [];
     $('import-name').value = x.name;
     setSources(x.paths);
     document.querySelectorAll('#import-example-list [data-example]').forEach(o => o.classList.toggle('active', o === b));
 });
 
+// the ticks changed by hand since the dialog opened (the defaults, coming later, leave them)
+const touched = new Set();
+document.addEventListener('change', (e) => {
+    if (e.target && (e.target.id === 'import-equations' || e.target.id === 'import-references')) touched.add(e.target.id);
+});
+
 export function showImportModal() {
+    touched.clear();
     loadPrefs().then(async () => {
         // on by default when the component is there (it was downloaded once)
         const api = await whenApiReady(3000);
         loadExamples(api);
         const has = api && typeof api.extras_installed === 'function' ? await api.extras_installed() : null;
-        $('import-equations').checked = Boolean(pref('importEquations', Boolean(has && has.equations)));
-        $('import-references').checked = Boolean(pref('importReferences', false));
+        if (!touched.has('import-equations')) $('import-equations').checked = Boolean(pref('importEquations', Boolean(has && has.equations)));
+        if (!touched.has('import-references')) $('import-references').checked = Boolean(pref('importReferences', false));
     });
     // Saved where projects were last created or imported (can be changed).
     chosen = { sources: [], folder: defaultProjectFolder() || '' };
@@ -151,9 +159,8 @@ export function showImportModal() {
     $('import-error').textContent = '';
     $('import-warnings').innerHTML = '';
     $('import-status').textContent = '';
-    // the button as new (not "Open project" of an import left before)
-    $('import-go').textContent = 'Import';
-    openAfter = null;
+    // the dialog as new (not the "Open project" step of an import left before)
+    setImported(null);
     refresh();
     if (running) waitForCancelled();
     $('import-modal').classList.add('show');
@@ -193,7 +200,7 @@ registerDropZone(importOpen, (items) => {
 
 document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-remove-source]');
-    if (!b) return;
+    if (!b || imported()) return;
     chosen.sources.splice(Number(b.dataset.removeSource), 1);
     refresh();
 });
@@ -343,30 +350,30 @@ export async function confirmImport() {
             if (gt) flashSaveIndicator(`Layout checked against ${gt.pdf} ✓ (${gt.slides} slides${gt.fitted ? `, ${gt.fitted} texts placed as there` : ''})`);
         };
         // what repeats in the talk, offered as the project's own macros, text styles and components (core/factoring.js)
-        const taken = [...String(res.project.macros || '').matchAll(/\\(?:newcommand|renewcommand|def)\s*\{?\s*(\\[A-Za-z]+)/g)].map(m => m[1]);
+        const taken = Object.keys(parseTexMacros(res.project.macros || ''));
         const repeats = findRepeats(state, { macros: taken, names: builtinMacroNames() });
         if (warnings.length || repeats.length) {
             // Show what to check (and what repeats), then open on "Open project".
             $('import-warnings').innerHTML = `<p>Imported ${res.project.slides.length} slides.${warnings.length ? ' Worth checking:' : ''}</p>`
                 + (warnings.length ? `<ul>${warnings.slice(0, 12).map(w => `<li>${escapeHtml(w)}</li>`).join('')}${warnings.length > 12 ? `<li>… and ${warnings.length - 12} more</li>` : ''}</ul>` : '')
                 + (repeats.length ? `<p>Used again and again in the talk: make them the project's own (the ticked ones, when it opens; the names can be changed).</p><ul class="import-repeats">${repeats.map(repeatRow).join('')}</ul>` : '');
-            $('import-go').textContent = 'Open project';
-            $('import-go').disabled = false;
             const recheck = () => checkRepeatNames(repeats, taken);
             $('import-warnings').querySelectorAll('[data-repeat], [data-repeat-name]').forEach(n => n.addEventListener(n.type === 'checkbox' ? 'change' : 'input', recheck));
-            const open = async () => {
-                if (!checkRepeatNames(repeats, taken)) { openAfter = open; return; } // a name to change first
-                const chosen = repeats.filter((_r, i) => document.querySelector(`#import-warnings [data-repeat="${i}"]`)?.checked);
-                if (chosen.length) {
-                    const macros = applyRepeats(state, chosen);
+            // Open project: the ticked repeats applied, then opened; closing the dialog opens it as imported
+            const open = async ({ withRepeats = true } = {}) => {
+                if (withRepeats && !checkRepeatNames(repeats, taken)) return false; // a name to change first
+                const ticked = repeats.filter((_r, i) => document.querySelector(`#import-warnings [data-repeat="${i}"]`)?.checked);
+                if (withRepeats && ticked.length) {
+                    const macros = applyRepeats(state, ticked);
                     ensureIds();
                     if (macros) await api.save_text_file(res.folder, 'macros.tex', `${String(res.project.macros || '').trimEnd()}\n${macros}\n`.trimStart());
                     await api.save_project_data(path, serializeProject());
                 }
                 closeImport();
                 await opened();
+                return true;
             };
-            openAfter = open;
+            setImported(open);
             return;
         }
         closeImport();
@@ -386,6 +393,14 @@ export async function confirmImport() {
 // Cancel while importing: the import is marked cancelled (the backend finishes it; it is then removed)
 document.addEventListener('click', (e) => {
     if (!e.target.closest || !e.target.closest('#import-modal [data-action="close-modal"]')) return;
+    // closed at the "Open project" step: the talk is imported (its tab made, its files written), so it opens as imported
+    const open = openAfter;
+    if (open && !opening) {
+        e.stopPropagation();
+        opening = true;
+        Promise.resolve(open({ withRepeats: false })).catch(err => console.error(err)).finally(() => { opening = false; });
+        return;
+    }
     if (running && !running.cancelled) {
         running.cancelled = true;
         const extra = $('import-extra');
@@ -395,19 +410,43 @@ document.addEventListener('click', (e) => {
 
 function closeImport() {
     $('import-modal').classList.remove('show');
-    $('import-go').textContent = 'Import';
-    openAfter = null;
+    setImported(null);
 }
 
-// After an import with things to check, the button opens the project (and applies the ticked repeats)
+// After an import with things to check: the project opener (Open project applies the ticked repeats);
+// meanwhile the files can't be changed, the talk being imported already
 let openAfter = null;
+let opening = false;
+const imported = () => Boolean(openAfter);
 
-/** The dialog's button: Import, or, once imported, Open project. */
-export function importGo() {
+function setImported(open) {
+    openAfter = open;
+    $('import-modal').classList.toggle('import-done', Boolean(open));
+    $('import-go').textContent = open ? 'Open project' : 'Import';
+    $('import-go').disabled = false;
+    const close = document.querySelector('#import-modal [data-action="close-modal"]');
+    if (close) {
+        close.textContent = open ? 'Close' : 'Cancel';
+        close.title = open ? 'Opens the project as imported (the repeats not applied)' : '';
+    }
+}
+
+/** The dialog's button: Import, or, once imported, Open project (once: not again while it opens). */
+export async function importGo() {
     if (!openAfter) return confirmImport();
-    const open = openAfter;
-    openAfter = null;
-    return open();
+    if (opening) return;
+    opening = true;
+    $('import-go').disabled = true;
+    let done;
+    try {
+        done = await openAfter();
+    } catch (e) {
+        $('import-error').textContent = e.message || String(e);
+    } finally {
+        opening = false;
+        // failed: again; a name to change first (false): the names' check says when
+        if (openAfter && done !== false) $('import-go').disabled = false;
+    }
 }
 
 /** Asks before downloading the PDF component; downloads it. */

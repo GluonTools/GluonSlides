@@ -115,7 +115,7 @@ export function instanceValues(macro, inst) {
     const values = {};
     const first = params.find(p => !(p in args));
     params.forEach(p => {
-        values[p] = p in args ? String(args[p]) : p === first && inst.text !== undefined ? inst.text : (defaults[p] ?? '');
+        values[p] = p in args ? String(args[p]) : p === first && inst.text ? inst.text : (defaults[p] ?? ''); // (no words: its default, as the panel shows)
     });
     return values;
 }

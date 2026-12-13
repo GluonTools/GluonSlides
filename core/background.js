@@ -58,11 +58,21 @@ export function formatGradient(g) {
         : `linear-gradient(${Math.round(g.angle)}deg, ${stops})`;
 }
 
-/** The gradient with each stop's colour passed through fn (theme colours resolved, renamed…). */
+// A theme colour inside a gradient this can't read as stops (repeating-…, lengths in px): @accent, @accent/40
+const THEME_REF_RE = /@[\w-]+(?:\/\d+)?/g;
+
+/** The gradient with each stop's colour passed through fn (theme colours resolved, renamed…); one
+ *  this can't read as stops (repeating-linear-gradient, stops in px) keeps its writing, its theme colours passed through fn. */
 export function mapGradientColors(bg, fn) {
     const g = parseGradient(bg);
-    if (!g) return bg;
+    if (!g) return isGradient(bg) ? String(bg).replace(THEME_REF_RE, ref => fn(ref)) : bg;
     return formatGradient({ ...g, stops: g.stops.map(st => ({ ...st, color: fn(st.color) })) });
+}
+
+/** The colours a gradient's stops name (for one this can't read as stops: its theme colours). */
+export function gradientColors(bg) {
+    const g = parseGradient(bg);
+    return g ? g.stops.map(st => st.color) : (String(bg).match(THEME_REF_RE) || []);
 }
 
 /** The CSS declarations painting `bg` (a colour, or a gradient over nothing). */

@@ -67,23 +67,23 @@ body {
     border: 1px solid var(--border-color);
     padding: 40px;
     border-radius: 16px;
-    width: 450px;
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
 }
 
 /* two columns: what to do on the left, the recent projects on the right (with room for them) */
-.welcome-card { width: min(1080px, 92vw); max-height: 90vh; display: flex; flex-direction: column; }
+.welcome-card { width: min(1080px, 92vw); height: min(900px, 90vh); display: flex; flex-direction: column; box-sizing: border-box; }
 .welcome-columns { display: flex; gap: 36px; min-height: 0; flex: 1; }
 .welcome-left { flex: 0 0 380px; display: flex; flex-direction: column; overflow-y: auto; }
 .welcome-right { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border-color); padding-left: 32px; }
 .welcome-right .existing-projects { margin-top: 0; border-top: none; padding-top: 4px; display: flex; flex-direction: column; min-height: 0; flex: 1; }
-.welcome-right .project-list { max-height: none; flex: 1; min-height: 240px; height: calc(90vh - 160px); }
-.welcome-right .project-item-path { max-width: 420px; }
+.welcome-right .project-list { max-height: none; flex: 1; min-height: 0; }
+.welcome-right .project-item-path { max-width: 65%; min-width: 0; }
 @media (max-width: 860px) {
     .welcome-columns { flex-direction: column; }
     .welcome-left { flex: none; }
     .welcome-right { border-left: none; padding-left: 0; border-top: 1px solid var(--border-color); padding-top: 16px; }
-    .welcome-right .project-list { height: auto; max-height: 300px; }
+    .welcome-card { height: auto; max-height: 90vh; overflow-y: auto; }
+    .welcome-right .project-list { flex: none; max-height: 300px; }
 }
 
 .welcome-card h1 {
@@ -2752,3 +2752,13 @@ button.version-missing-count { cursor: pointer; border: 0; font: inherit; }
 .import-example span { margin-left: 3px; }
 .import-example:hover { border-color: rgba(255, 255, 255, 0.35); color: var(--text-main, #fff); }
 .import-example.active { border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); }
+
+/* the import done ("Open project" step): what came of it, the files no longer changed */
+#import-modal.import-done .import-drop,
+#import-modal.import-done #import-examples-row,
+#import-modal.import-done #import-more-hint,
+#import-modal.import-done .import-source-remove { display: none; }
+#import-modal.import-done #import-name,
+#import-modal.import-done [data-action="import-choose-folder"],
+#import-modal.import-done #import-pdf-options,
+#import-modal.import-done .prop-check { pointer-events: none; opacity: 0.6; }

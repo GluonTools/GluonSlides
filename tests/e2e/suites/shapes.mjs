@@ -190,6 +190,20 @@ await page.mouse.click(bb.x + bb.width * 0.4, bb.y + bb.height / 2);
 g92 = await bg92();
 await page.screenshot({ path: `${OUT_DIR}/gradient-popover.png`, clip: { x: bb.x - 300, y: bb.y - 150, width: 600, height: 450 } });
 check('a click on the bar adds a stop there', (g92.match(/%/g) || []).length === 3 && / 40%/.test(g92), g92);
+const x92 = () => page.evaluate(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 92)?.x ?? null);
+await page.focus('#color-popover .grad-stop[data-stop="1"]');
+await page.keyboard.press('ArrowRight');
+check('an arrow on a stop moves the stop, not the shape', (await x92()) === 900, String(await x92()));
+await page.focus('#color-popover .grad-stop[data-stop="1"]');
+await page.keyboard.press('Delete');
+g92 = await bg92();
+check('Delete on a stop removes the stop, not the shape', (g92.match(/%/g) || []).length === 2, g92);
+await page.focus('#color-popover .grad-stop[data-stop="0"]');
+await page.keyboard.press('Delete');
+check('…with two stops left, Delete does nothing (the shape stays)', (await x92()) === 900 && ((await bg92()).match(/%/g) || []).length === 2);
+const keep = await bg92();
+await page.click('#color-popover [data-mode="gradient"]');  // (back to a full gradient for what follows)
+await page.evaluate(async (bg) => { const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].elements.find(e => e.id === 92).bg = bg; }, keep);
 await page.keyboard.press('Escape');
 const drawn = await page.evaluate(async (name) => {
     const m = await import('/tests/e2e/page-api.js');

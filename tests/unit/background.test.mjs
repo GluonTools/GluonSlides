@@ -1,7 +1,7 @@
 // core/background.js: a bg's gradient read and written; theme colours as its stops.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isGradient, parseGradient, formatGradient, mapGradientColors, bgCss } from '../../core/background.js';
+import { isGradient, parseGradient, formatGradient, mapGradientColors, gradientColors, bgCss } from '../../core/background.js';
 
 test('a linear gradient read and written back', () => {
     const s = 'linear-gradient(90deg, #e69138 0%, #990000 100%)';
@@ -28,4 +28,14 @@ test('theme colours resolved through the stops; nothing that ends the CSS declar
     assert.ok(!isGradient('linear-gradient(90deg, url(x) 0%, red 100%)'));
     assert.equal(bgCss('#fff'), 'background-color:#fff;');
     assert.equal(parseGradient('#fff'), null);
+});
+
+test('a repeating gradient keeps its writing, its theme colours resolved and found', () => {
+    const s = 'repeating-linear-gradient(45deg, @accent 0px, @accent 10px, #fff 10px, #fff 20px)';
+    assert.ok(isGradient(s));
+    assert.equal(parseGradient(s), null);
+    assert.equal(mapGradientColors(s, c => (c === '@accent' ? '#123456' : c)),
+        'repeating-linear-gradient(45deg, #123456 0px, #123456 10px, #fff 10px, #fff 20px)');
+    assert.deepEqual(gradientColors(s), ['@accent', '@accent']);
+    assert.deepEqual(gradientColors('linear-gradient(90deg, @a/40 0%, #fff 100%)'), ['@a/40', '#fff']);
 });

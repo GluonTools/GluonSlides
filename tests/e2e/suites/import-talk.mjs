@@ -170,9 +170,29 @@ await page.click('#import-go');
 await page.waitForTimeout(600);
 check('warnings listed, the dialog stays open', (await page.textContent('#import-warnings')).includes('Figure not found') && await page.isVisible('#import-modal.show'));
 check('…with "Open project"', (await page.textContent('#import-go')).trim() === 'Open project');
+check('…the files no longer changed (drop zone, examples, × hidden), Cancel is Close',
+    !(await page.isVisible('#import-drop')) && !(await page.isVisible('#import-source .import-source-remove'))
+    && (await page.textContent('#import-modal [data-action="close-modal"]')).trim() === 'Close');
+await page.dblclick('#import-go');
+await page.waitForTimeout(800);
+check('which opens it, once (a double click imports nothing again)', await page.isVisible('#editor-view.active') && !(await page.isVisible('#import-modal.show'))
+    && (await page.evaluate(() => window.__calls.filter(c => c[0] === 'import').length)) === 1);
+await page.close();
+
+// closed at the "Open project" step: opened as imported, the dialog as new next time
+page = await start({ source: '/x/talk.tex', warnings: ['Figure not found: figures/missing'] });
+await page.click('[data-action="import-choose-source"]');
+await page.click('[data-action="import-choose-folder"]');
 await page.click('#import-go');
 await page.waitForTimeout(600);
-check('which opens it', await page.isVisible('#editor-view.active') && !(await page.isVisible('#import-modal.show')));
+await page.click('#import-modal [data-action="close-modal"]');
+await page.waitForTimeout(600);
+check('Close at the "Open project" step opens the project as imported', await page.isVisible('#editor-view.active') && !(await page.isVisible('#import-modal.show'))
+    && (await page.evaluate(() => window.__calls.filter(c => c[0] === 'import').length)) === 1);
+await page.evaluate(async () => (await import('/ui/importTalk.js')).showImportModal());
+await page.waitForTimeout(300);
+check('…the dialog opens again as new', (await page.textContent('#import-go')).trim() === 'Import' && await page.isVisible('#import-drop')
+    && (await page.textContent('#import-modal [data-action="close-modal"]')).trim() === 'Cancel');
 await page.close();
 
 // ---------- What repeats in the talk: offered as the project's own macros, text styles and components, names to change ----------

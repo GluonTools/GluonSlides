@@ -233,6 +233,7 @@ function wireGradient(pop) {
         pop.querySelectorAll('.grad-stop').forEach((h, i) => h.classList.toggle('selected', i === current.sel));
         const node = handle;
         const move = (ev) => {
+            if (!current) return;  // (the popover closed mid-drag)
             stop.at = at(ev.clientX);
             node.style.left = `${stop.at}%`;
             const keep = current.sel;
@@ -244,21 +245,27 @@ function wireGradient(pop) {
         const up = () => {
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
+            if (!current) return;
             applyGradient();
             pop.querySelector(`.grad-stop[data-stop="${current.sel}"]`)?.focus();
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
     });
     pop.addEventListener('keydown', (e) => {
         if (current?.mode !== 'gradient' || !e.target.closest('[data-stop]')) return;
-        if ((e.key === 'Delete' || e.key === 'Backspace') && current.grad.stops.length > 2) {
+        // a stop's keys are the stop's: not the slide's (Delete would delete the selected object, arrows nudge it)
+        if (['Delete', 'Backspace', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
             e.preventDefault();
+            e.stopPropagation();
+        }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && current.grad.stops.length > 2) {
             current.grad.stops.splice(current.sel, 1);
             current.sel = 0;
             applyGradient();
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-            e.preventDefault();
             const st = current.grad.stops[current.sel];
             st.at = Math.max(0, Math.min(100, st.at + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 1)));
             applyGradient();

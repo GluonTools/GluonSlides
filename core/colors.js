@@ -17,7 +17,7 @@
 
 import { mergePalettes } from './theme.js';
 import { state } from './state.js';
-import { isGradient, parseGradient, mapGradientColors } from './background.js';
+import { isGradient, gradientColors, mapGradientColors } from './background.js';
 
 /** Color properties of elements (shown with the color picker): what the element languages say (core/gl/elements.js). */
 export { COLOR_PARAMS as COLOR_KEYS } from './gl/elements.js';
@@ -120,7 +120,7 @@ function forEachColorRef(fn) {
 }
 
 /** The colours in a colour value: itself, or a gradient's stops. */
-const colorsIn = (v) => (isGradient(v) ? (parseGradient(v)?.stops || []).map(st => st.color) : [v]);
+const colorsIn = (v) => (isGradient(v) ? gradientColors(v) : [v]);
 /** The value with fn applied to each of its colours (a gradient's stops). */
 function eachColor(v, fn) {
     if (!isGradient(v)) return fn(v);

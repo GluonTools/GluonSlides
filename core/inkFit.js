@@ -61,7 +61,13 @@ export async function fitTextsToInk(slides, W = state.slideWidth, H = state.slid
         // every family the texts use, loaded before measuring (otherwise a fallback's metrics)
         stage.replaceChildren(...texts.map(el => buildStaticElement(el, 'thumb-element')));
         if (document.fonts) {
-            try { await document.fonts.ready; } catch { /* measured with what there is */ }
+            // (fonts start loading at layout: asked for each family, then waited for)
+            void stage.offsetHeight;
+            const families = [...new Set(texts.map(el => el.fontFamily).filter(Boolean))];
+            try {
+                await Promise.all(families.map(f => document.fonts.load(`16px "${String(f).replace(/["\\]/g, '')}"`).catch(() => null)));
+                await document.fonts.ready;
+            } catch { /* measured with what there is */ }
         }
         for (const el of texts) {
             const [tx0, ty0, tx1, ty1] = el.ink;

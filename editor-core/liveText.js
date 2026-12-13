@@ -60,8 +60,10 @@ function context() {
 
 // ---------- drawing ----------
 
-const typeset = new Map(); // "d|tex" -> markup
+const typeset = new Map(); // "d|tex" -> markup, for the project's macros as they were
+let typesetMacros = null;
 function mathMarkup(tex, display) {
+    if (typesetMacros !== state.projectMacros) { typeset.clear(); typesetMacros = state.projectMacros; } // (macros.tex changed, another tab)
     const key = `${display ? 'd' : 'i'}|${tex}`;
     if (!typeset.has(key)) {
         let markup;
