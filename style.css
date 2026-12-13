@@ -211,6 +211,29 @@ body {
     white-space: nowrap;
 }
 
+.project-item { align-items: center; gap: 8px; }
+.project-item > span:first-child { flex: 1; min-width: 0; }
+.project-item-more {
+    background: none; border: none; color: var(--text-muted); cursor: pointer;
+    font-size: 16px; line-height: 1; padding: 0 4px; border-radius: 4px; opacity: 0.5;
+}
+.project-item:hover .project-item-more { opacity: 1; }
+.project-item-more:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* the downloaded components on the start screen (ui/homeManage.js) */
+.storage-panel { margin-top: 14px; text-align: left; font-size: 12px; color: var(--text-muted); }
+.storage-panel summary { cursor: pointer; }
+.storage-list { list-style: none; padding: 0; margin: 6px 0 0; }
+.storage-list li { margin-bottom: 8px; }
+.storage-row { display: flex; align-items: center; gap: 8px; }
+.storage-label { flex: 1; }
+.storage-size { font-variant-numeric: tabular-nums; }
+.storage-remove { font-size: 11px; padding: 1px 8px; border-radius: 4px; cursor: pointer;
+    background: transparent; color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.2); }
+.storage-remove:hover { border-color: #dc2626; color: #dc2626; }
+.storage-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); margin-top: 3px; overflow: hidden; }
+.storage-bar > div { height: 100%; background: #3b82f6; border-radius: 3px; }
+
 /* a site's pages, under it in the recents */
 .project-item-page {
     margin-left: 22px;
@@ -2699,3 +2722,6 @@ button.version-missing-count { cursor: pointer; border: 0; font: inherit; }
 .version-undeclared-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
 .version-undeclared-row span { flex: 1 1 100%; }
 .version-undeclared-row .btn { width: auto; margin: 0; padding: 2px 8px; font-size: 12px; }
+.storage-panel .prop-hint { font-size: 11px; margin: 4px 0 8px; }
+.import-examples { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 12px; color: var(--text-muted); }
+.import-examples select { flex: 1; }

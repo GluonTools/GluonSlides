@@ -89,6 +89,10 @@ async function start(behaviour) {
             get_recent_projects: () => ok({ projects: [] }), add_recent_project: () => ok(),
             get_inspector_settings: () => ok({ settings: null }), save_inspector_settings: () => ok(),
             list_project_fonts: () => ok({ fonts: [] }), list_system_fonts: () => ok({ families: [] }),
+            import_examples: () => ok({ examples: [
+                { id: 'slidev', label: 'Slidev (slides.md)', name: 'Heat in a rod - Slidev', paths: ['/app/examples/imports/slidev/slides.md'] },
+                { id: 'key-pptx-pdf', label: 'Keynote + its .pptx + its PDF (all together)', name: 'Heat in a rod - Keynote PowerPoint PDF',
+                  paths: ['/app/examples/imports/deck/talk.key', '/app/examples/imports/deck/talk.pptx', '/app/examples/imports/deck/talk.pdf'] }] }),
         } };
         window.dispatchEvent(new Event('pywebviewready'));
     }, [PROJECT, behaviour]);
@@ -102,6 +106,18 @@ async function start(behaviour) {
 let page = await start({ source: '/home/me/Downloads/Natural_Gradient.zip' });
 check('the dialog opens from the start screen', await page.isVisible('#import-modal.show'));
 check('Import is disabled until file and folder are chosen', await page.isDisabled('#import-go'));
+// the example talks: one chosen gives its files and a name
+check('"Or try an example" lists the example talks', JSON.stringify(await page.$$eval('#import-example option', os => os.map(o => o.value))) === '["","slidev","key-pptx-pdf"]');
+await page.selectOption('#import-example', 'key-pptx-pdf');
+check('…one chosen: its files and its name', JSON.stringify(await page.$$eval('#import-source .import-source-name', ls => ls.map(l => l.textContent.trim().slice(3))))
+    === '["talk.key","talk.pptx","talk.pdf"]' && await page.inputValue('#import-name') === 'Heat in a rod - Keynote PowerPoint PDF');
+check('…all three given: no tip to add more', !(await page.isVisible('#import-more-hint')));
+await page.selectOption('#import-example', 'slidev');
+check('…another chosen replaces them', JSON.stringify(await page.$$eval('#import-source .import-source-name', ls => ls.map(l => l.textContent.trim().slice(3)))) === '["slides.md"]'
+    && await page.inputValue('#import-name') === 'Heat in a rod - Slidev');
+await page.click('#import-source [data-remove-source="0"]');
+await page.fill('#import-name', '');
+await page.evaluate(() => { document.getElementById('import-example').value = ''; });
 await page.click('[data-action="import-choose-source"]');
 check('choosing a file fills in the project name', await page.inputValue('#import-name') === 'Natural Gradient');
 check('PDF options are hidden for a .zip', !(await page.isVisible('#import-pdf-options')));
@@ -158,6 +174,8 @@ await page.close();
 // ---------- What repeats in the talk: offered as the project's own macros, text styles and components, names to change ----------
 page = await start({ source: '/x/talk.pptx', repeats: true });
 await page.click('[data-action="import-choose-source"]');
+check('a .pptx alone: the tip to add its PDF (and the .key if made in Keynote)', await page.isVisible('#import-more-hint')
+    && /its PDF export and the Keynote \.key/.test(await page.textContent('#import-more-hint')), await page.textContent('#import-more-hint'));
 await page.click('[data-action="import-choose-folder"]');
 await page.click('#import-go');
 await page.waitForTimeout(600);

@@ -168,6 +168,21 @@ def add_recent_project(name, project_path):
         return {"success": False, "error": str(e)}
 
 
+def remove_recent_project(project_path):
+    """Forgets a project (its files stay where they are)."""
+    path = settings_path(RECENTS_FILE)
+    try:
+        projects = _read_json(path) if path.exists() else []
+        if not isinstance(projects, list):
+            projects = []
+        target = os.path.abspath(project_path)
+        _write_json(path, [p for p in projects if isinstance(p, dict) and p.get("path")
+                           and os.path.abspath(p["path"]) != target])
+        return {"success": True}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
 # ---------- Interface preferences ----------
 # The page's own storage is not kept between runs (pywebview's private
 # mode), so small choices live here.

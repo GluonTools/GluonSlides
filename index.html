@@ -50,6 +50,7 @@
             </div>
             <ul class="project-list" id="project-list"></ul>
         </div>
+        <div class="storage-panel" id="storage-panel" hidden></div>
         <div class="welcome-footer" id="welcome-footer"></div>
     </div>
 </div>
@@ -61,13 +62,18 @@
         <p class="prop-hint">A Beamer <strong>.tex</strong>, a Slidev <strong>slides.md</strong>, a PowerPoint <strong>.pptx</strong>, a Keynote <strong>.key</strong> or a <strong>.pdf</strong> becomes a new GluonSlides project.</p>
         <div class="import-drop" id="import-drop">
             <div class="import-drop-title">Drop the talk here</div>
-            <div class="import-drop-text">The whole <strong>.zip</strong> (as Overleaf downloads it), the <strong>project folder</strong>, or <strong>all its files at once</strong>: a talk split over several .tex or .md files is fine, the main one is found. Add the <strong>compiled PDF</strong> too and it is used to check the layout.</div>
+            <div class="import-drop-text">The whole <strong>.zip</strong> (as Overleaf downloads it), the <strong>project folder</strong>, or <strong>all its files at once</strong>: a talk split over several .tex or .md files is fine, the main one is found. Add the <strong>compiled PDF</strong> too and it is used to check the layout.<br><strong>Have the talk in several forms? Give them all:</strong> a Keynote <strong>.key</strong> with its <strong>.pptx</strong> and <strong>PDF</strong> exports gives the closest copy (the .key first, the .pptx for what it lacks, the PDF for where the words are).</div>
             <div class="import-drop-buttons">
                 <button class="sidebar-btn" data-action="import-choose-source">📄 Choose Files...</button>
                 <button class="sidebar-btn" data-action="import-choose-source-folder">📁 Choose a Folder...</button>
             </div>
         </div>
+        <div class="import-examples" id="import-examples-row" hidden>
+            <label for="import-example">Or try an example:</label>
+            <select id="import-example"><option value="">Choose an example talk…</option></select>
+        </div>
         <ul class="import-sources" id="import-source"></ul>
+        <p class="prop-hint" id="import-more-hint" hidden></p>
         <label class="prop-check" id="import-use-pdf-row" hidden><input type="checkbox" id="import-use-pdf" checked> Use the compiled PDF (if there is one) to place things as in the real talk</label>
         <label class="prop-check" id="import-equations-row" hidden title="Pictures of equations (PowerPoint, PDF) become editable LaTeX when the model is sure; check them after. An extra component of about 220 MB, downloaded once."><input type="checkbox" id="import-equations"> Turn pictures of equations into LaTeX</label>
         <label class="prop-check" id="import-references-row" hidden title="References written in the slides become \cite with entries in bibliography.bib in any case; ticked, each entry is completed from Crossref (journal, volume, pages, DOI). Only the references are sent."><input type="checkbox" id="import-references"> Look up the references online (Crossref)</label>

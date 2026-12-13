@@ -265,11 +265,9 @@ class ProjectFileListTest(TempDirTest):
             write_files(self.tmp, {"../escape.txt": "x"})
 
 
-class KeynoteImportTest(TempDirTest):
-    """Keynote .key (backend/importers/keynote.py): a small document built here in its
-    format (Snappy-framed protobuf objects in a zip), converted."""
+class KeynoteWriter:
+    """A small Keynote document built in its format (Snappy-framed protobuf objects in a zip)."""
 
-    # ---- writing the format ----
     @staticmethod
     def varint(n):
         out = bytearray()
@@ -342,6 +340,11 @@ class KeynoteImportTest(TempDirTest):
             z.writestr("Index/DocumentStylesheet.iwa", self.iwa(styles))
             z.writestr("Index/Slide-100.iwa", self.iwa(slide))
             z.writestr("Data/plot-777.png", png_bytes())
+
+
+
+class KeynoteImportTest(KeynoteWriter, TempDirTest):
+    """Keynote .key (backend/importers/keynote.py): the document of KeynoteWriter, converted."""
 
     def test_a_slide_with_text_an_equation_and_a_picture(self):
         from backend.importers.keynote import import_keynote
@@ -602,6 +605,78 @@ class UserSettingsTest(TempDirTest):
         self.assertTrue(user_settings.save_inspector_settings('{"tabSize": 4}')["success"])
         self.assertEqual(user_settings.get_inspector_settings()["settings"], {"tabSize": 4})
         self.assertFalse(user_settings.save_inspector_settings("[1, 2]")["success"])
+
+
+class StorageTest(TempDirTest):
+    """The start screen's housekeeping (backend/storage.py): a recent forgotten, a project
+    deleted (only its own folder), the downloaded components measured and removed."""
+
+    def setUp(self):
+        super().setUp()
+        env = {"GLUONSLIDES_CONFIG_DIR": os.path.join(self.tmp, "config"), "GLUONSLIDES_DATA_DIR": os.path.join(self.tmp, "data")}
+        self.env = mock.patch.dict(os.environ, env)
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.project("config", "recents.json", text="[]")  # (not the repo's old copy)
+
+    def project(self, *parts, text=".project {Talk} version:2\n"):
+        p = Path(self.tmp, *parts)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+        return str(p)
+
+    def test_forget_and_delete_a_project(self):
+        from backend import storage
+        gl = self.project("talks", "Talk", "Talk.gl")
+        self.project("talks", "Talk", "figures", "plot.png", text="x" * 1000)
+        self.project("talks", "Talk", "shapes.gl", text=".function {badge}\n")  # a library: not another project
+        user_settings.add_recent_project("Talk", gl)
+        user_settings.remove_recent_project(gl)
+        self.assertEqual(user_settings.get_recent_projects()["projects"], [])
+        self.assertTrue(os.path.exists(gl))  # forgotten, not deleted
+        info = storage.project_delete_info(gl)
+        self.assertEqual((info["folder"], info["files"]), (os.path.dirname(gl), 3))
+        self.assertGreater(info["bytes"], 1000)
+        user_settings.add_recent_project("Talk", gl)
+        self.assertTrue(storage.delete_project(gl)["success"])
+        self.assertFalse(os.path.exists(os.path.dirname(gl)))
+        self.assertTrue(os.path.isdir(os.path.join(self.tmp, "talks")))  # only its folder
+        self.assertEqual(user_settings.get_recent_projects()["projects"], [])
+
+    def test_a_folder_that_is_not_the_projects_own_stays(self):
+        from backend import storage
+        shared = self.project("talks", "A.gl")
+        self.project("talks", "B.gl", text=".project {B} version:2\n")
+        self.assertIn("other projects", storage.delete_project(shared)["error"])
+        repo = self.project("repo", "Talk.gl")
+        os.makedirs(os.path.join(self.tmp, "repo", ".git"))
+        self.assertIn("git", storage.delete_project(repo)["error"])
+        with mock.patch.dict(os.environ, {"HOME": os.path.join(self.tmp, "home")}):
+            home_gl = self.project("home", "Talk.gl")
+            docs_gl = self.project("home", "Documents", "Talk.gl")
+            self.assertFalse(storage.delete_project(home_gl)["success"])
+            self.assertFalse(storage.delete_project(docs_gl)["success"])
+        self.assertTrue(all(os.path.exists(p) for p in (shared, repo, home_gl, docs_gl)))
+        self.assertFalse(storage.delete_project(os.path.join(self.tmp, "nothing.gl"))["success"])
+
+    def test_downloaded_components_measured_and_removed(self):
+        from backend import storage
+        data = os.path.join(self.tmp, "data", "extras")
+        self.project("data", "extras", "pymupdf-1.28.2", "pymupdf", "lib.so", text="x" * 3000)
+        self.project("data", "extras", "equations", "models", "model.onnx", text="x" * 5000)
+        self.project("data", "extras", "translate", "site", "ct2.so", text="x" * 2000)
+        self.project("data", "extras", "translate", "models", "en_fr", "model.bin", text="x" * 4000)
+        got = storage.extras_usage()
+        sizes = {i["id"]: i["bytes"] for i in got["items"]}
+        self.assertEqual(sizes, {"pymupdf": 3000, "equations": 5000, "translate": 2000, "translate-model:en_fr": 4000})
+        self.assertEqual(got["total"], 14000)
+        self.assertIn("English → French", next(i["label"] for i in got["items"] if i["id"] == "translate-model:en_fr"))
+        self.assertTrue(storage.remove_extra("translate-model:en_fr")["success"])
+        self.assertTrue(os.path.isdir(os.path.join(data, "translate", "site")))  # the engine stays
+        self.assertTrue(storage.remove_extra("pymupdf")["success"])
+        self.assertFalse(os.path.exists(os.path.join(data, "pymupdf-1.28.2")))
+        self.assertFalse(storage.remove_extra("../../config")["success"])  # only what it lists
+        self.assertEqual({i["id"] for i in storage.extras_usage()["items"]}, {"equations", "translate"})
 
 
 class SnapEnvTest(unittest.TestCase):
@@ -1729,6 +1804,91 @@ def build_compiled_pdf(path, unrelated=False):
                          {"startpage": 2, "prefix": "", "style": "D", "firstpagenum": 2}])
     doc.save(path)
     return path
+
+
+class KeynoteWithPptxTest(KeynoteWriter, TempDirTest):
+    """A Keynote talk given with its PowerPoint export (backend/importers/combine.py): the .key
+    is the main source, the .pptx fills what it lacks (objects, equations kept as pictures)."""
+
+    def make_pptx(self, path, slides=1):
+        from lxml import etree
+        from pptx import Presentation
+        from pptx.util import Emu
+        prs = Presentation()
+        prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)  # 16:9: 1920 x 1080 px
+        px = lambda v: Emu(round(v * 12192000 / 1920))  # noqa: E731
+        for n in range(slides):
+            slide = prs.slides.add_slide(prs.slide_layouts[6])
+            slide.shapes.add_textbox(px(100), px(200), px(900), px(80)).text_frame.text = "Loss is now"
+            # the Keynote's picture at 1000, 300 is an equation here (Office math)
+            eq = slide.shapes.add_textbox(px(1000), px(300), px(400), px(300))
+            M, A = OmmlTest.MNS, OmmlTest.ANS
+            eq.text_frame.paragraphs[0]._p.append(etree.fromstring(
+                f'<a14:m xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" xmlns:m="{M}" xmlns:a="{A}">'
+                f'<m:oMathPara><m:oMath><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f>'
+                '</m:oMath></m:oMathPara></a14:m>'))
+            # a table the Keynote import left out
+            table = slide.shapes.add_table(2, 2, px(100), px(880), px(600), px(150)).table
+            table.cell(0, 0).text = "Mesh"
+            table.cell(1, 0).text = "Error"
+            # words the Keynote has elsewhere: not added twice
+            slide.shapes.add_textbox(px(1200), px(800), px(500), px(80)).text_frame.text = "Faster results"
+        prs.save(path)
+
+    def test_the_pptx_fills_the_keynotes_gaps(self):
+        from backend.importers import import_talk, resolve_sources
+        key, pptx = os.path.join(self.tmp, "talk.key"), os.path.join(self.tmp, "talk.pptx")
+        self.make_key(key)
+        self.make_pptx(pptx)
+        found = resolve_sources([pptx, key])
+        self.assertEqual((found["path"], found["ext"], found["companion"]), (key, ".key", pptx))
+        res = import_talk([pptx, key], self.tmp, "Both", {})
+        self.assertTrue(res["success"], res)
+        els = res["project"]["slides"][0]["elements"]
+        texts = [e["content"] for e in els if e["type"] == "text"]
+        # the picture became the equation, at its place; the table added; nothing twice
+        self.assertFalse(any(e["type"] == "figure" for e in els))
+        eq = next(e for e in els if e["type"] == "text" and "\\frac{a}{b}" in e["content"])
+        self.assertEqual((eq["x"], eq["y"]), (1000, 300))
+        self.assertEqual(sum(e["type"] == "table" for e in els), 1)
+        self.assertEqual(sum("Loss is" in t for t in texts), 1)
+        self.assertFalse(any(t.strip() == "Faster results" for t in texts))
+        self.assertIn("2 objects taken from talk.pptx", " ".join(res["project"]["warnings"]))
+
+    def test_another_talk_only_the_keynote(self):
+        from backend.importers import import_talk
+        key, pptx = os.path.join(self.tmp, "talk.key"), os.path.join(self.tmp, "other.pptx")
+        self.make_key(key)
+        self.make_pptx(pptx, slides=3)
+        res = import_talk([key, pptx], self.tmp, "Key only", {})
+        self.assertTrue(res["success"], res)
+        els = res["project"]["slides"][0]["elements"]
+        self.assertTrue(any(e["type"] == "figure" for e in els))
+        self.assertFalse(any(e["type"] == "table" for e in els))
+        self.assertIn("other.pptx was not used", " ".join(res["project"]["warnings"]))
+
+
+class ImportExamplesTest(TempDirTest):
+    """The example talks of the import dialog (examples/imports): each there, and each imports."""
+
+    def test_each_example_imports(self):
+        from backend.importers import _is_example, extras, import_examples, import_talk
+        got = import_examples()
+        self.assertFalse(_is_example(os.path.join(self.tmp, "talk.tex")))
+        self.assertEqual([x["id"] for x in got], ["beamer", "slidev", "pptx", "key", "key-pptx-pdf", "pdf"])
+        for x in got:
+            if x["id"] == "pdf" and extras.load_pymupdf() is None:
+                continue
+            with self.subTest(x["id"]):
+                res = import_talk(x["paths"] if len(x["paths"]) > 1 else x["paths"][0], self.tmp, x["name"], {})
+                self.assertTrue(res["success"], res)
+                self.assertEqual(len(res["project"]["slides"]), 3)
+                self.assertTrue(all(_is_example(p) for p in x["paths"]))  # (figures copied, not linked to the app's)
+                if x["id"] == "key-pptx-pdf":
+                    els = res["project"]["slides"][2]["elements"]
+                    self.assertTrue(any(e["type"] == "table" for e in els))
+                    self.assertTrue(any("\\propto" in (e.get("content") or "") for e in els))
+                    self.assertEqual(sum(e["type"] == "figure" for e in els), 1)  # the plot; the equation's picture gone
 
 
 class ImportSourcesTest(TempDirTest):

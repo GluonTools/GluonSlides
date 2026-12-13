@@ -124,6 +124,9 @@ def resolve_sources(source):
         entry = entry or find_entry(folder)
     if entry:
         return with_pdf(entry, ".md")
+    if by_ext(".key") and by_ext(".pptx"):
+        # a Keynote talk and its PowerPoint export: the .key first, the .pptx fills its gaps
+        return dict(with_pdf(by_ext(".key")[0], ".key"), companion=by_ext(".pptx")[0])
     for ext in (".zip", ".pptx", ".key", ".pdf"):
         found = by_ext(ext)
         if found:
@@ -131,6 +134,38 @@ def resolve_sources(source):
     if by_ext(".tex"):
         return {"error": "None of these .tex files is the main one (with \\documentclass and \\begin{document}): add it too."}
     return {"error": "No talk found there: a Beamer .tex, a Slidev slides.md, a .zip, a .pptx, a Keynote .key or a .pdf."}
+
+
+EXAMPLES = [  # the import dialog's "Try an example" (examples/imports/build_examples.py builds them): id, label, project name, files
+    ("beamer", "Beamer (.tex with its PDF)", "Heat in a rod - Beamer", ["beamer/talk.tex", "beamer/talk.pdf"]),
+    ("slidev", "Slidev (slides.md)", "Heat in a rod - Slidev", ["slidev/slides.md"]),
+    ("pptx", "PowerPoint (.pptx with its PDF)", "Heat in a rod - PowerPoint", ["deck/talk.pptx", "deck/talk.pdf"]),
+    ("key", "Keynote (.key alone)", "Heat in a rod - Keynote", ["deck/talk.key"]),
+    ("key-pptx-pdf", "Keynote + its .pptx + its PDF (all together)", "Heat in a rod - Keynote PowerPoint PDF",
+     ["deck/talk.key", "deck/talk.pptx", "deck/talk.pdf"]),
+    ("pdf", "PDF (a Beamer talk's)", "Heat in a rod - PDF", ["beamer/talk.pdf"]),
+]
+
+
+def examples_dir():
+    from .. import APP_DIR
+    return os.path.join(str(APP_DIR), "examples", "imports")
+
+
+def import_examples():
+    """The example talks: [{id, label, name, paths}] (those whose files are there)."""
+    base = examples_dir()
+    out = []
+    for ident, label, name, rels in EXAMPLES:
+        paths = [os.path.join(base, *r.split("/")) for r in rels]
+        if all(os.path.isfile(p) for p in paths):
+            out.append({"id": ident, "label": label, "name": name, "paths": paths})
+    return out
+
+
+def _is_example(path):
+    root = os.path.realpath(examples_dir())
+    return os.path.realpath(path).startswith(root + os.sep)
 
 
 def import_talk(source, parent_folder, name, options=None):
@@ -184,13 +219,18 @@ def _import_talk(source, parent_folder, name, options=None):
             elif ext == ".md":
                 result = import_slidev(source, folder)
                 ground_truth_used = _apply_ground_truth(result, ground_truth, folder)
-            else:
-                result = import_beamer(source, folder, linked=True)
+            else:  # its figures linked to the talk's (not to the app's examples)
+                result = import_beamer(source, folder, linked=not _is_example(source))
                 ground_truth_used = _apply_ground_truth(result, ground_truth, folder)
         elif ext == ".key":
             from .keynote import import_keynote
             result = import_keynote(source, folder)
+            if found.get("companion"):
+                _fill_from_pptx(result, found["companion"], folder)
             ground_truth_used = _pptx_pictures_from_pdf(result, ground_truth, folder)
+            if found.get("companion"):
+                from .model import finish_fallbacks
+                finish_fallbacks(result)
         elif ext == ".pptx":
             from .pptx import import_pptx
             result = import_pptx(source, folder)
@@ -337,6 +377,20 @@ def _apply_ground_truth(result, pdfs, folder):
             result.setdefault("warnings", []).append(f"Could not compare with {os.path.basename(pdf)}: {type(e).__name__}: {e}")
             return "failed"
     return ""
+
+
+def _fill_from_pptx(result, pptx, folder):
+    """The Keynote's gaps filled from its PowerPoint export (see combine.py), noted in the warnings."""
+    from . import progress
+    from .combine import fill_from_pptx
+    from .pptx import import_pptx
+    progress.report(f"Reading {os.path.basename(pptx)}", 0, 0)
+    try:
+        with tempfile.TemporaryDirectory(prefix="gluon-pptx-") as tmp:
+            note = fill_from_pptx(result, import_pptx(pptx, tmp), tmp, folder, os.path.basename(pptx))
+    except Exception as e:  # never lose the Keynote import for this
+        note = f"{os.path.basename(pptx)} was not used: {type(e).__name__}: {e}"
+    result.setdefault("warnings", []).append(note)
 
 
 def _pptx_pictures_from_pdf(result, pdfs, folder):

@@ -94,16 +94,45 @@ function refresh() {
     $('import-pdf-options').hidden = !onlyPdf;
     $('import-use-pdf-row').hidden = !(source || exts.some(e => e === 'pptx' || e === 'key'));
     $('import-equations-row').hidden = !exts.some(e => e === 'pptx' || e === 'pdf');
+    // a Keynote or PowerPoint deck alone: its other exports help
+    const hasKey = exts.includes('key'), hasPptx = exts.includes('pptx'), hasPdf = exts.includes('pdf');
+    const missing = hasKey ? [!hasPptx && 'its .pptx export', !hasPdf && 'its PDF export'].filter(Boolean)
+        : hasPptx ? [!hasPdf && 'its PDF export', 'the Keynote .key (if it was made in Keynote)'].filter(Boolean) : [];
+    $('import-more-hint').hidden = !missing.length;
+    $('import-more-hint').textContent = missing.length ? `Tip: add ${missing.join(' and ')} if you have ${missing.length > 1 ? 'them' : 'it'}: all are used together.` : '';
     // references in the text: every talk but a Beamer one (it cites already)
     $('import-references-row').hidden = !exts.length || exts.every(e => e === 'tex');
     const name = $('import-name').value.trim();
     $('import-go').disabled = Boolean(running) || !(chosen.sources.length && chosen.folder && name);
 }
 
+/** "Or try an example": the bundled example talks (backend import_examples), one chosen replaces the files. */
+let examples = [];
+async function loadExamples(api) {
+    const row = $('import-examples-row');
+    if (!row || !api || typeof api.import_examples !== 'function') return;
+    let res;
+    try { res = await api.import_examples(); } catch (e) { res = null; }
+    examples = (res && res.success && res.examples) || [];
+    row.hidden = !examples.length;
+    $('import-example').innerHTML = '<option value="">Choose an example talk…</option>'
+        + examples.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join('');
+}
+
+document.addEventListener('change', (e) => {
+    if (e.target?.id !== 'import-example') return;
+    const x = examples.find(ex => ex.id === e.target.value);
+    if (!x) return;
+    chosen.sources = [];
+    $('import-name').value = x.name;
+    setSources(x.paths);
+});
+
 export function showImportModal() {
     loadPrefs().then(async () => {
         // on by default when the component is there (it was downloaded once)
         const api = await whenApiReady(3000);
+        loadExamples(api);
         const has = api && typeof api.extras_installed === 'function' ? await api.extras_installed() : null;
         $('import-equations').checked = Boolean(pref('importEquations', Boolean(has && has.equations)));
         $('import-references').checked = Boolean(pref('importReferences', false));
