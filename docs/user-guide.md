@@ -35,6 +35,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
 - [Importing a talk](#importing-a-talk)
   - [Importing a talk (Beamer, Slidev, Quarkdown, PowerPoint, Keynote, PDF)](#importing-a-talk-beamer-slidev-quarkdown-powerpoint-keynote-pdf)
 - [Projects and tabs](#projects-and-tabs)
+  - [The start screen](#the-start-screen)
   - [Slides, pages and sites](#slides-pages-and-sites)
   - [Versions: languages and audiences](#versions-languages-and-audiences)
   - [Several projects: tabs](#several-projects-tabs)
@@ -529,13 +530,15 @@ The import lists anything worth checking (a figure not found, a very full slide,
 
 ## Projects and tabs
 
-### Slides, pages and sites
+### The start screen
 
 The app opens maximized. On the start screen, what to do (new document, open, import, tutorial, example, the downloaded components) is on the left and the recent projects fill the right.
 
 **Forgetting or deleting a project.** The **⋯** at the end of a recent project offers *Forget* (it leaves the list; its files stay where they are) and *Delete…*, which asks again (*Are you sure?*), naming its folder with its number of files and size, before moving the folder and everything in it to the system's Trash (it can be restored from there). Only a project's own folder is deleted, one holding nothing but what a project holds (its `.gl` files, `figures/`, `fonts/`, `data/`, `macros.tex`, `bibliography.bib`, its exports): a folder with anything else in it (other folders, other kinds of files, another project, a git repository), your home folder or a folder straight in it (Documents, Downloads, the Desktop…), or one holding GluonSlides' own files is refused, with why (forget it and delete the file yourself). A project open in a tab is not deleted: close its tab first.
 
 **Downloaded components.** On the left, under the buttons, *Downloaded components* lists the extras the app downloaded when first needed: the PDF import (PyMuPDF), the equations reader (its ONNX model), the offline translator and each language model it downloaded, each with a bar for the space it takes on disk and its size, and their total. **Remove** frees that space (after asking); it is downloaded again the next time it is needed.
+
+### Slides, pages and sites
 
 The start screen makes three kinds of document: **New slides** (a presentation), **New page** (a long page that scrolls: an interactive post, a web page) and **New site** (a list tying pages and talks together). The file says which it is (`.project … type:page`) and opening it brings up its editor; the recent projects show each one's kind (▭ slides, ▯ page, ⧉ site) and the chips above them (**All**, **Slides**, **Pages**, **Sites**) filter them. A site lists its pages and talks under it (its home page first): a click opens one.
 
