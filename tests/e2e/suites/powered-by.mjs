@@ -120,7 +120,7 @@ check('tone:light on the instance: light, whatever is behind', imgs.join(',') ==
 
 // the file: the instance with its link and tone; no definition, no library file
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-check('saved as an instance with its link and tone', /\.macro\.powered-by [^\n]*link:https:\/\/github\.com\/agussomacal\/GluonSlides/.test(gl) && /\.macro\.powered-by [^\n]*tone:light/.test(gl), gl.split('\n').find(l => l.startsWith('.macro.')));
+check('saved as an instance with its link and tone', /\n\.powered-by [^\n]*link:https:\/\/github\.com\/agussomacal\/GluonSlides/.test(gl) && /\n\.powered-by [^\n]*tone:light/.test(gl), gl.split('\n').find(l => l.startsWith('.powered-by')));
 check('its definition is not written into the project', !gl.includes('.define {powered-by}') && !gl.includes('gluon:'));
 await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.commit(); await m.flushPendingSave(); });
 const written = await app(() => Object.keys(window.__files));
@@ -225,7 +225,7 @@ const copied = await app(async () => {
     s.activeElements().splice(0, 1); // the label deleted
     (await import('/editor-core/edits.js')).commit();
     ed.renderEditor();
-    return { own: state.macros['powered-by'] && state.macros['powered-by'].children.length, app: builtinMacro('powered-by').children.length, saved: /^\.define \{powered-by\}/m.test(serializeProject()) };
+    return { own: state.macros['powered-by'] && state.macros['powered-by'].children.length, app: builtinMacro('powered-by').children.length, saved: /^\.function \{powered-by\} width/m.test(serializeProject()) };
 });
 await page.keyboard.press('Escape');
 check('Edit definition of Powered by: a copy in the project, saved with it; the app\'s own unchanged', copied.own === 2 && copied.app === 3 && copied.saved, JSON.stringify(copied));

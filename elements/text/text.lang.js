@@ -6,11 +6,11 @@
 //   	Type **markdown** or math like $x^2$
 // ============================================================
 
-import { registerElementLang, BOX, BOX_STYLE, TEXT_STYLE, ALIGN } from '../../core/gl/elements.js';
+import { registerElementLang, BOX, BOX_STYLE, TEXT_STYLE, TEXT_MARKS, ALIGN } from '../../core/gl/elements.js';
 
 export const TextLang = registerElementLang({
     type: 'text',
-    params: { ...BOX, ...TEXT_STYLE, ...ALIGN, ...BOX_STYLE },
+    params: { ...BOX, ...TEXT_STYLE, ...TEXT_MARKS, ...ALIGN, ...BOX_STYLE },
     body: 'content',
     texts: (el) => [el.content || ''],
 

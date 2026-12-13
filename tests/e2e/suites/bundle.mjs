@@ -167,7 +167,7 @@ await inner().locator('body').press('Escape');
 await ed.waitForTimeout(300);
 check('Esc: back to the editor', await ed.locator('#preview-overlay').count() === 0, '');
 
-// PDF of a page: one long page, printed from its export; its .html left as it is
+// PDF of a page: A4 sheets (page.mjs), printed from its export; its .html left as it is
 const printedPdf = await ed.evaluate(async () => {
     let call = null;
     window.pywebview.api.print_html_text_to_pdf = (folder, name, html) => { call = { folder, name, page: /class="slide gl-page"/.test(html), bundle: /id="gl-docs"/.test(html) }; return Promise.resolve({ success: true, path: `${folder}/${name}` }); };

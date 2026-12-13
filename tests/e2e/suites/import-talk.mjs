@@ -3,7 +3,7 @@
 // building and opening the project (slides, steps, sections, notes,
 // masters, macros, bibliography), the warnings list, the PDF component
 // download (asked first), and errors.
-import { launchBrowser, BASE_URL } from '../helpers.mjs';
+import { launchBrowser, BASE_URL, OUT_DIR } from '../helpers.mjs';
 
 const browser = await launchBrowser();
 const out = [];
@@ -19,7 +19,9 @@ const PROJECT = {
             { type: 'text', x: 100, y: 260, width: 800, height: 60, content: '- Two', fontSize: 36, step: 2 },
             { type: 'text', x: 100, y: 320, width: 800, height: 80, content: '$$\\R$$', fontSize: 36, step: 2 },
         ] },
-        { title: 'Plain one', section: 'Intro', master: 'none', elements: [] },
+        { title: 'Plain one', section: 'Intro', master: 'none', elements: [
+            { type: 'text', x: 100, y: 200, width: 800, height: 200, content: '$$\\begin{aligned} a &= \\R \\notag \\\\ b &= c \\end{aligned}$$', fontSize: 36 },
+        ] },
     ],
     masters: [
         { name: 'Beamer', elements: [{ type: 'shape', kind: 'rect', x: 0, y: 0, width: 1920, height: 90, bg: '#d9d9d9' }] },
@@ -63,6 +65,18 @@ async function start(behaviour) {
                 const p = JSON.parse(JSON.stringify(project));
                 if (behaviour.warnings) p.warnings = behaviour.warnings;
                 if (behaviour.groundTruth) p.groundTruth = behaviour.groundTruth;
+                if (behaviour.repeats) {
+                    p.slides.push({ title: 'Repeats', elements: [
+                        { type: 'text', x: 100, y: 100, width: 800, height: 60, fontSize: 30, content: '$\\nabla {\\color{blue}u} = {\\color{blue}u}_k + {\\color{blue}v}$ .style fontColor:#c00000 {one}' },
+                        { type: 'text', x: 100, y: 200, width: 800, height: 60, fontSize: 30, content: '$x_{\\color{blue}k}$ .style fontColor:#c00000 {two} .style fontColor:#c00000 {three}' },
+                    ] });
+                    // a numbered badge on three slides, its colour changing once: a component
+                    [['1', '#d81e00'], ['2', '#d81e00'], ['3', '#2563eb']].forEach(([n, bg]) => p.slides.push({ title: `Part ${n}`, elements: [
+                        { type: 'shape', kind: 'ellipse', x: 20, y: 94, width: 94, height: 94, bg },
+                        { type: 'text', x: 20, y: 94, width: 94, height: 94, fontSize: 36, fontColor: '#ffffff', textAlign: 'center', content: `**${n}**` },
+                        { type: 'text', x: 150, y: 100, width: 600, height: 80, fontSize: 40, content: `Part ${n}` },
+                    ] }));
+                }
                 return ok({ path: `${folder}/${name}/${name}.gl`, folder: `${folder}/${name}`, project: p });
             },
             install_extra: (name) => { window.__calls.push(['install', name]); return ok(); },
@@ -75,6 +89,10 @@ async function start(behaviour) {
             get_recent_projects: () => ok({ projects: [] }), add_recent_project: () => ok(),
             get_inspector_settings: () => ok({ settings: null }), save_inspector_settings: () => ok(),
             list_project_fonts: () => ok({ fonts: [] }), list_system_fonts: () => ok({ families: [] }),
+            import_examples: () => ok({ examples: [
+                { id: 'slidev', label: 'Slidev (slides.md)', name: 'Heat in a rod - Slidev', paths: ['/app/examples/imports/slidev/slides.md'] },
+                { id: 'key-pptx-pdf', label: 'Keynote + its .pptx + its PDF (all together)', name: 'Heat in a rod - Keynote PowerPoint PDF',
+                  paths: ['/app/examples/imports/deck/talk.key', '/app/examples/imports/deck/talk.pptx', '/app/examples/imports/deck/talk.pdf'] }] }),
         } };
         window.dispatchEvent(new Event('pywebviewready'));
     }, [PROJECT, behaviour]);
@@ -88,6 +106,22 @@ async function start(behaviour) {
 let page = await start({ source: '/home/me/Downloads/Natural_Gradient.zip' });
 check('the dialog opens from the start screen', await page.isVisible('#import-modal.show'));
 check('Import is disabled until file and folder are chosen', await page.isDisabled('#import-go'));
+// each format shown with its badge (ui/formatIcons.js): the dialog's list of formats
+check('the formats listed with their badges', JSON.stringify(await page.$$eval('.import-formats .format-icon', ss => ss.map(s => s.getAttribute('aria-label'))))
+    === '["Beamer","Slidev","Quarkdown","PowerPoint","Keynote","PDF"]');
+// the example talks: one chosen gives its files and a name
+const sourceFiles = () => page.$$eval('#import-source .import-source-name', ls => ls.map(l => [l.querySelector('.format-icon')?.getAttribute('aria-label'), l.querySelector('.import-source-file').textContent]));
+check('"Or try an example" lists the example talks, with their formats\' badges',
+    JSON.stringify(await page.$$eval('#import-example-list [data-example]', bs => bs.map(b => [b.dataset.example, b.querySelectorAll('.format-icon').length]))) === '[["slidev",1],["key-pptx-pdf",3]]');
+await page.click('[data-example="key-pptx-pdf"]');
+check('…one chosen: its files (each with its badge) and its name', JSON.stringify(await sourceFiles())
+    === '[["Keynote","talk.key"],["PowerPoint","talk.pptx"],["PDF","talk.pdf"]]' && await page.inputValue('#import-name') === 'Heat in a rod - Keynote PowerPoint PDF', JSON.stringify(await sourceFiles()));
+check('…all three given: no tip to add more', !(await page.isVisible('#import-more-hint')));
+await page.click('[data-example="slidev"]');
+check('…another chosen replaces them', JSON.stringify(await sourceFiles()) === '[["Slidev","slides.md"]]'
+    && await page.inputValue('#import-name') === 'Heat in a rod - Slidev' && await page.isVisible('[data-example="slidev"].active'));
+await page.click('#import-source [data-remove-source="0"]');
+await page.fill('#import-name', '');
 await page.click('[data-action="import-choose-source"]');
 check('choosing a file fills in the project name', await page.inputValue('#import-name') === 'Natural Gradient');
 check('PDF options are hidden for a .zip', !(await page.isVisible('#import-pdf-options')));
@@ -114,6 +148,18 @@ check('math uses the imported macros', await page.evaluate(async () => {
     await new Promise(r => setTimeout(r, 200));
     return !document.querySelector('#slide-canvas .katex-error') && Boolean(document.querySelector('#slide-canvas .katex'));
 }));
+check('an aligned with \\notag and the macros doesn\'t block the editor (KaTeX keeps its state in a copy of the macros)', await page.evaluate(async () => {
+    const { selectSlide } = await import('/tests/e2e/editor-api.js');
+    const { state } = await import('/core/state.js');
+    try {
+        selectSlide(2);
+        await new Promise(r => setTimeout(r, 200));
+        selectSlide(0);
+        await new Promise(r => setTimeout(r, 200));
+        JSON.stringify(state.projectMacros);
+    } catch (e) { return e.message; }
+    return !document.querySelector('#slide-canvas .katex-error');
+}) === true);
 await page.close();
 
 // ---------- Warnings are shown before opening ----------
@@ -124,9 +170,78 @@ await page.click('#import-go');
 await page.waitForTimeout(600);
 check('warnings listed, the dialog stays open', (await page.textContent('#import-warnings')).includes('Figure not found') && await page.isVisible('#import-modal.show'));
 check('…with "Open project"', (await page.textContent('#import-go')).trim() === 'Open project');
+check('…the files no longer changed (drop zone, examples, × hidden), Cancel is Close',
+    !(await page.isVisible('#import-drop')) && !(await page.isVisible('#import-source .import-source-remove'))
+    && (await page.textContent('#import-modal [data-action="close-modal"]')).trim() === 'Close');
+await page.dblclick('#import-go');
+await page.waitForTimeout(800);
+check('which opens it, once (a double click imports nothing again)', await page.isVisible('#editor-view.active') && !(await page.isVisible('#import-modal.show'))
+    && (await page.evaluate(() => window.__calls.filter(c => c[0] === 'import').length)) === 1);
+await page.close();
+
+// closed at the "Open project" step: opened as imported, the dialog as new next time
+page = await start({ source: '/x/talk.tex', warnings: ['Figure not found: figures/missing'] });
+await page.click('[data-action="import-choose-source"]');
+await page.click('[data-action="import-choose-folder"]');
 await page.click('#import-go');
 await page.waitForTimeout(600);
-check('which opens it', await page.isVisible('#editor-view.active') && !(await page.isVisible('#import-modal.show')));
+await page.click('#import-modal [data-action="close-modal"]');
+await page.waitForTimeout(600);
+check('Close at the "Open project" step opens the project as imported', await page.isVisible('#editor-view.active') && !(await page.isVisible('#import-modal.show'))
+    && (await page.evaluate(() => window.__calls.filter(c => c[0] === 'import').length)) === 1);
+await page.evaluate(async () => (await import('/ui/importTalk.js')).showImportModal());
+await page.waitForTimeout(300);
+check('…the dialog opens again as new', (await page.textContent('#import-go')).trim() === 'Import' && await page.isVisible('#import-drop')
+    && (await page.textContent('#import-modal [data-action="close-modal"]')).trim() === 'Cancel');
+await page.close();
+
+// ---------- What repeats in the talk: offered as the project's own macros, text styles and components, names to change ----------
+page = await start({ source: '/x/talk.pptx', repeats: true });
+await page.click('[data-action="import-choose-source"]');
+check('a .pptx alone: the tip to add its PDF (and the .key if made in Keynote)', await page.isVisible('#import-more-hint')
+    && /its PDF export and the Keynote \.key/.test(await page.textContent('#import-more-hint')), await page.textContent('#import-more-hint'));
+await page.click('[data-action="import-choose-folder"]');
+await page.click('#import-go');
+await page.waitForTimeout(600);
+const offered = await page.$$eval('#import-warnings .import-repeats li', ns => ns.map(n => [n.textContent.trim(), n.querySelector('[data-repeat]').checked, n.querySelector('[data-repeat-name]').value]));
+check('repeats offered after the import, ticked, with how many places and their names to change',
+    offered.length === 3 && offered.every(o => o[1]) && offered.map(o => o[2]).join() === 'cblue,red,badge'
+    && /\{\\color\{blue\}…\}.*4 places/.test(offered[0][0]) && /a text style.*3 places/.test(offered[1][0]) && /a component.*its words and its colour.*3 places/.test(offered[2][0]), JSON.stringify(offered));
+const named = async (i, value) => {
+    await page.fill(`#import-warnings [data-repeat-name="${i}"]`, value);
+    return page.evaluate((i) => [document.querySelector(`#import-warnings [data-repeat-problem="${i}"]`).textContent, document.getElementById('import-go').disabled], i);
+};
+const taken = await named(0, 'R');
+const command = await named(0, 'frac');
+const clash = await named(2, 'red');
+await page.locator('#import-modal .modal-content, #import-modal > div').first().screenshot({ path: `${OUT_DIR}/import-repeats.png` });
+check('a name already used, or a LaTeX command, is refused: Open project waits', /already used/.test(taken[0]) && taken[1] && /LaTeX command/.test(command[0]) && command[1] && /already used/.test(clash[0]) && clash[1], JSON.stringify([taken, command, clash]));
+await page.click('#import-warnings [data-repeat="1"]'); // not the style: its name no longer clashes
+const freed = await page.evaluate(() => document.querySelector('#import-warnings [data-repeat-problem="2"]').textContent);
+await named(0, 'cB');
+const fine = await named(2, 'num');
+check('…unticking the other frees the name; good names: Open project again', freed === '' && fine[0] === '' && !fine[1], JSON.stringify([freed, fine]));
+await page.click('#import-go');
+await page.waitForTimeout(800);
+const factored = await page.evaluate(() => ({ macros: window.__files['macros.tex'], gl: window.__files.__gl }));
+check('…the ticked macro applied by its new name: in macros.tex (after the talk\'s own) and in the equations', /\\newcommand\{\\R\}[\s\S]*\\newcommand\{\\cB\}\[1\]\{\{\\color\{blue\}#1\}\}/.test(factored.macros || '') && factored.gl.includes('$\\nabla \\cB{u} = \\cB{u}_k + \\cB{v}$') && factored.gl.includes('$x_{\\cB{k}}$'), JSON.stringify(factored.macros) + (factored.gl || ''));
+check('…the style not ticked left as it was', (factored.gl.match(/\.style fontColor:#c00000 \{/g) || []).length === 3 && !/\.style\.text \{red\}/.test(factored.gl));
+const comp = await page.evaluate(async () => {
+    const { state } = await import('/core/state.js');
+    const { resolveInstance } = await import('/core/macros.js');
+    const insts = state.slides.flatMap(s => s.elements).filter(e => e.type === 'macro');
+    return {
+        def: state.macros.num && { params: state.macros.num.params, bg: state.macros.num.children[0].bg, words: state.macros.num.children[1].content },
+        insts: insts.map(e => [e.ref, e.text, e.args && e.args.color, e.x, e.width]),
+        drawn: insts.map(e => { const r = resolveInstance(e); return [r.children[0].bg, r.children[1].content]; }),
+        left: state.slides.slice(-3).map(s => s.elements.length),
+    };
+});
+check('…the badges are one component by its new name: the words and the colour its parameters, each place an instance',
+    JSON.stringify(comp.def) === JSON.stringify({ params: ['label', 'color'], bg: '.color', words: '.label' })
+    && JSON.stringify(comp.insts) === JSON.stringify([['num', '**1**', '#d81e00', 20, 94], ['num', '**2**', '#d81e00', 20, 94], ['num', '**3**', '#2563eb', 20, 94]])
+    && JSON.stringify(comp.drawn) === JSON.stringify([['#d81e00', '**1**'], ['#d81e00', '**2**'], ['#2563eb', '**3**']]) && comp.left.join() === '2,2,2', JSON.stringify(comp));
+check('…written in the .gl: .function {num} with its frame, .num with its words', /^\.function \{num\} width:94 height:94/m.test(factored.gl) && /^\.num id:\d+ x:20 y:94 width:94 height:94 color:#2563eb\n\t\*\*3\*\*/m.test(factored.gl), factored.gl);
 await page.close();
 
 // ---------- A PDF: options, and the extra component (asked first) ----------
@@ -261,6 +376,48 @@ await page.click('#import-go');
 await page.waitForTimeout(1500);
 check('…and a new import opens its project', await page.isVisible('#editor-view.active'));
 await page.close();
+
+// the talk's PDF as ground truth: a text carrying `ink` (where the PDF has its words) is moved so that what Gluon draws lands there
+const inkPage = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+await inkPage.goto(`${BASE_URL}/index.html`);
+await inkPage.waitForTimeout(300);
+const ink = await inkPage.evaluate(async () => {
+    const { fitTextsToInk } = await import('/core/inkFit.js');
+    const { buildStaticElement } = await import('/core/render.js');
+    const mk = (over) => ({ type: 'text', id: 1, x: 100, y: 100, width: 600, height: 80, fontSize: 32, fontColor: '#000000', content: 'Where the words are', ...over });
+    const left = mk({});
+    const centred = mk({ id: 2, textAlign: 'center', verticalAlign: 'bottom', y: 300 });
+    const narrow = mk({ id: 3, y: 600, width: 120, content: 'A line that wraps here but not there' });
+    const far = mk({ id: 4, y: 800 });
+    const target = { left: [130, 150, 420, 190], centred: [400, 330, 690, 370], narrow: [130, 650, 820, 690], far: [1500, 150, 1790, 190] };
+    left.ink = [...target.left]; centred.ink = [...target.centred]; narrow.ink = [...target.narrow]; far.ink = [...target.far];
+    const moved = await fitTextsToInk([{ elements: [left, centred, narrow, far] }], 1920, 1080);
+    const stage = document.createElement('div');
+    stage.style.cssText = 'position:fixed;left:0;top:0;width:1920px;height:1080px;visibility:hidden';
+    document.body.appendChild(stage);
+    const drawn = (el) => {
+        stage.replaceChildren(buildStaticElement(el));
+        const r = document.createRange();
+        const rects = [];
+        const w = document.createTreeWalker(stage.firstChild, NodeFilter.SHOW_TEXT);
+        for (let t = w.nextNode(); t; t = w.nextNode()) { if (!t.data.trim()) continue; r.selectNodeContents(t); rects.push(...[...r.getClientRects()].filter(x => x.width > 0.5)); }
+        return [Math.min(...rects.map(x => x.left)), Math.min(...rects.map(x => x.top)), Math.max(...rects.map(x => x.right)), Math.max(...rects.map(x => x.bottom))].map(Math.round);
+    };
+    // an equation read from a picture: sized to fill the picture's ink, then placed on it
+    const eq = mk({ id: 5, x: 400, y: 600, width: 600, height: 200, fontSize: 20, textAlign: 'center', verticalAlign: 'center', content: '$\\displaystyle a+b=c$', ink: [500, 650, 900, 730], inkScale: true });
+    await fitTextsToInk([{ elements: [eq] }], 1920, 1080);
+    stage.replaceChildren(buildStaticElement(eq));
+    const bases = [...stage.querySelectorAll('.katex-html .base')].map(b => b.getBoundingClientRect());
+    const eqBox = [Math.min(...bases.map(b => b.left)), Math.min(...bases.map(b => b.top)), Math.max(...bases.map(b => b.right)), Math.max(...bases.map(b => b.bottom))].map(Math.round);
+    const out = { moved, left: drawn(left), centred: drawn(centred), narrow: drawn(narrow), narrowW: narrow.width, far: [far.x, far.y], kept: [left, centred, narrow, far, eq].some(e => 'ink' in e || 'inkScale' in e), eq: { size: eq.fontSize, box: eqBox } };
+    stage.remove();
+    return out;
+});
+check('ink fit: a left-aligned text drawn from where the PDF has its words', Math.abs(ink.left[0] - 130) <= 1 && Math.abs(ink.left[1] - 150) <= 1, JSON.stringify(ink));
+check('…a centred, bottom-anchored one by its middle and bottom', Math.abs((ink.centred[0] + ink.centred[2]) / 2 - 545) <= 1 && Math.abs(ink.centred[3] - 370) <= 1, JSON.stringify(ink.centred));
+check('…one wrapping onto more lines than the PDF widened to one line', ink.narrowW > 120 && ink.narrow[3] - ink.narrow[1] < 60, JSON.stringify([ink.narrowW, ink.narrow]));
+check('…an equation from a picture sized to fill its ink (as wide there) and centred on it', ink.eq.size > 20 && Math.abs((ink.eq.box[0] + ink.eq.box[2]) / 2 - 700) <= 2 && (Math.abs(ink.eq.box[2] - ink.eq.box[0] - 400) <= 14 || Math.abs(ink.eq.box[3] - ink.eq.box[1] - 80) <= 6), JSON.stringify(ink.eq));
+check('…one far from its words left where it was; ink never kept', ink.far[0] === 100 && ink.far[1] === 800 && !ink.kept && ink.moved === 3, JSON.stringify(ink));
 
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));

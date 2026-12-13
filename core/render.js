@@ -7,6 +7,7 @@
 import { parseLink, exportHref } from './links.js';
 import { builtinImage } from './builtinMacros.js';
 import { state } from './state.js';
+import { MATH_RE } from './texSpans.js';
 import { resolveCitations } from './citations.js';
 import { resolveFields } from './fields.js';
 import { resolveVars } from './variables.js';
@@ -14,10 +15,11 @@ import { ElementRegistry } from './registry.js';
 import { fontStack } from './fonts.js';
 import { forDrawing, styleNames, getStyle, functionNames, getFunction } from './defaults.js';
 import { applyTextCommands, textColor } from './textCommands.js';
-import { expandInlineCalls } from './inlineCalls.js';
+import { expandInlineCalls, inlineCss } from './inlineCalls.js';
 import { protectCode } from './codeSpans.js';
-import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles } from './draw.js';
+import { escapeHtml, getHAlign, getVJustify, textElementClass, applyAlignmentStyles, textMarksCss } from './draw.js';
 import { renderContext } from './renderContext.js';
+import { bgCss, setBg } from './background.js';
 import { cachesOn } from './caches.js';
 import { EVENT, emit, on } from './events.js';
 
@@ -42,7 +44,6 @@ function sanitizeHtml(html) {
 // Math is set aside while Markdown runs, then put back untouched for KaTeX:
 // otherwise Markdown eats the \\ row breaks of aligned equations and
 // turns *...* inside formulas into italics. Same delimiters as below.
-const MATH_RE = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|(?<![\\$])\$(?![\s$])(?:\\.|[^$\\\n])+?\$/g;
 const MATH_TOKEN_RE = /GLMATH(\d+)X/g;
 // \$ is a literal dollar: kept apart (its own element) so KaTeX never pairs it.
 const DOLLAR_TOKEN = 'GLDOLLARX';
@@ -169,6 +170,15 @@ function resolveImages(root, p) {
 // each box its own copy) and by what else changes it (macros, colours).
 // A text with an image not loaded yet is not kept.
 
+// Lines indented by four spaces are words as any other, not a block of code (as when typing in
+// the box, editor-core/liveText.js; an imported paragraph often starts with spaces): code is ``` … ```.
+let indentedCodeOff = false;
+function noIndentedCode() {
+    if (indentedCodeOff || typeof window.marked.use !== 'function') return;
+    window.marked.use({ tokenizer: { code: () => undefined } });
+    indentedCodeOff = true;
+}
+
 const TEXTS_KEPT = 4000;
 const keptTexts = new WeakMap(); // project -> Map(key -> html)
 const settingsSeen = new WeakMap(); // project -> { parts, key }
@@ -201,19 +211,38 @@ if (typeof document !== 'undefined') {
 export function applyInlineCalls(text, p = state) {
     const src = String(text ?? '');
     if (!src.includes('{') || !src.includes('.')) return src;
+    const ctx = inlineContext(p);
+    const { text: withoutMath, pieces } = protectMath(src);
+    return expandInlineCalls(withoutMath, ctx)
+        .replace(MATH_TOKEN_RE, (t, i) => (pieces[Number(i)] !== undefined ? pieces[Number(i)] : t))
+        .split(DOLLAR_TOKEN).join('\\$');
+}
+
+/** What core/inlineCalls.js needs of project p: its calls, functions, text styles, colours and fonts. */
+export function inlineContext(p) {
     const names = new Set([...styleNames('text', p), ...functionNames(p)]);
-    const ctx = {
+    return {
         isCall: (name) => name === 'style' || names.has(name),
         fn: (name) => getFunction(name, p),
         style: (name) => getStyle('text', name, p),
         color: (v) => textColor(v, p),
         family: (f) => fontStack(f),
     };
-    const { text: withoutMath, pieces } = protectMath(src);
-    return expandInlineCalls(withoutMath, ctx)
-        .replace(MATH_TOKEN_RE, (t, i) => (pieces[Number(i)] !== undefined ? pieces[Number(i)] : t))
-        .split(DOLLAR_TOKEN).join('\\$');
 }
+
+/** A text style's settings on words, as CSS ('' when there is no such style): headings, table cells, plot labels. */
+export function textStyleCss(name, p = state) {
+    const st = name ? getStyle('text', name, p) : null;
+    return st ? inlineCss(st, inlineContext(p)) : '';
+}
+
+/**
+ * What KaTeX may write as HTML: \htmlData (the markers of \var{…} values, core/variables.js),
+ * and \htmlStyle with an opacity and nothing else (rows dimmed until their click, as Slidev's
+ * $${1|all} highlights them).
+ */
+export const katexTrust = (ctx) => ctx.command === '\\htmlData'
+    || (ctx.command === '\\htmlStyle' && /^\s*opacity\s*:\s*(0|1|0?\.\d+)\s*;?\s*$/.test(String(ctx.style || '')));
 
 export function renderMarkdownAndKatex(element, rawText, p = state) {
     // Citations are resolved at render time only — the stored content
@@ -254,6 +283,7 @@ function drawText(element, code, processed, p) {
     let html = source;
     if (window.marked && typeof window.marked.parse === 'function') {
         try {
+            noIndentedCode();
             html = window.marked.parse(source, { breaks: true, gfm: true });
         } catch (e) {
             console.error('Markdown parsing error:', e);
@@ -272,10 +302,9 @@ function drawText(element, code, processed, p) {
                     { left: '\\(', right: '\\)', display: false },
                     { left: '\\[', right: '\\]', display: true },
                 ],
-                macros: p.projectMacros,
+                macros: { ...(p.projectMacros || {}) }, // a copy: KaTeX writes into it (align keeps its own state there)
                 ignoredClasses: ['gl-dollar'],
-                // \htmlData only: the markers of \var{…} values (core/variables.js)
-                trust: (ctx) => ctx.command === '\\htmlData',
+                trust: katexTrust,
                 throwOnError: false,
             });
         } catch (e) {
@@ -293,7 +322,7 @@ export function renderMarkdownAndKatexToString(el, p = state) {
 // ---------- Alignment: single source of truth ----------
 
 export function textElementSharedStyle(el) {
-    return `font-size:${el.fontSize}px; font-family:${fontStack(el.fontFamily).replace(/"/g, "'")}; color:${el.fontColor};`
+    return `font-size:${el.fontSize}px; font-family:${fontStack(el.fontFamily).replace(/"/g, "'")}; color:${el.fontColor};${textMarksCss(el)}`
         + `display:flex; flex-direction:column;`
         + `justify-content:${getVJustify(el)};`
         + `text-align:${getHAlign(el)};`;
@@ -303,7 +332,7 @@ export function textElementSharedStyle(el) {
 
 export function commonGeometryStyle(el) {
     return `position: absolute; left:${el.x}px; top:${el.y}px; width:${el.width}px; height:${el.height}px;`
-        + `background-color:${el.bg};`
+        + bgCss(el.bg)
         + `border: ${el.borderWidth}px ${el.borderStyle} ${el.borderCol};`
         + `box-sizing: border-box;`;
 }
@@ -313,7 +342,7 @@ export function applyCommonBoxStyles(domEl, el) {
     domEl.style.top = `${el.y}px`;
     domEl.style.width = `${el.width}px`;
     domEl.style.height = `${el.height}px`;
-    domEl.style.backgroundColor = el.bg;
+    setBg(domEl, el.bg);
     domEl.style.borderColor = el.borderCol;
     domEl.style.borderWidth = `${el.borderWidth}px`;
     domEl.style.borderStyle = el.borderStyle;
@@ -374,7 +403,7 @@ export function exportElementMarkup(raw, p = state) {
     const def = ElementRegistry.get(el.type);
     const geo = `position: absolute; left:${el.x}px; top:${el.y}px;`
         + `width:${el.width}px; height:${el.height}px;`
-        + `background-color:${el.bg};`
+        + bgCss(el.bg)
         + `border: ${el.borderWidth}px ${el.borderStyle} ${el.borderCol};`
         + `box-sizing: border-box;`
         + (Number(el.rotate) ? `transform:rotate(${Number(el.rotate)}deg);` : '')

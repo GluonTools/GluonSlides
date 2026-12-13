@@ -25,6 +25,7 @@ import { setLibraryTheme, clearLibraryThemes, libraryTheme } from './theme.js';
 import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
 import { builtinMacro, builtinMacroNames } from './builtinMacros.js';
 import { backdropTone } from './backdrop.js';
+import { substituteParams } from './inlineCalls.js';
 
 export const DEFAULT_LIBRARY = 'macros.gl';
 export const MACRO_NAME_RE = /^[A-Za-z][\w-]*$/;
@@ -104,6 +105,36 @@ function typedValue(target, key, value) {
     return Number.isFinite(n) ? n : value;
 }
 
+/** A component's parameters for instance inst: given by name (title:Results), else the words of its
+ *  body for the first one not given, else its default, else empty. { name: value } */
+export function instanceValues(macro, inst) {
+    const params = macro.params || [];
+    if (!params.length) return {};
+    const args = inst.args || {};
+    const defaults = macro.defaults || {};
+    const values = {};
+    const first = params.find(p => !(p in args));
+    params.forEach(p => {
+        values[p] = p in args ? String(args[p]) : p === first && inst.text ? inst.text : (defaults[p] ?? ''); // (no words: its default, as the panel shows)
+    });
+    return values;
+}
+
+/** An element's texts and settings with the parameters' values in place (numbers as numbers). */
+function fillParams(el, values) {
+    const deep = (v) => (typeof v === 'string' ? substituteParams(v, values)
+        : Array.isArray(v) ? v.map(deep)
+            : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v);
+    for (const [key, v] of Object.entries(el)) {
+        if (key === 'children' || key === 'type' || key === 'name' || key.startsWith('_')) continue;
+        if (typeof v === 'string') {
+            if (v.includes('.')) { const now = substituteParams(v, values); if (now !== v) el[key] = typedValue(el, key, now); }
+        } else if (v && typeof v === 'object') {
+            el[key] = deep(v); // a table's cells, a column's texts, formulas…
+        }
+    }
+}
+
 /** Removes elements marked hidden (searching into groups). */
 function dropHidden(elements) {
     return elements
@@ -133,12 +164,16 @@ export function withinMacro(ref, fn) {
  */
 export function resolveInstance(inst, p = state) {
     const macro = getMacro(inst.ref, p);
-    if (!macro) return { macro: null, children: [], missingTargets: [], error: `Unknown macro "${inst.ref}"` };
+    if (!macro) return { macro: null, children: [], missingTargets: [], error: `Unknown component "${inst.ref}"` };
     if (drawing.includes(inst.ref)) {
-        return { macro, children: [], missingTargets: [], error: `Macro loop: ${[...drawing, inst.ref].join(' → ')}` };
+        return { macro, children: [], missingTargets: [], error: `Component loop: ${[...drawing, inst.ref].join(' → ')}` };
     }
 
     const children = structuredClone(macro.children || []);
+    // its parameters (.function {card} … title color=#e0f2fe:): the instance's values in place of
+    // .title, bg:.color… in its elements' texts and settings
+    const values = instanceValues(macro, inst);
+    if (Object.keys(values).length) walk(children, (c) => fillParams(c, values));
     // Remember which definition element each top-level child came from
     // (used when editing an instance on the canvas).
     children.forEach(c => { if (c.name) c._origin = c.name; });
@@ -458,7 +493,7 @@ export async function loadImportedLibraries(p = state) {
             res = null;
         }
         if (!res || !res.success) {
-            console.warn(`Macro library not found: ${file}`);
+            console.warn(`Component library not found: ${file}`);
             loaded[file] = null;
             continue;
         }

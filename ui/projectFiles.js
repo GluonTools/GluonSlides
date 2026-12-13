@@ -174,7 +174,7 @@ function render() {
 /** The project's .gl libraries (layouts, drawings, macros), each opened in the source editor. */
 function librariesRow() {
     const files = [...new Set([...libraryFiles().filter(f => f !== '~/layouts.gl'), 'layouts.gl'])];
-    const what = (f) => (/layouts/.test(f) ? "this project's slide layouts" : /drawings/.test(f) ? 'big drawings' : /macros/.test(f) ? 'macros' : 'library');
+    const what = (f) => (/layouts/.test(f) ? "this project's slide layouts" : /drawings/.test(f) ? 'big drawings' : /macros/.test(f) ? 'components' : 'library');
     return `<div class="pf-libraries"><b>Libraries</b> <span class="prop-hint">opened in the source editor</span>
         ${files.map(f => `<button type="button" class="btn btn-secondary" data-pf-library="${escapeHtml(f)}" title="${escapeHtml(what(f))}${libraryFiles().includes(f) ? '' : ' (not made yet: opening it starts it)'}">✎ ${escapeHtml(f)}</button>`).join('')}
         <button type="button" class="btn btn-secondary" data-pf-library="~/layouts.gl" title="Your slide layouts for every project (layouts.gl in your settings folder)">✎ My layouts (all projects)</button></div>`;

@@ -153,7 +153,7 @@ const gotoInfo = await page.evaluate(() => {
     const cm = document.querySelector('.CodeMirror').CodeMirror;
     return { tab: document.querySelector('.gl-inspector-tabs .active')?.dataset.file, line: cm.getLine(cm.getCursor().line) };
 });
-check('Go to definition opens macros.gl at .define', gotoInfo.tab === 'macros.gl' && gotoInfo.line.startsWith('.define {card}'), JSON.stringify(gotoInfo));
+check('Go to definition opens macros.gl at .function', gotoInfo.tab === 'macros.gl' && gotoInfo.line.startsWith('.function {card}'), JSON.stringify(gotoInfo));
 check('names listed in properties', (await page.textContent('#properties-body')).includes('Elements: frame title badge'));
 
 // 11. Thumbnail icon in the Macros menu
@@ -199,7 +199,7 @@ await page.keyboard.press('Escape');
 // :: override names under a macro instance
 await page.evaluate((id) => {
     const cm = document.querySelector('.CodeMirror').CodeMirror;
-    const n = cm.getValue().split('\n').findIndex(l => l.startsWith(`.macro.card id:${id} `));
+    const n = cm.getValue().split('\n').findIndex(l => l.startsWith(`.card id:${id} `));
     cm.focus(); cm.setCursor({ line: n, ch: cm.getLine(n).length });
 }, i1.id);
 await page.keyboard.press('Enter');

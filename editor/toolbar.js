@@ -22,7 +22,7 @@ const CATEGORIES = [
     { id: 'plots', label: 'Plots', icon: '📈', menu: true },             // a plot per kind of layer
     { id: 'interactive', label: 'Interactive', icon: '🎚️', menu: true,  // what sets variables
         order: ['slider', 'checkbox', 'numberbox', 'textbox', 'choice', 'button', 'animation', 'stepper', 'colorkey'] },
-    { id: 'macros', label: 'Macros', icon: '🧩', menu: true }, // always a dropdown
+    { id: 'macros', label: 'Components', icon: '🧩', menu: true }, // always a dropdown
     { id: 'glue', label: 'Glue', icon: '⫶', menu: true }, // boxes and lines that arrange what hangs from them (core/layouts.js)
 ];
 

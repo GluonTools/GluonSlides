@@ -17,7 +17,7 @@ from backend import __version__  # noqa: E402
 
 # Everything the page loads at runtime, at the same place as in the repository.
 FILES = ["index.html", "compile.html", "compile.js", "main.js", "style.css", "text-styles.css", "dependencies.yaml", "LICENSE"]
-FOLDERS = ["core", "code-editor", "editor", "editor-core", "elements", "export", "ui", "present", "libs", "layouts", "types"]
+FOLDERS = ["core", "code-editor", "editor", "editor-core", "elements", "export", "ui", "present", "libs", "layouts", "types", "examples"]
 
 datas = [(str(ROOT / f), ".") for f in FILES]
 datas += [(str(ROOT / d), d) for d in FOLDERS]

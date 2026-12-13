@@ -126,19 +126,21 @@ function overlays(el, spec0, rx) {
     const L = plotLayout(spec);
     const fs = L.fs;
     const font = `font-size:${fs}px; font-family:${escapeHtml(spec.fontFamily)}; color:${escapeHtml(spec.color)};`;
+    // the labels' and title's text style (labelStyle:name), over the plot's font
+    const look = el.labelStyle && rx.wordStyle ? escapeHtml(rx.wordStyle(el.labelStyle)) + ';' : '';
     const md = (text) => rx.markdownHtml(text);
     let html = '';
     if (spec.xlabel) {
-        html += `<div class="gl-plot-label" style="position:absolute; left:${L.left}px; width:${L.w}px; bottom:${fs * 0.15}px; text-align:center; ${font}">${md(spec.xlabel)}</div>`;
+        html += `<div class="gl-plot-label" style="position:absolute; left:${L.left}px; width:${L.w}px; bottom:${fs * 0.15}px; text-align:center; ${font}${look}">${md(spec.xlabel)}</div>`;
     }
     if (spec.ylabel) {
-        html += `<div class="gl-plot-label" style="position:absolute; left:${fs * 0.2}px; top:${L.top + L.h / 2}px; width:${L.h}px; transform:translate(-50%, -50%) rotate(-90deg) translateY(${fs * 0.7}px); transform-origin:center; text-align:center; ${font}">${md(spec.ylabel)}</div>`;
+        html += `<div class="gl-plot-label" style="position:absolute; left:${fs * 0.2}px; top:${L.top + L.h / 2}px; width:${L.h}px; transform:translate(-50%, -50%) rotate(-90deg) translateY(${fs * 0.7}px); transform-origin:center; text-align:center; ${font}${look}">${md(spec.ylabel)}</div>`;
     }
     // every labelled layer has a row; the ones not shown now (a "visible when") are hidden, and follow the values (liveUpdate)
     const shown = shownLayers(spec, rx.startVars());
     const labelled = spec.layers.map((l, i) => ({ ...l, index: i })).filter(l => l.label && l.hidden !== 'yes' && !['vline', 'hline', 'point', 'text'].includes(l.kind));
     if (spec.title) {
-        html += `<div class="gl-plot-title" style="position:absolute; left:${L.left}px; width:${L.w}px; top:${fs * 0.2}px; text-align:center; ${font} font-size:${fs * 1.1}px;">${md(spec.title)}</div>`;
+        html += `<div class="gl-plot-title" style="position:absolute; left:${L.left}px; width:${L.w}px; top:${fs * 0.2}px; text-align:center; ${font} font-size:${fs * 1.1}px;${look}">${md(spec.title)}</div>`;
     }
     // a script shows a legend when it calls legend(); layers unless the panel says no
     if (labelled.length && (spec0.script !== undefined ? spec.legend === 'yes' : el.legend !== 'no')) {

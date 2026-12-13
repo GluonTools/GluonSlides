@@ -71,7 +71,7 @@ check('a variable ("sigma")', l[0] === 'Variable: sigma', JSON.stringify(l));
 l = await list('styles');
 check('a place (Project settings → Styles) and the tour on styles', l.includes('Open: Project settings → Styles') && l.some(x => /Show me how: Styles/.test(x)), JSON.stringify(l));
 l = await list('badge');
-check('the project\'s macros, to place one', l.some(x => x === 'Macro: badge'), JSON.stringify(l));
+check('the project\'s macros, to place one', l.some(x => x === 'Component: badge'), JSON.stringify(l));
 l = await list('group');
 check('commands that need a selection only when there is one', !l.includes('Command: Group'), JSON.stringify(l));
 

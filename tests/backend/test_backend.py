@@ -10,6 +10,7 @@ opening a window. Run from the repository root:
 import base64
 import glob
 import io
+import json
 import os
 import re
 import shutil
@@ -265,11 +266,9 @@ class ProjectFileListTest(TempDirTest):
             write_files(self.tmp, {"../escape.txt": "x"})
 
 
-class KeynoteImportTest(TempDirTest):
-    """Keynote .key (backend/importers/keynote.py): a small document built here in its
-    format (Snappy-framed protobuf objects in a zip), converted."""
+class KeynoteWriter:
+    """A small Keynote document built in its format (Snappy-framed protobuf objects in a zip)."""
 
-    # ---- writing the format ----
     @staticmethod
     def varint(n):
         out = bytearray()
@@ -324,13 +323,16 @@ class KeynoteImportTest(TempDirTest):
             (501, 2021, m((11, m((1, 1))))),                                  # bold
         ]
         slide = [
-            (100, 5, m((5, r(110)), (7, r(101)), (7, r(103)), (42, r(101)), (42, r(103)))),  # title placeholder 110 not drawn
+            (100, 5, m((5, r(110)), (7, r(101)), (7, r(103)), (7, r(106)), (42, r(101)), (42, r(103)), (42, r(106)))),  # title placeholder 110 not drawn
             (101, 2011, text_box(self.geometry(100, 200, 900, 0, flags=1), 102)),
             # "Loss is ￼ now": bold from 8, an equation anchored at 8
             (102, 2001, m((3, "Loss is \ufffc now"), (5, table((0, 500))), (8, table((0, 500), (8, 501))), (9, table((8, 104))))),
             (104, 2003, m((1, r(105)))),
             (105, 3005, m((1, m((1, self.geometry(0, 0, 80, 30)))), (100, "{\\color{OliveGreen}L(\\theta)}"))),
             (103, 3005, m((1, m((1, self.geometry(1000, 300, 400, 300)))), (11, r(777)))),  # a picture: Data/plot-777.png
+            # paragraphs indented with spaces and a tab (not a block of code in Markdown)
+            (106, 2011, text_box(self.geometry(100, 600, 900, 0, flags=1), 107)),
+            (107, 2001, m((3, "Ex.\n      Faster results\n\n\tHybrid modeling"), (5, table((0, 500))), (8, table((0, 500))))),
             (110, 7, m((1, text_box(self.geometry(0, 0, 300, 70), 111)), (2, 2))),
             (111, 2001, m((3, "Hidden author"))),
         ]
@@ -339,6 +341,11 @@ class KeynoteImportTest(TempDirTest):
             z.writestr("Index/DocumentStylesheet.iwa", self.iwa(styles))
             z.writestr("Index/Slide-100.iwa", self.iwa(slide))
             z.writestr("Data/plot-777.png", png_bytes())
+
+
+
+class KeynoteImportTest(KeynoteWriter, TempDirTest):
+    """Keynote .key (backend/importers/keynote.py): the document of KeynoteWriter, converted."""
 
     def test_a_slide_with_text_an_equation_and_a_picture(self):
         from backend.importers.keynote import import_keynote
@@ -352,6 +359,8 @@ class KeynoteImportTest(TempDirTest):
         self.assertEqual((res["width"], res["height"], len(res["slides"])), (1920, 1080, 1))
         els = res["slides"][0]["elements"]
         text = next(e for e in els if e["type"] == "text")
+        indented = next(e for e in els if e["type"] == "text" and "Ex." in e["content"])
+        self.assertEqual(indented["content"], "Ex.\nFaster results\n\nHybrid modeling")
         # the size and colour of the paragraph style, bold from character 8, the equation inline as LaTeX (its colour as hex)
         self.assertEqual((text["fontSize"], text["fontColor"]), (40, "#0000ff"))
         self.assertIn("Loss is $", text["content"])
@@ -582,11 +591,118 @@ class UserSettingsTest(TempDirTest):
         Path(page).write_text("# a comment\n.project {P} type:page width:1200\n.page {P} id:1\n")
         user_settings.add_recent_project("P", page)
         self.assertEqual({r["name"]: r["type"] for r in user_settings.get_recent_projects()["projects"]}, {"P": "page", "A": "slides"})
+        # a site: its pages under it (home first, the site's title, else the page's own name; missing files left out)
+        os.makedirs(os.path.join(self.tmp, "talks"))
+        Path(self.tmp, "talks", "T.gl").write_text(".project {My talk}\n")
+        site = os.path.join(self.tmp, "S.gl")
+        Path(site).write_text('.project {S} type:site\n.section {Results}\n.entry {talks/T.gl}\n.entry {P.gl} title:"The page"\n.entry {gone.gl}\n.home {A.gl}\n')
+        user_settings.add_recent_project("S", site)
+        s = next(r for r in user_settings.get_recent_projects()["projects"] if r["name"] == "S")
+        self.assertEqual(s["type"], "site")
+        self.assertEqual([(p["name"], p["type"], p["home"]) for p in s["pages"]], [("A", "slides", True), ("My talk", "slides", False), ("The page", "page", False)])
+        self.assertEqual(s["pages"][1]["path"], os.path.join(self.tmp, "talks", "T.gl"))
 
     def test_inspector_settings(self):
         self.assertTrue(user_settings.save_inspector_settings('{"tabSize": 4}')["success"])
         self.assertEqual(user_settings.get_inspector_settings()["settings"], {"tabSize": 4})
         self.assertFalse(user_settings.save_inspector_settings("[1, 2]")["success"])
+
+
+class StorageTest(TempDirTest):
+    """The start screen's housekeeping (backend/storage.py): a recent forgotten, a project
+    deleted (only its own folder), the downloaded components measured and removed."""
+
+    def setUp(self):
+        super().setUp()
+        env = {"GLUONSLIDES_CONFIG_DIR": os.path.join(self.tmp, "config"), "GLUONSLIDES_DATA_DIR": os.path.join(self.tmp, "data")}
+        self.env = mock.patch.dict(os.environ, env)
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.project("config", "recents.json", text="[]")  # (not the repo's old copy)
+        from backend import storage
+        self.trashed = []
+        trash = mock.patch.object(storage, "_trash", side_effect=lambda f: (self.trashed.append(f), shutil.rmtree(f)))
+        trash.start()
+        self.addCleanup(trash.stop)
+
+    def project(self, *parts, text=".project {Talk} version:2\n"):
+        p = Path(self.tmp, *parts)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+        return str(p)
+
+    def test_forget_and_delete_a_project(self):
+        from backend import storage
+        gl = self.project("talks", "Talk", "Talk.gl")
+        self.project("talks", "Talk", "figures", "plot.png", text="x" * 1000)
+        self.project("talks", "Talk", "shapes.gl", text=".function {badge}\n")  # a library: not another project
+        user_settings.add_recent_project("Talk", gl)
+        user_settings.remove_recent_project(gl)
+        self.assertEqual(user_settings.get_recent_projects()["projects"], [])
+        self.assertTrue(os.path.exists(gl))  # forgotten, not deleted
+        info = storage.project_delete_info(gl)
+        self.assertEqual((info["folder"], info["files"]), (os.path.dirname(gl), 3))
+        self.assertGreater(info["bytes"], 1000)
+        user_settings.add_recent_project("Talk", gl)
+        self.assertTrue(storage.delete_project(gl)["success"])
+        self.assertEqual(self.trashed, [os.path.dirname(gl)])  # to the Trash, not deleted for good
+        self.assertFalse(os.path.exists(os.path.dirname(gl)))
+        self.assertTrue(os.path.isdir(os.path.join(self.tmp, "talks")))  # only its folder
+        self.assertEqual(user_settings.get_recent_projects()["projects"], [])
+
+    def test_a_folder_that_is_not_the_projects_own_stays(self):
+        from backend import storage
+        shared = self.project("talks", "A.gl")
+        self.project("talks", "B.gl", text=".project {B} version:2\n")
+        self.assertIn("other projects", storage.delete_project(shared)["error"])
+        repo = self.project("repo", "Talk.gl")
+        os.makedirs(os.path.join(self.tmp, "repo", ".git"))
+        self.assertIn("git", storage.delete_project(repo)["error"])
+        with mock.patch.dict(os.environ, {"HOME": os.path.join(self.tmp, "home")}):
+            home_gl = self.project("home", "Talk.gl")
+            docs_gl = self.project("home", "Documents", "Talk.gl")
+            self.assertFalse(storage.delete_project(home_gl)["success"])
+            self.assertFalse(storage.delete_project(docs_gl)["success"])
+        self.assertTrue(all(os.path.exists(p) for p in (shared, repo, home_gl, docs_gl)))
+        self.assertFalse(storage.delete_project(os.path.join(self.tmp, "nothing.gl"))["success"])
+
+    def test_a_folder_holding_anything_else_stays(self):
+        """Saved in a folder of repositories or unrelated files: refused, whatever its place."""
+        from backend import storage
+        loose = self.project("work", "notes.gl")
+        self.project("work", "site", "index.js", text="x")            # a folder a project has no use for
+        self.project("work", "report.docx", text="x")                 # a file a project does not make
+        self.project("work", "figures", "plot.png", text="x")
+        err = storage.delete_project(loose)["error"]
+        self.assertIn("site/", err)
+        self.assertIn("report.docx", err)
+        nested = self.project("repos", "notes.gl")
+        self.project("repos", "data", "other", "Other.gl")             # a project deeper down
+        self.assertIn("other projects", storage.delete_project(nested)["error"])
+        inner_git = self.project("deep", "notes.gl")
+        os.makedirs(os.path.join(self.tmp, "deep", "figures", "lib", ".git"))
+        self.assertIn(".git", storage.delete_project(inner_git)["error"])
+        self.assertEqual(self.trashed, [])
+        self.assertTrue(all(os.path.exists(p) for p in (loose, nested, inner_git)))
+
+    def test_downloaded_components_measured_and_removed(self):
+        from backend import storage
+        data = os.path.join(self.tmp, "data", "extras")
+        self.project("data", "extras", "pymupdf-1.28.2", "pymupdf", "lib.so", text="x" * 3000)
+        self.project("data", "extras", "equations", "models", "model.onnx", text="x" * 5000)
+        self.project("data", "extras", "translate", "site", "ct2.so", text="x" * 2000)
+        self.project("data", "extras", "translate", "models", "en_fr", "model.bin", text="x" * 4000)
+        got = storage.extras_usage()
+        sizes = {i["id"]: i["bytes"] for i in got["items"]}
+        self.assertEqual(sizes, {"pymupdf": 3000, "equations": 5000, "translate": 2000, "translate-model:en_fr": 4000})
+        self.assertEqual(got["total"], 14000)
+        self.assertIn("English → French", next(i["label"] for i in got["items"] if i["id"] == "translate-model:en_fr"))
+        self.assertTrue(storage.remove_extra("translate-model:en_fr")["success"])
+        self.assertTrue(os.path.isdir(os.path.join(data, "translate", "site")))  # the engine stays
+        self.assertTrue(storage.remove_extra("pymupdf")["success"])
+        self.assertFalse(os.path.exists(os.path.join(data, "pymupdf-1.28.2")))
+        self.assertFalse(storage.remove_extra("../../config")["success"])  # only what it lists
+        self.assertEqual({i["id"] for i in storage.extras_usage()["items"]}, {"equations", "translate"})
 
 
 class SnapEnvTest(unittest.TestCase):
@@ -1022,8 +1138,8 @@ class PptxImportTest(TempDirTest):
         body = next(e["content"] for e in self.els(self.content, "text") if "First point" in e["content"])
         lines = body.split("\n")
         self.assertEqual(lines[0], "- First point")
-        self.assertEqual(lines[1], "    - **bold sub**")
-        self.assertEqual(lines[2], '- [\\textcolor{#ff0000}{red link}](https://example.org)')
+        self.assertEqual(lines[1], "    - .style fontSize:88% {**bold sub**}")  # level 2: 28 pt under 32 (the master's)
+        self.assertEqual(lines[2], '- [.style fontColor:#ff0000 {red link}](https://example.org)')
         self.assertEqual(lines[3], "1. Numbered")
         boxed = next(e for e in self.els(self.content, "text") if e["content"] == "In a box")
         self.assertEqual(boxed["textAlign"], "center")
@@ -1053,6 +1169,192 @@ class PptxImportTest(TempDirTest):
         self.assertEqual(fig.get("until"), 3)  # it exits on the 3rd click: last shown at step 3
 
 
+class PptxInheritTest(TempDirTest):
+    """Text that takes its look from the layout, the master and the theme
+    (backend/importers/pptx_text.py)."""
+
+    def test_inherited_looks(self):
+        import sys as _sys
+        _sys.path.insert(0, str(REPO / "tests" / "backend"))
+        import pptx_fixture
+        from backend.importers import import_talk
+        src = pptx_fixture.build_inherited(os.path.join(self.tmp, "deck.pptx"))
+        res = import_talk(src, self.tmp, "Inherit", {})
+        self.assertTrue(res["success"], res)
+        els = [e for e in res["project"]["slides"][0]["elements"] if e["type"] == "text"]
+        title = next(e for e in els if e["content"] == "Inherited")
+        # 50 pt from the layout, at 1920 / 960 pt -> 2 px per pt
+        self.assertEqual((title["fontSize"], title["textAlign"], title["verticalAlign"]), (100, "center", "bottom"))
+        self.assertEqual(title["fontFamily"], "Rubik")  # +mj-lt: the theme's major font
+        self.assertEqual(title["fontColor"], "#123456")  # tx2 -> lt2 through the colour map
+        body = next(e for e in els if "Plain words" in e["content"])
+        self.assertEqual((body.get("bold"), body["content"]), ("yes", "- Plain words"))  # the master's bold, on the box
+        raised = next(e for e in els if e["content"].startswith("E = mc"))
+        self.assertEqual(raised["content"], "E = mc<sup>2</sup>")
+        self.assertIn("Line one<br>Line&emsp;&emsp;two", [e["content"] for e in els])  # a line break kept, a tab as a wide space
+
+
+    def test_gradients_outlines_dashes(self):
+        """A gradient fill → bg:linear-gradient(…) (a slide's too); a picture's outline → its border; a dashed line."""
+        import sys as _sys
+        _sys.path.insert(0, str(REPO / "tests" / "backend"))
+        import pptx_fixture
+        from lxml import etree
+        from pptx import Presentation
+        from pptx.dml.color import RGBColor
+        from pptx.enum.dml import MSO_LINE_DASH_STYLE
+        from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+        from pptx.util import Inches, Pt
+        from backend.importers import import_talk
+        A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+        prs = Presentation()
+        prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        box = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1), Inches(1), Inches(3), Inches(1))
+        box.fill.gradient()
+        stops = box.fill.gradient_stops
+        stops[0].color.rgb, stops[1].color.rgb = RGBColor(0xE6, 0x91, 0x38), RGBColor(0x99, 0x00, 0x00)
+        box.fill.gradient_angle = 0
+        pic = s.shapes.add_picture(pptx_fixture.png((0, 128, 0)), Inches(5), Inches(1), Inches(2), Inches(1))
+        pic.line.color.rgb = RGBColor(0x59, 0x59, 0x59)
+        pic.line.width = Pt(3)
+        line = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(1), Inches(4), Inches(6), Inches(4))
+        line.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+        bg = s.background.fill
+        bg.gradient()
+        bg.gradient_stops[0].color.rgb, bg.gradient_stops[1].color.rgb = RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0, 0, 0)
+        src = os.path.join(self.tmp, "g.pptx")
+        prs.save(src)
+        res = import_talk(src, self.tmp, "Grad", {})
+        self.assertTrue(res["success"], res)
+        els = res["project"]["slides"][0]["elements"]
+        fills = [e["bg"] for e in els if e["type"] == "shape"]
+        self.assertTrue(fills[0].startswith("linear-gradient("), fills)  # the slide's, at the back
+        self.assertIn("linear-gradient(90deg, #e69138 0%, #990000 100%)", fills)
+        fig = next(e for e in els if e["type"] == "figure")
+        self.assertEqual((fig["borderCol"], fig["borderWidth"]), ("#595959", 6))  # 3 pt at 2 px per pt
+        dashed = next(e for e in els if e["type"] == "path")
+        self.assertEqual(dashed["dash"], "dashed")
+
+
+class OmmlTest(TempDirTest):
+    """Office math (OMML) in a PowerPoint text as LaTeX (backend/importers/omml.py): Keynote writes its
+    equations so in a .pptx, PowerPoint inside <mc:AlternateContent> with a picture as fallback."""
+
+    MNS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+    ANS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+
+    def math(self, body):
+        from lxml import etree
+        return etree.fromstring(f'<m:oMath xmlns:m="{self.MNS}" xmlns:a="{self.ANS}">{body}</m:oMath>')
+
+    @staticmethod
+    def r(t, colour=None, sty=None):
+        rpr = f'<m:rPr><m:sty m:val="{sty}"/></m:rPr>' if sty else ""
+        fill = f'<a:rPr><a:solidFill><a:srgbClr val="{colour}"/></a:solidFill></a:rPr>' if colour else ""
+        return f"<m:r>{rpr}{fill}<m:t>{t}</m:t></m:r>"
+
+    def latex(self, body, default="#000000"):
+        from backend.importers.omml import omml_latex
+        from backend.importers.pptx_text import TextStyles
+        colour = lambda rpr: TextStyles.colour_of(self.styles, rpr)  # noqa: E731
+        return omml_latex(self.math(body), colour, default)
+
+    def setUp(self):
+        super().setUp()
+        from pptx import Presentation
+        from backend.importers.pptx_text import TextStyles
+        self.styles = TextStyles(Presentation())
+
+    def test_structures(self):
+        r = self.r
+        self.assertEqual(self.latex(r("P") + r("e") + r("=") + f"<m:f><m:num>{r('ρ')}<m:sSub><m:e>{r('C')}</m:e><m:sub>{r('p')}</m:sub></m:sSub></m:num><m:den>{r('λ')}</m:den></m:f>"),
+                         r"Pe=\frac{\rho C_{p}}{\lambda}")
+        # Keynote's sum: the operator with its limits under and over it
+        self.assertEqual(self.latex(f"<m:limUpp><m:e><m:limLow><m:e>{r('∑')}</m:e><m:lim>{r('i=1')}</m:lim></m:limLow></m:e><m:lim>{r('N')}</m:lim></m:limUpp>"),
+                         r"\sum_{i=1}^{N}")
+        self.assertEqual(self.latex(f'<m:nary><m:naryPr><m:chr m:val="∫"/></m:naryPr><m:sub>{r("Ω")}</m:sub><m:sup/><m:e>{r("f")}{r("dx")}</m:e></m:nary>'),
+                         r"\int_{\Omega}fdx")
+        # Keynote's hat: a lone combining accent above; a bold letter by its style
+        self.assertEqual(self.latex(f"<m:limUpp><m:e>{r('u', sty='b')}</m:e><m:lim>{r(chr(0x302))}</m:lim></m:limUpp>"), r"\hat{\mathbf{u}}")
+        self.assertEqual(self.latex(f'<m:d><m:dPr><m:begChr m:val="{{"/><m:endChr m:val="}}"/></m:dPr><m:e>{r("x")}</m:e></m:d>'), r"\left\{x\right\}")
+        self.assertEqual(self.latex(f"<m:func><m:fName>{r('exp', sty='p')}</m:fName><m:e>{r('x')}</m:e></m:func>"), r"\exp x")
+        self.assertEqual(self.latex(f'<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>{r("2")}</m:e></m:rad>'), r"\sqrt{2}")
+        self.assertEqual(self.latex(r("∇") + r("⋅") + r("u") + r("&amp;")), r"\nabla\cdot u\&")
+        # Keynote's aligned: a matrix with hidden placeholders, an empty first column for &
+        rows = "".join(f"<m:mr><m:e/><m:e>{r(t)}</m:e></m:mr>" for t in ("a=1", "b=2"))
+        self.assertEqual(self.latex(f'<m:m><m:mPr><m:plcHide m:val="on"/></m:mPr>{rows}</m:m>'), r"\begin{aligned} & a=1 \\ & b=2\end{aligned}")
+
+    def test_what_katex_could_not_read(self):
+        """An aligned row in a colour (its & outside the colour's braces), a bracket \\left can't take, a
+        backslash in words: KaTeX reads each."""
+        r = self.r
+        rows = f'<m:eqArr><m:e>{r("a", "FF0000")}{r("&amp;=b", "FF0000")}</m:e><m:e>{r("c")}{r("&amp;=d")}</m:e></m:eqArr>'
+        aligned = self.latex(rows)
+        self.assertIn(r"{\color{#ff0000}a}&{\color{#ff0000}=b}", aligned.replace("#FF0000", "#ff0000"))
+        odd = self.latex(f'<m:d><m:dPr><m:begChr m:val="⟦"/><m:endChr m:val="⟧"/></m:dPr><m:e>{r("x")}</m:e></m:d>')
+        self.assertIn(r"\left.", odd)
+        words = self.latex('<m:r><m:rPr><m:nor/></m:rPr><m:t>a\\b</m:t></m:r>')
+        self.assertIn(r"\textbackslash{}", words)
+        katex = REPO / "libs" / "katex.min.js"
+        if not katex.is_file() or not shutil.which("node"):
+            self.skipTest("KaTeX or node not here")
+        script = ("const m={exports:{}};require('vm').runInNewContext(require('fs').readFileSync(process.argv[1],'utf8'),"
+                  "{module:m,exports:m.exports});for(const t of JSON.parse(process.argv[2]))"
+                  "m.exports.renderToString(t,{throwOnError:true,displayMode:true});console.log('ok')")
+        res = subprocess.run(["node", "-e", script, str(katex), json.dumps([aligned, odd, words])], capture_output=True, text=True, timeout=60)
+        self.assertEqual(res.stdout.strip(), "ok", res.stderr[-500:] + "\n" + aligned + "\n" + odd + "\n" + words)
+
+    def test_colours_kept_other_than_the_texts_own(self):
+        r = self.r
+        self.assertEqual(self.latex(r("L") + r("(") + r("θ", "FF0000") + r(")") + r("=") + r("0")), r"L({\color{#ff0000}\theta})=0")
+        # one colour for a whole structure: one group around it
+        frac = f"<m:f><m:num>{r('1', '0000FF')}</m:num><m:den>{r('Pe', '0000FF')}</m:den></m:f>"
+        self.assertEqual(self.latex(r("x") + frac), r"x{\color{#0000ff}\frac{1}{Pe}}")
+        # the whole equation in the text's colour (or a step away from it): no \color
+        self.assertEqual(self.latex(r("x", "D71E00"), default="#d81e00"), "x")
+
+    def deck(self):
+        """A .pptx with a Keynote-style equation in a paragraph and a PowerPoint-style one in mc:AlternateContent."""
+        from copy import deepcopy
+        from lxml import etree
+        from pptx import Presentation
+        from pptx.util import Inches
+        prs = Presentation()
+        slide = prs.slides.add_slide(prs.slide_layouts[6])
+        A14 = "http://schemas.microsoft.com/office/drawing/2010/main"
+        MC = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+        frac = f"<m:f><m:num>{self.r('a')}</m:num><m:den>{self.r('b', 'FF0000')}</m:den></m:f>"
+
+        def put_math(box, para=True, jc=None):
+            p = box.text_frame.paragraphs[0]._p
+            pr = f'<m:oMathParaPr><m:jc m:val="{jc}"/></m:oMathParaPr>' if jc else ""
+            inner = f"<m:oMathPara>{pr}<m:oMath>{frac}</m:oMath></m:oMathPara>" if para else f"<m:oMath>{frac}</m:oMath>"
+            p.append(etree.fromstring(f'<a14:m xmlns:a14="{A14}" xmlns:m="{self.MNS}" xmlns:a="{self.ANS}">{inner}</a14:m>'))
+
+        keynote = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(3), Inches(1))
+        put_math(keynote, para=False)
+        office = slide.shapes.add_textbox(Inches(1), Inches(3), Inches(3), Inches(1))
+        put_math(office)
+        sp = office._element
+        alt = etree.fromstring(f'<mc:AlternateContent xmlns:mc="{MC}"><mc:Choice xmlns:a14="{A14}" Requires="a14"/><mc:Fallback/></mc:AlternateContent>')
+        sp.addprevious(alt)
+        alt[0].append(sp)  # the math's box in mc:Choice
+        alt[1].append(deepcopy(sp))  # (PowerPoint puts a picture here: never shown twice)
+        path = os.path.join(self.tmp, "src", "math.pptx")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        prs.save(path)
+        return path
+
+    def test_equations_in_a_deck_keynote_and_powerpoint(self):
+        from backend.importers import import_talk
+        res = import_talk(self.deck(), self.tmp, "Math", {})
+        self.assertTrue(res["success"], res)
+        texts = [e["content"] for e in res["project"]["slides"][0]["elements"] if e["type"] == "text"]
+        # in the line (Keynote): set as the words are, never cut; displayed (PowerPoint): $$
+        self.assertEqual(texts, [r"$\displaystyle{\frac{a}{{\color{#ff0000}b}}}$", "$$\n" + r"\frac{a}{{\color{#ff0000}b}}" + "\n$$"])
+
+
 class PptxDrawingsTest(TempDirTest):
     """PowerPoint shapes without an element of their own (backend/importers/pptx_draw.py),
     cropped pictures, mixed sizes, fields, and a chart taken from the deck's PDF."""
@@ -1079,23 +1381,70 @@ class PptxDrawingsTest(TempDirTest):
             self.assertEqual(im.size, (200, 100))  # the middle half, as shown
             self.assertEqual(im.getpixel((100, 50)), (0, 128, 0))
         svgs = [f for f in figs if f["filePath"].endswith(".svg")]
-        self.assertEqual(len(svgs), 2)  # the freeform and the curved connector
-        tri = Path(res["folder"], svgs[0]["filePath"]).read_text()
-        self.assertIn('fill="#ccddee"', tri.lower())
-        self.assertRegex(tri, r'd="M[^"]*L[^"]*Z')
-        self.assertIn(" C", Path(res["folder"], svgs[1]["filePath"]).read_text())
+        self.assertEqual(len(svgs), 1)  # the curved connector
+        self.assertIn(" C", Path(res["folder"], svgs[0]["filePath"]).read_text())
+        # the freeform (one piece): a path to edit, its points a cubic Bézier through the triangle's corners
+        tri = next(e for e in els if e["type"] == "path" and e.get("curve") == "bezier")
+        self.assertEqual((tri.get("closed"), tri["fill"].lower()), ("yes", "#ccddee"))
+        self.assertEqual(len(tri["points"]), 10)  # start, then 3 pieces of 3
+        px = 1920 / 13.333  # per inch
+        corners = [(round(tri["x"] + p[0] * tri["width"]), round(tri["y"] + p[1] * tri["height"])) for p in tri["points"][::3]]
+        self.assertEqual(corners, [(round(4 * px), round(px)), (round(6 * px), round(3 * px)), (round(4 * px), round(3 * px)), (round(4 * px), round(px))])
         texts = [e["content"] for e in els if e["type"] == "text"]
-        self.assertIn("Bibliography &#91;4&#93; costs 5\\$ <span style=\"font-size:0.50em\">small print</span>", texts)
+        self.assertIn("Bibliography &#91;4&#93; costs 5\\$ .style fontSize:50% {small print}", texts)
         self.assertIn("\\slidenumber", texts)
         # no PDF: the chart is a dashed box saying so
         self.assertTrue(any("Chart (not imported)" in t for t in texts))
         self.assertFalse(any(f.get("missing") for f in figs))
+
+    def test_freeform_arcs_and_pieces(self):
+        """custGeom → a Bézier run: an arc as cubic pieces ending where it ends; several pieces → None (a picture)."""
+        from lxml import etree
+        from backend.importers import pptx_draw
+        A = "http://schemas.openxmlformats.org/drawingml/2006/main"
+        arc = etree.fromstring(
+            f'<sp xmlns:a="{A}"><a:custGeom><a:pathLst><a:path w="100" h="100" fill="none">'
+            '<a:moveTo><a:pt x="100" y="50"/></a:moveTo>'
+            '<a:arcTo wR="50" hR="50" stAng="0" swAng="10800000"/></a:path></a:pathLst></a:custGeom></sp>')
+        bez = pptx_draw.custom_bezier(arc, 200, 200)  # a half circle, drawn twice as large
+        self.assertEqual((len(bez["points"]), bez["closed"], bez["filled"]), (7, False, False))  # two 90° pieces
+        end, mid = bez["points"][-1], bez["points"][3]
+        self.assertAlmostEqual(end[0], 0, places=6)
+        self.assertAlmostEqual(end[1], 100, places=6)
+        self.assertAlmostEqual(mid[0], 100, places=6)
+        self.assertAlmostEqual(mid[1], 200, places=6)  # the bottom of the circle
+        two = etree.fromstring(
+            f'<sp xmlns:a="{A}"><a:custGeom><a:pathLst><a:path w="10" h="10">'
+            '<a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="5" y="5"/></a:lnTo>'
+            '<a:moveTo><a:pt x="8" y="8"/></a:moveTo><a:lnTo><a:pt x="9" y="9"/></a:lnTo></a:path></a:pathLst></a:custGeom></sp>')
+        self.assertIsNone(pptx_draw.custom_bezier(two, 10, 10))
 
     def test_connectors_attached_in_powerpoint_come_attached(self):
         _res, els = self.run_import(self.src, "Links")
         boxes = [e for e in els if e["type"] == "shape" and e.get("kind", "rect") == "rect" and e["width"] < 400 and e["y"] > 700]
         link = next(e for e in els if e["type"] == "path" and e.get("from"))
         self.assertEqual((link["from"], link["to"], link["route"]), (f"{boxes[0]['id']}@right", f"{boxes[1]['id']}@left", "straight"))
+
+    def test_a_runs_own_look_as_a_style_on_its_words(self):
+        """A run's colour, size, font and underline over the box's: .style … {…}; glued to a word: the older forms."""
+        from pptx import Presentation
+        from pptx.dml.color import RGBColor
+        from pptx.util import Inches, Pt
+        prs = Presentation()
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        p = s.shapes.add_textbox(Inches(1), Inches(1), Inches(8), Inches(1)).text_frame.paragraphs[0]
+        for text, font, colour, under in [("Plain words and ", "Arial", None, False), ("a quote", "Times New Roman", None, True),
+                                          (" then H", "Arial", None, False), ("2", "Arial", RGBColor(0xCC, 0, 0), False)]:
+            r = p.add_run()
+            r.text, r.font.name, r.font.size, r.font.underline = text, font, Pt(20), under
+            if colour:
+                r.font.color.rgb = colour
+        path = os.path.join(self.tmp, "src", "runs.pptx")
+        prs.save(path)
+        _res, els = self.run_import(path, "Runs")
+        box = next(e for e in els if e["type"] == "text")
+        self.assertEqual(box["fontFamily"], "Arial")
+        self.assertEqual(box["content"], 'Plain words and .style fontFamily:"Times New Roman" underline:yes {a quote} then H\\textcolor{#cc0000}{2}')
 
     def test_the_decks_pdf_gives_the_chart(self):
         try:
@@ -1114,6 +1463,122 @@ class PptxDrawingsTest(TempDirTest):
         self.assertTrue(os.path.isfile(os.path.join(res["folder"], chart["filePath"])))
         self.assertEqual(res["ground_truth"], "deck.pdf")
 
+
+    def test_text_insets_and_the_pdfs_words(self):
+        res, els = self.run_import(self.src, "Insets")
+        box = next(e for e in els if e["type"] == "text" and "Bibliography" in (e.get("content") or ""))
+        # PowerPoint writes 0.1" in from the sides, 0.05" down from the top (144 px an inch here)
+        self.assertEqual((round(box["x"]), round(box["y"]), round(box["width"])), (158, 583, 835))
+        self.assertNotIn("ink", box)  # no PDF: nothing to fit to
+
+    def test_the_decks_pdf_gives_each_text_its_place_and_colour(self):
+        try:
+            import pymupdf as fz
+        except ImportError:
+            self.skipTest("PyMuPDF not installed")
+        doc = fz.open()
+        p = doc.new_page(width=960, height=540)
+        p.insert_text((72, 300), "Bibliography [4] costs 5$ small print", fontsize=14, color=(1, 0, 0))
+        doc.save(os.path.join(self.tmp, "src", "deck.pdf"))
+        res, els = self.run_import(self.src, "Inked")
+        box = next(e for e in els if e["type"] == "text" and "Bibliography" in (e.get("content") or ""))
+        x0, y0, x1, y1 = box["ink"]  # where the PDF has its words, in slide pixels (twice the PDF's points)
+        self.assertAlmostEqual(x0, 144, delta=2)
+        self.assertTrue(560 < y0 < 600 < y1 < 615, box["ink"])
+        self.assertEqual(box["fontColor"], "#ff0000")  # all its words red there
+        self.assertEqual(res["project"]["groundTruth"]["inked"], 1)
+
+
+class ReferencesTest(unittest.TestCase):
+    r"""References written as text become \cite and BibTeX entries (backend/importers/references.py)."""
+
+    def talk(self):
+        return {"slides": [
+            {"elements": [{"type": "text", "content": "Some properties $[$Gruhlke, Robert, Anthony Nouy, and Philipp Trunschke. 2024$]$."},
+                          {"type": "text", "content": "From flows to momentum [Polyak, B.T. 1964] (Smith et al., 2020). WCCM (Munich, 2026)."}]},
+            {"elements": [{"type": "columns", "columns": [
+                {"content": "(2024) R. Gruhlke, A. Nouy, P. Trunschke.\n\n(2023) Müller J., Zeinhofer M."}]},
+                {"type": "text", "content": "📗 &#91;1998&#93; Amari, Shun-ichi. “Natural Gradient Works Efficiently in Learning.” (1998). https://doi.org/10.1162/089976698300017746"}]}]}
+
+    def test_inline_references_cite_and_lists_give_entries(self):
+        from backend.importers.references import cite_references
+        r = self.talk()
+        got = cite_references(r)
+        self.assertEqual((got["entries"], got["cites"], r["citestyle"]), (5, 3, "authoryear"))
+        a, b = (e["content"] for e in r["slides"][0]["elements"])
+        self.assertEqual(a, "Some properties \\cite{gruhlke2024}.")
+        self.assertEqual(b, "From flows to momentum \\cite{polyak1964} \\cite{smith2020}. WCCM (Munich, 2026).")  # a place is not a reference
+        self.assertIn("(2024) R. Gruhlke", r["slides"][1]["elements"][0]["columns"][0]["content"])  # a list stays as written
+        bib = r["bib"]
+        self.assertIn("@misc{gruhlke2024,\n  author = {Gruhlke, Robert and Nouy, Anthony and Trunschke, Philipp}", bib)  # one entry, both forms
+        self.assertIn("author = {Müller, J and Zeinhofer, M}", bib)
+        self.assertIn("title = {Natural Gradient Works Efficiently in Learning}", bib)
+        self.assertIn("url = {https://doi.org/10.1162/089976698300017746}", bib)
+        self.assertEqual(bib.count("@misc{gruhlke2024"), 1)
+
+    def test_two_works_of_one_year_and_odd_text(self):
+        """(Smith 2020a) and (Smith 2020b) are two works; text that looks almost like a reference is read quickly."""
+        import time
+        from backend.importers.references import cite_references
+        r = {"slides": [{"elements": [{"type": "text", "content": "First (Smith 2020a), then (Smith 2020b), again (Smith 2020a)."},
+                                      {"type": "text", "content": "(Aa" + " .a" * 40 + " x"}]},
+                        {"elements": [{"type": "text", "content": "[2020a] Smith, John. “Waves in rods.”\n\n[2020b] Smith, John. “Heat in plates.”"}]}]}
+        t = time.time()
+        got = cite_references(r)
+        self.assertLess(time.time() - t, 2)
+        self.assertEqual(got["entries"], 2)
+        self.assertEqual(r["slides"][0]["elements"][0]["content"], "First \\cite{smith2020a}, then \\cite{smith2020b}, again \\cite{smith2020a}.")
+
+    def test_crossref_completes_only_the_same_work(self):
+        from backend.importers.references import cite_references
+        answers = {"items": [
+            {"issued": {"date-parts": [[1998]]}, "author": [{"family": "Amari", "given": "Shun-ichi"}], "title": ["Natural Gradient Works Efficiently in Learning"],
+             "container-title": ["Neural Computation"], "volume": "10", "issue": "2", "page": "251-276", "DOI": "10.1162/089976698300017746", "type": "journal-article"}]}
+        asked = []
+
+        def fetch(url):
+            asked.append(url)
+            return {"message": answers if "Amari" in url else {"items": [
+                {"issued": {"date-parts": [[1999]]}, "author": [{"family": "Other"}], "title": ["Something else"]}]}}
+        r = self.talk()
+        got = cite_references(r, lookup=True, fetch=fetch)
+        self.assertEqual(got["completed"], 1)
+        self.assertEqual(len(asked), 5)
+        self.assertIn("@article{amari1998,", r["bib"])
+        self.assertIn("journal = {Neural Computation}", r["bib"])
+        self.assertIn("pages = {251--276}", r["bib"])
+        self.assertIn("@misc{polyak1964,", r["bib"])  # Crossref's answer was another work: left as found
+
+    def test_an_existing_key_is_not_taken(self):
+        from backend.importers.references import cite_references
+        r = {"bib": "@book{amari1998,\n  title = {Mine}\n}\n", "slides": [{"elements": [{"type": "text", "content": "[Amari, Shun-ichi. 1998]"}]}]}
+        cite_references(r)
+        self.assertEqual(r["slides"][0]["elements"][0]["content"], "\\cite{amari1998a}")
+        self.assertTrue(r["bib"].startswith("@book{amari1998,"))
+
+class TalkFontsTest(TempDirTest):
+    """The fonts an imported talk uses: copied into fonts/ when installed with an open licence, named when missing."""
+
+    def test_fonts_used_copied_or_named(self):
+        from backend.importers import _talk_fonts, fonts_used
+        result = {"slides": [{"elements": [
+            {"type": "text", "fontFamily": "Nowhere Sans", "content": 'a .style fontFamily:"Inter" {b}'},
+            {"type": "text", "fontFamily": "Installed Open", "content": "words"},
+            {"type": "text", "fontFamily": "sans-serif", "content": "generic"}]}]}
+        self.assertEqual(fonts_used(result), ["Nowhere Sans", "Installed Open", "Inter"])
+        reg = os.path.join(self.tmp, "Open-Regular.ttf")
+        bold = os.path.join(self.tmp, "Open-Bold.ttf")
+        for f in (reg, bold):
+            open(f, "wb").write(b"font")
+        folder = os.path.join(self.tmp, "Talk")
+        os.makedirs(folder)
+        cands = lambda fam: [("Regular", reg), ("Bold", bold)] if fam == "Installed Open" else []
+        with mock.patch("backend.fonts._system_font_candidates", side_effect=cands), \
+             mock.patch("backend.fonts.font_license", return_value={"open": True}):
+            _talk_fonts(result, folder)
+        self.assertEqual(result["fonts"], {"copied": ["Installed Open"], "missing": ["Nowhere Sans"]})  # Inter is built in
+        self.assertEqual(sorted(os.listdir(os.path.join(folder, "fonts"))), ["Open-Bold.ttf", "Open-Regular.ttf"])
+        self.assertIn("Font not on this computer: Nowhere Sans", result["warnings"][0])
 
 class EquationsTest(TempDirTest):
     """Pictures of equations read back to LaTeX (backend/importers/equations.py), with a stand-in
@@ -1168,6 +1633,58 @@ class EquationsTest(TempDirTest):
         self.assertEqual((text["content"], text["name"], text["textAlign"]), ("$\\displaystyle a+b=c$", "Recognised equation", "center"))
         self.assertEqual(sum(e["type"] == "figure" for e in els), 1)  # the photo stays
 
+    def placed_deck(self, pictures):
+        """A deck with pictures where given: [(PIL image, (left, top, width) in inches)]."""
+        from pptx import Presentation
+        from pptx.util import Inches
+        prs = Presentation()
+        prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        for im, (left, top, width) in pictures:
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            buf.seek(0)
+            s.shapes.add_picture(buf, Inches(left), Inches(top), Inches(width), Inches(width * im.height / im.width))
+        path = os.path.join(self.tmp, f"placed{len(os.listdir(self.tmp))}.pptx")
+        prs.save(path)
+        return path
+
+    def formula(self, words, size=(300, 80)):
+        from PIL import ImageDraw
+        im = Image.new("RGB", size, "white")
+        d = ImageDraw.Draw(im)
+        d.text((10, size[1] // 3), words, fill="black")
+        d.line((10, size[1] - 20, 140, size[1] - 20), fill="black", width=2)  # enough ink to look like one
+        return im
+
+    def test_pieces_read_as_one_and_a_repeated_picture_once(self):
+        left, right, same = self.formula("a + b"), self.formula("= c"), self.formula("x = y")
+        reader = self.Reader([("a+b=c", -0.01), ("x=y", -0.01)])
+        els = self.run_import(self.placed_deck([(left, (1, 1, 3)), (right, (3.8, 1, 3)),  # one equation in two overlapping pieces
+                                                (same, (1, 4, 3)), (same, (6, 4, 3))]), reader)
+        self.assertEqual(reader.seen, 2)  # the pieces together, then the repeated picture once
+        texts = [e for e in els if e["type"] == "text"]
+        self.assertEqual(sorted(t["content"] for t in texts), ["$\\displaystyle a+b=c$", "$\\displaystyle x=y$", "$\\displaystyle x=y$"])
+        self.assertFalse([e for e in els if e["type"] == "figure"])
+        both = next(t for t in texts if "a+b" in t["content"])
+        self.assertEqual((both["x"], both["width"]), (144, round(5.8 * 144)))  # the two pieces' box
+        x0, y0, x1, y1 = both["ink"]  # where its ink is, for the editor to size and place it
+        self.assertTrue(both["inkScale"] and 144 < x0 < x1 < 144 + 5.8 * 144 and 144 < y0 < y1 < 144 + 0.8 * 144, both["ink"])
+
+    def test_a_plot_is_not_read(self):
+        from PIL import ImageDraw
+        from backend.importers.equations import has_axes
+        plot = Image.new("RGB", (300, 200), "white")
+        d = ImageDraw.Draw(plot)
+        d.line((20, 10, 20, 180), fill="black", width=2)    # y axis
+        d.line((20, 180, 290, 180), fill="black", width=2)  # x axis
+        d.line([(25, 170), (80, 90), (150, 60), (280, 20)], fill="blue", width=2)
+        self.assertTrue(has_axes(plot))
+        self.assertFalse(has_axes(self.formula("a + b = c")))
+        reader = self.Reader([])
+        els = self.run_import(self.placed_deck([(plot, (1, 1, 4))]), reader)
+        self.assertEqual((reader.seen, [e["type"] for e in els]), (0, ["figure"]))
+
     def test_unsure_readings_and_single_symbols_keep_the_picture(self):
         for answer in (("a+b=c", -0.2), ("\\mathcal{N}", -0.001)):
             els = self.run_import(self.deck([("formula", (300, 80))]), self.Reader([answer]))
@@ -1205,6 +1722,18 @@ class EquationsTest(TempDirTest):
         self.assertFalse(wheel_fits("onnxruntime-1.32.0-cp314-cp314t-manylinux_2_28_x86_64.whl", ("linux", "x86_64"), "cp314"))
         self.assertTrue(wheel_fits("numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl", ("darwin", "arm64"), "cp313"))
         self.assertTrue(wheel_fits("onnxruntime-1.32.0-cp313-cp313-win_amd64.whl", ("win32", "amd64"), "cp313"))
+
+
+class PdfMathFontTest(unittest.TestCase):
+    """A line set in a math font is an equation (a picture of its region): Keynote's and MathType's STIX fonts too."""
+
+    def test_math_fonts(self):
+        from backend.importers.pdf import MATH_FONT
+        for font in ("CMMI10", "STIXGeneral-Italic", "STIXGeneral-Regular", "STIXSizeOneSym-Regular", "STIXVariants-Regular",
+                     "STIXIntegralsUpD-Regular", "STIXTwoMath-Regular", "CambriaMath"):
+            self.assertTrue(MATH_FONT.search(font), font)
+        for font in ("AvenirNext-Regular", "ArialMT", "Helvetica-Bold", "TimesNewRomanPSMT"):
+            self.assertFalse(MATH_FONT.search(font), font)
 
 
 class PdfImportTest(TempDirTest):
@@ -1336,6 +1865,274 @@ def build_compiled_pdf(path, unrelated=False):
     return path
 
 
+class KeynoteWithPptxTest(KeynoteWriter, TempDirTest):
+    """A Keynote talk given with its PowerPoint export (backend/importers/combine.py): the .key
+    is the main source, the .pptx fills what it lacks (objects, equations kept as pictures)."""
+
+    def make_pptx(self, path, slides=1):
+        from lxml import etree
+        from pptx import Presentation
+        from pptx.util import Emu
+        prs = Presentation()
+        prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)  # 16:9: 1920 x 1080 px
+        px = lambda v: Emu(round(v * 12192000 / 1920))  # noqa: E731
+        for n in range(slides):
+            slide = prs.slides.add_slide(prs.slide_layouts[6])
+            slide.shapes.add_textbox(px(100), px(200), px(900), px(80)).text_frame.text = "Loss is now"
+            # the Keynote's picture at 1000, 300 is an equation here (Office math)
+            eq = slide.shapes.add_textbox(px(1000), px(300), px(400), px(300))
+            M, A = OmmlTest.MNS, OmmlTest.ANS
+            eq.text_frame.paragraphs[0]._p.append(etree.fromstring(
+                f'<a14:m xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" xmlns:m="{M}" xmlns:a="{A}">'
+                f'<m:oMathPara><m:oMath><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f>'
+                '</m:oMath></m:oMathPara></a14:m>'))
+            # a table the Keynote import left out
+            table = slide.shapes.add_table(2, 2, px(100), px(880), px(600), px(150)).table
+            table.cell(0, 0).text = "Mesh"
+            table.cell(1, 0).text = "Error"
+            # words the Keynote has elsewhere: not added twice
+            slide.shapes.add_textbox(px(1200), px(800), px(500), px(80)).text_frame.text = "Faster results"
+        prs.save(path)
+
+    def test_the_pptx_fills_the_keynotes_gaps(self):
+        from backend.importers import import_talk, resolve_sources
+        key, pptx = os.path.join(self.tmp, "talk.key"), os.path.join(self.tmp, "talk.pptx")
+        self.make_key(key)
+        self.make_pptx(pptx)
+        found = resolve_sources([pptx, key])
+        self.assertEqual((found["path"], found["ext"], found["companion"]), (key, ".key", pptx))
+        res = import_talk([pptx, key], self.tmp, "Both", {})
+        self.assertTrue(res["success"], res)
+        els = res["project"]["slides"][0]["elements"]
+        texts = [e["content"] for e in els if e["type"] == "text"]
+        # the picture became the equation, at its place; the table added; nothing twice
+        self.assertFalse(any(e["type"] == "figure" for e in els))
+        eq = next(e for e in els if e["type"] == "text" and "\\frac{a}{b}" in e["content"])
+        self.assertEqual((eq["x"], eq["y"]), (1000, 300))
+        self.assertEqual(sum(e["type"] == "table" for e in els), 1)
+        self.assertEqual(sum("Loss is" in t for t in texts), 1)
+        self.assertFalse(any(t.strip() == "Faster results" for t in texts))
+        self.assertIn("2 objects taken from talk.pptx", " ".join(res["project"]["warnings"]))
+
+    def test_another_talk_only_the_keynote(self):
+        from backend.importers import import_talk
+        key, pptx = os.path.join(self.tmp, "talk.key"), os.path.join(self.tmp, "other.pptx")
+        self.make_key(key)
+        self.make_pptx(pptx, slides=3)
+        res = import_talk([key, pptx], self.tmp, "Key only", {})
+        self.assertTrue(res["success"], res)
+        els = res["project"]["slides"][0]["elements"]
+        self.assertTrue(any(e["type"] == "figure" for e in els))
+        self.assertFalse(any(e["type"] == "table" for e in els))
+        self.assertIn("other.pptx was not used", " ".join(res["project"]["warnings"]))
+
+
+class QuarkdownImportTest(TempDirTest):
+    """Quarkdown .qd (backend/importers/quarkdown.py): functions, page breaks, math, boxes, columns."""
+
+    def write(self, rel, text):
+        p = os.path.join(self.tmp, "talk", rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w" if isinstance(text, str) else "wb") as f:
+            f.write(text)
+        return p
+
+    def deck(self):
+        self.write("figures/plot.png", png_bytes(size=(40, 20)))
+        self.write("intro.qd", "# Included\n\nFrom another file.\n")
+        return self.write("main.qd", """.docname {Waves}
+.doctype {slides}
+.docauthors
+  - Ana
+  - Bo
+.theme {darko} layout:{minimal}
+.var {speed} {c = 3}
+
+.function {question}
+    content:
+    .box {Question} type:{note}
+        .content
+
+.center
+    .text {Waves} size:{huge} weight:{bold}
+    .br
+    .text {A talk} size:{larger}
+
+.tableofcontents
+
+.pagebreak
+# Equations
+
+The speed is .speed and $ \\omega = c k $ inline.
+
+$ u_{tt} = c^2 u_{xx} $
+
+$$$
+\\nabla^2 u = 0
+$$$
+
+.question
+    What is $ k $?
+
+# Columns
+
+.row
+    !(50%)[A plot](figures/plot.png)
+
+    .column
+        | a | b |
+        | --- | --- |
+        | 1 | 2 |
+
+.fragment
+    Shown later.
+
+.speakernote
+    Say it slowly.
+
+<<<
+
+## Not a new slide by itself
+
+Words.
+
+.include {intro.qd}
+
+.mystery {x}
+    Kept words.
+
+.pagemargin {bottomright}
+    .currentpage / .totalpages
+""")
+
+    def test_a_deck(self):
+        from backend.importers import import_talk, resolve_sources
+        main = self.deck()
+        self.assertEqual(resolve_sources(main)["ext"], ".qd")
+        self.assertEqual(resolve_sources([os.path.join(self.tmp, "talk")])["path"], main)  # a folder: main.qd
+        res = import_talk(main, self.tmp, "Waves", {})
+        self.assertTrue(res["success"], res)
+        p = res["project"]
+        self.assertEqual((p["title"], p["author"], p["width"], p["height"]), ("Waves", "Ana, Bo", 1920, 1400))
+        titles = [s["title"] for s in p["slides"]]
+        self.assertEqual(titles, ["Slide 1", "Equations", "Columns", "Not a new slide by itself", "Included"])
+        texts = lambda n: [e["content"] for e in p["slides"][n]["elements"] if e["type"] == "text"]  # noqa: E731
+        # the title slide: centred lines, each in its size; the table of contents lists the slides after it
+        first = p["slides"][0]["elements"]
+        self.assertEqual([(e["content"], e["textAlign"]) for e in first[:2]], [("**Waves**", "center"), ("A talk", "center")])
+        self.assertGreater(first[0]["fontSize"], first[1]["fontSize"])
+        self.assertIn("- Equations\n- Columns", texts(0)[2])
+        # math: inline, a lone line displayed, $$$ displayed; a variable replaced; a function's box
+        eq = texts(1)
+        self.assertIn("The speed is c = 3 and $\\omega = c k$ inline.", eq[1])
+        self.assertIn("$$\nu_{tt} = c^2 u_{xx}\n$$", eq[1])
+        self.assertIn("$$\n\\nabla^2 u = 0\n$$", eq[1])
+        box = next(e for e in p["slides"][1]["elements"] if "**Question**" in e.get("content", ""))
+        self.assertEqual((box["bg"], box["borderCol"]), ("#eef4ff", "#3b82f6"))
+        self.assertIn("What is $k$?", box["content"])
+        # a row: the picture beside the table; a fragment a step; notes
+        cols = p["slides"][2]["elements"]
+        fig = next(e for e in cols if e["type"] == "figure")
+        table = next(e for e in cols if e["type"] == "table")
+        self.assertLess(fig["x"] + fig["width"], table["x"] + 1)
+        self.assertEqual(table["rows"], [["a", "b"], ["1", "2"]])
+        self.assertEqual(next(e for e in cols if "Shown later" in e.get("content", "")).get("step"), 2)
+        self.assertEqual(p["slides"][2]["notes"], "Say it slowly.")
+        self.assertTrue(os.path.exists(os.path.join(res["folder"], "figures", "plot.png")))
+        # an unknown function keeps its words; the page numbers in a master
+        self.assertIn("Kept words.", " ".join(texts(4) + texts(3)))
+        self.assertEqual(p["masters"][0]["elements"][0]["content"], "\\slidenumber / \\totalslides")
+        self.assertEqual(p["masters"][0]["elements"][0]["textAlign"], "right")
+        warnings = " ".join(p["warnings"])
+        self.assertIn(".mystery", warnings)
+        self.assertIn("darko", warnings)
+
+    def test_what_could_go_wrong(self):
+        """A function calling itself (once, not forever), a .text line inside a paragraph, two .text side by side,
+        a zipped folder holding the talk."""
+        import time
+        from backend.importers import import_talk, resolve_sources
+        main = self.write("main.qd", """.function {a}
+    x:
+    .a .a .a .a .a .a .a .x
+
+.function {b}
+    .b
+    .b
+    .b
+    .b
+
+# One
+
+.a {hi}
+
+.b
+
+The value is
+.text {big} size:{huge}
+and more.
+
+.text {Big} size:{large} and .text {small} size:{small}
+""")
+        t = time.time()
+        res = import_talk(main, self.tmp, "Loop", {})
+        self.assertLess(time.time() - t, 5)
+        self.assertTrue(res["success"], res)
+        p = res["project"]
+        self.assertTrue(any("calls itself" in w for w in p["warnings"]), p["warnings"])
+        contents = [e["content"] for e in p["slides"][0]["elements"] if e["type"] == "text"]
+        para = next(c for c in contents if "The value is" in c)
+        self.assertIn("and more.", para)  # one paragraph, the size on its words
+        self.assertIn("big", para)
+        two = next(e for e in p["slides"][0]["elements"] if "Big" in e.get("content", ""))
+        self.assertIn(".style fontSize:150% {Big} and .style fontSize:75% {small}", two["content"])  # each its own size
+        # a zip of a folder: the talk one level down
+        z = os.path.join(self.tmp, "zipped.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("talk-main/main.qd", "# Hello\n\nWords.\n")
+            zf.writestr("talk-main/quarkdown-output/x.qd", "# Not this\n")
+        res = import_talk(z, self.tmp, "Zipped", {})
+        self.assertTrue(res["success"], res)
+        self.assertEqual(res["project"]["slides"][0]["title"], "Hello")
+
+
+
+class ImportExamplesTest(TempDirTest):
+    """The example talks of the import dialog (examples/imports): each there, and each imports."""
+
+    def test_each_example_imports(self):
+        from backend.importers import _is_example, extras, import_examples, import_talk
+        got = import_examples()
+        self.assertFalse(_is_example(os.path.join(self.tmp, "talk.tex")))
+        self.assertEqual([x["id"] for x in got], ["beamer", "slidev", "quarkdown", "pptx", "key", "key-pptx-pdf", "pdf"])
+        for x in got:
+            if x["id"] == "pdf" and extras.load_pymupdf() is None:
+                continue
+            with self.subTest(x["id"]):
+                res = import_talk(x["paths"] if len(x["paths"]) > 1 else x["paths"][0], self.tmp, x["name"], {})
+                self.assertTrue(res["success"], res)
+                self.assertEqual(len(res["project"]["slides"]), 3)
+                self.assertTrue(all(_is_example(p) for p in x["paths"]))  # (figures copied, not linked to the app's)
+                if x["id"] == "key-pptx-pdf":
+                    els = res["project"]["slides"][2]["elements"]
+                    self.assertTrue(any(e["type"] == "table" for e in els))
+                    self.assertTrue(any("\\propto" in (e.get("content") or "") for e in els))
+                    self.assertEqual(sum(e["type"] == "figure" for e in els), 1)  # the plot; the equation's picture gone
+
+
+class ImportFormatsTest(unittest.TestCase):
+    """The formats in one table each side (backend/importers/formats.py, ui/importFormats.js): the same ones."""
+
+    def test_the_page_and_the_backend_agree(self):
+        from backend.importers import formats
+        js = (REPO / "ui" / "importFormats.js").read_text(encoding="utf-8")
+        page = re.findall(r"\{ id: '(\w+)', label: '([^']+)', ext: '(\w+)'", js)
+        self.assertEqual([(i, label, "." + e) for i, label, e in page if i != "zip"],
+                         [(f.id, f.label, f.ext) for f in formats.FORMATS])
+        self.assertEqual(sorted("." + e for _i, _l, e in page), sorted(formats.SUPPORTED))
+        self.assertEqual(formats.file_filter()[0], "Talks (*.tex;*.md;*.qd;*.pptx;*.key;*.pdf;*.zip)")
+
+
 class ImportSourcesTest(TempDirTest):
     """Several files, folders, a zip: which file is the talk (backend/importers/__init__.py)."""
 
@@ -1343,6 +2140,34 @@ class ImportSourcesTest(TempDirTest):
         super().setUp()
         from backend.importers import resolve_sources
         self.resolve = resolve_sources
+
+    def test_a_failed_import_leaves_no_folder(self):
+        """Nothing imported (no slides, a converter error, a zip without a talk): the name stays free."""
+        from backend.importers import import_talk
+        empty = os.path.join(self.tmp, "empty.qd")
+        Path(empty).write_text("")
+        out = os.path.join(self.tmp, "out")
+        os.makedirs(out)
+        res = import_talk(empty, out, "Nothing", {})
+        self.assertFalse(res["success"])
+        z = os.path.join(self.tmp, "junk.zip")
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("readme.txt", "no talk")
+        self.assertFalse(import_talk(z, out, "Junk", {})["success"])
+        with mock.patch("backend.importers.quarkdown.import_quarkdown", side_effect=RuntimeError("boom")):
+            Path(empty).write_text("# A\n\nB\n")
+            res = import_talk(empty, out, "Broken", {})
+        self.assertIn("boom", res["error"])
+        self.assertEqual(os.listdir(out), [])
+
+    def test_a_relative_path(self):
+        Path(self.tmp, "talk.qd").write_text("# A\n")
+        cwd = os.getcwd()
+        os.chdir(self.tmp)
+        try:
+            self.assertEqual(self.resolve("talk.qd")["path"], os.path.abspath("talk.qd"))  # (it failed listing "")
+        finally:
+            os.chdir(cwd)
 
     def write(self, rel, text="x"):
         p = os.path.join(self.tmp, rel)
@@ -2027,6 +2852,105 @@ class TablesTest(TempDirTest):
 
 SLIDEV_FIXTURE = REPO / "tests" / "backend" / "fixtures" / "slidev"
 
+
+SLIDEV_PDF_MD = r"""---
+theme: seriph
+---
+
+# Highlights
+
+Some words to find here.
+
+$${1|all}
+\begin{aligned}
+a &= b \\
+&= c
+\end{aligned}
+$$
+
+<span v-mark.circle.orange="2">marked words</span>
+
+<PoweredBySlidev />
+"""
+
+
+class SlidevWithPdfTest(TempDirTest):
+    """Slidev's own ways shown as the PDF shows them (slidev.py, groundtruth.py): rows of an
+    equation highlighted click by click, v-marks drawn on their words, the theme's font,
+    weight and dimmed paragraph read from the PDF; Slidev's badge left out."""
+
+    def setUp(self):
+        super().setUp()
+        from backend.importers import import_talk
+        self.import_talk = import_talk
+        os.makedirs(os.path.join(self.tmp, "src"))
+        self.md = os.path.join(self.tmp, "src", "slides.md")
+        with open(self.md, "w") as f:
+            f.write(SLIDEV_PDF_MD)
+
+    def pdf(self):
+        try:
+            import pymupdf as fz
+        except ImportError:
+            self.skipTest("PyMuPDF not installed")
+        doc = fz.open()
+        page = doc.new_page(width=960, height=540)
+        page.insert_text((56, 70), "Highlights", fontsize=30, fontname="tiro", color=(0x5d / 255, 0x83 / 255, 0x92 / 255))
+        page.insert_text((56, 110), "Some words to find here.", fontsize=16, fontname="tiro", fill_opacity=0.5)
+        page.insert_text((56, 300), "marked words", fontsize=16, fontname="tiro")
+        path = os.path.join(self.tmp, "src", "slides-export.pdf")
+        doc.save(path)
+        return path
+
+    def test_highlighted_rows_one_state_a_click(self):
+        res = self.import_talk(self.md, self.tmp, "Rows", {})
+        self.assertTrue(res["success"], res)
+        els = res["project"]["slides"][0]["elements"]
+        eqs = [e for e in els if e["type"] == "text" and "aligned" in e["content"]]
+        self.assertEqual(len(eqs), 2)
+        first, second = eqs
+        self.assertIn(r"&\htmlStyle{opacity:0.3}{{}= c", first["content"])  # row 2 faint at first
+        self.assertEqual((first.get("step"), first.get("until")), (None, 1))
+        self.assertNotIn("htmlStyle", second["content"])  # then all of it
+        self.assertEqual(second.get("step"), 2)
+        self.assertEqual((first["x"], first["y"]), (second["x"], second["y"]))
+        warnings = " ".join(res["project"].get("warnings", []))
+        self.assertNotIn("PoweredBySlidev", warnings)
+        self.assertIn("1 v-mark (circles, boxes, underlines drawn on words) not drawn", warnings)  # no PDF
+
+    def test_the_pdf_draws_marks_and_gives_the_themes_look(self):
+        res = self.import_talk([self.md, self.pdf()], self.tmp, "Marked", {})
+        self.assertTrue(res["success"], res)
+        p = res["project"]
+        self.assertEqual(p["groundTruth"]["marks"], 1)
+        els = p["slides"][0]["elements"]
+        mark = next(e for e in els if e.get("name") == "Mark (circle)")
+        self.assertEqual((mark["type"], mark["kind"], mark["borderCol"], mark["step"]), ("shape", "ellipse", "orange", 3))
+        self.assertTrue(80 < mark["x"] < 112 and 540 < mark["y"] + mark["height"] / 2 < 600, mark)  # round the words, at twice the PDF's points
+        title = next(e for e in els if e["type"] == "text" and "Highlights" in e["content"])
+        self.assertEqual(title["content"], "Highlights")  # regular there: not bold
+        self.assertEqual((title["fontFamily"], title["fontColor"]), ("Times", "#5d8392"))
+        para = next(e for e in els if e["type"] == "text" and "Some words" in e["content"])
+        self.assertAlmostEqual(para["opacity"], 0.5, delta=0.06)  # dimmed there
+        self.assertNotIn("v-mark", " ".join(p.get("warnings", [])))
+
+    def test_font_names_and_equation_places(self):
+        from backend.importers.groundtruth import _clusters, font_family, mark_math
+        self.assertEqual([font_family(n) for n in ("ABCDEF+PTSerif-Bold", "TimesNewRomanPS-BoldMT", "CMR10", "KaTeX_Main-Regular", "NotoColorEmoji")],
+                         ["PT Serif", "Times New Roman", "Computer Modern", None, None])
+        # a fraction's lines make one equation; one further down another
+        eqs = _clusters([[100, 100, 300, 120], [120, 124, 280, 140], [100, 400, 300, 430]])
+        self.assertEqual(eqs, [[100, 100, 300, 140], [100, 400, 300, 430]])
+
+        class P:
+            math = eqs
+        a = {"type": "text", "x": 80, "y": 90, "width": 400, "height": 60, "content": "$$x = 1$$"}
+        a2 = dict(a, content="$$x = 2$$", step=1)  # the same place: another state of it
+        b = {"type": "text", "x": 80, "y": 380, "width": 400, "height": 60, "content": "$$y$$"}
+        later = {"type": "text", "x": 80, "y": 380, "width": 400, "height": 60, "content": "$$z$$", "step": 3}
+        self.assertEqual(mark_math([a, a2, b, later], P(), 1080), 3)
+        self.assertEqual((a["ink"], a2["ink"], b["ink"]), ([100, 100, 300, 140], [100, 100, 300, 140], [100, 400, 300, 430]))
+        self.assertNotIn("ink", later)  # not on the page: shown at a later click
 
 class SlidevImportTest(TempDirTest):
     """Slidev -> slides (backend/importers/slidev.py), on a small deck using each feature."""

@@ -31,11 +31,11 @@ export async function makeMacroFromSelection(name) {
         state.imports = [...state.imports, DEFAULT_LIBRARY];
         await loadImportedLibraries();
     }
-    if (state.macros && state.macros[name]) return { success: false, error: `A macro named "${name}" already exists.` }; // a built-in one: replaced by it
+    if (state.macros && state.macros[name]) return { success: false, error: `A component named "${name}" already exists.` }; // a built-in one: replaced by it
 
     const elements = activeElements();
     const indices = getSelectedElementIndices();
-    if (indices.length === 0) return { success: false, error: 'Select the objects to turn into a macro.' };
+    if (indices.length === 0) return { success: false, error: 'Select the objects to turn into a component.' };
     const picked = indices.map(i => elements[i]);
 
     let box;
@@ -71,7 +71,7 @@ export async function makeMacroFromSelection(name) {
     setSelectedElementIndices([insertAt], insertAt);
 
     commit({ redraw: 'all' });
-    flashSaveIndicator(`Macro "${name}" created ✓`);
+    flashSaveIndicator(`Component "${name}" created ✓`);
     return { success: true };
 }
 
@@ -88,7 +88,7 @@ export function resetSelectedInstances() {
     });
     if (!count) return false;
     commit({ redraw: 'all' });
-    flashSaveIndicator('Reset to the macro definition ✓');
+    flashSaveIndicator('Reset to the component definition ✓');
     return true;
 }
 
@@ -121,6 +121,6 @@ export function detachSelected() {
     });
     if (!count) return false;
     commit({ redraw: 'all' });
-    flashSaveIndicator(count > 1 ? `${count} macros detached ✓` : 'Macro detached ✓');
+    flashSaveIndicator(count > 1 ? `${count} components detached ✓` : 'Component detached ✓');
     return true;
 }

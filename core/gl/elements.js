@@ -59,6 +59,13 @@ export const TEXT_STYLE = {
     fontColor: { kind: 'color', label: 'Text colour' },
 };
 
+/** A whole text bold, italic or underlined (also a text style's: on a box and on words). */
+export const TEXT_MARKS = {
+    bold: { kind: 'yesno', label: 'Bold' },
+    italic: { kind: 'yesno', label: 'Italic' },
+    underline: { kind: 'yesno', label: 'Underlined' },
+};
+
 // ---------- colour parameters ----------
 // Every element parameter that is a colour (#hex, @palette/40, a formula):
 // the palette follows them, colour formulas paint them, the colour picker
@@ -118,6 +125,8 @@ export function glSpecOf(lang) {
         readVersionBody: lang.readVersionBody,
         shareFromVersion: lang.shareFromVersion,
         directive: lang.directive,
+        // its other settings kept in this property (a component's arguments: { title: 'Results' })
+        args: lang.args,
         omit: lang.omit,
         afterParse: lang.afterParse,
     };

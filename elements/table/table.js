@@ -27,12 +27,14 @@ import { linkedCopies } from '../../core/projectLinks.js';
 import { refreshLinkedTables } from '../../core/linkedFiles.js';
 import { state, pyApi, forEachElementDeep } from '../../core/state.js';
 import { clickedWord, selectWord } from '../clickedWord.js';
+import { liveEdit, liveSource, liveStop } from '../../editor-core/liveText.js';
 import { colorField } from '../host.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { TableLang, STYLE_KEYS, splitRow, rowsOf, stylesOf } from './table.lang.js';
 import { TableRender, buildTable, colCount, shares, findStyle, cellStyle, formatNumber } from './table.render.js';
 import { renderContext } from '../../core/renderContext.js';
 import { escapeHtml } from '../../core/render.js';
+import { styleNames } from '../../core/defaults.js';
 import { fontOptions } from '../text/text.js';
 import { busy } from '../host.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
@@ -88,7 +90,8 @@ function commitCell(domEl, el) {
     if (cell) {
         const r = Number(cell.dataset.r) - 1;
         const c = Number(cell.dataset.c) - 1;
-        if (rowsOf(el)[r]) el.rows[r][c] = cell.innerText.replace(/\n$/, '');
+        if (rowsOf(el)[r]) el.rows[r][c] = liveSource(cell).replace(/\n$/, '');
+        liveStop(cell);
     }
     domEl.classList.remove('editing-mode');
     delete domEl.dataset.editingCell;
@@ -106,8 +109,6 @@ function editCell(domEl, el, r, c, word = null) {
     buildTable(domEl, el, renderContext('canvas'), { editing: [r, c], active: activeCell.get(el.id) });
     const cell = domEl.querySelector('.gl-cell-editing');
     if (!cell) return;
-    cell.focus();
-    selectWord(cell, word); // the double-clicked word, else the caret at the end
     const rows = rowsOf(el);
     const move = (dr, dc, grow) => {
         commitCell(domEl, el);
@@ -123,10 +124,6 @@ function editCell(domEl, el, r, c, word = null) {
         if (nr < 1) nr = 1;
         editCell(domEl, el, nr, nc);
     };
-    cell.addEventListener('input', () => {
-        rows[r - 1][c - 1] = cell.innerText;
-        commit();
-    });
     cell.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             e.preventDefault();
@@ -151,6 +148,10 @@ function editCell(domEl, el, r, c, word = null) {
             }
         }, 0);
     });
+    // its source, shown as it looks (editor-core/liveText.js); after the keys above (Enter: the next row)
+    liveEdit(cell, (rows[r - 1] && rows[r - 1][c - 1]) || '', (source) => { rows[r - 1][c - 1] = source; commit(); });
+    cell.focus();
+    selectWord(cell, word); // the double-clicked word, else the caret at the end
 }
 
 // ---------- rows and columns ----------
@@ -659,6 +660,14 @@ const TableElement = {
                     ${btn('clearStyle', '', '✕', `Clear the style of the ${scopeName}`)}
                 </div>
             </div>
+            ${styleNames('text').length ? `
+            <div class="prop-group">
+                <label title="A text style of the project (Project settings → Styles): its font, size, colour… on the ${scopeName}">Text style</label>
+                <select class="prop-control" data-table-style="style">
+                    <option value="">none</option>
+                    ${styleNames('text').map(n => `<option value="${escapeHtml(n)}" ${st.style === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+                </select>
+            </div>` : ''}
             <div class="prop-row">
                 <div class="prop-group">
                     <label>Text colour</label>

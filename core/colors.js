@@ -17,6 +17,7 @@
 
 import { mergePalettes } from './theme.js';
 import { state } from './state.js';
+import { isGradient, gradientColors, mapGradientColors } from './background.js';
 
 /** Color properties of elements (shown with the color picker): what the element languages say (core/gl/elements.js). */
 export { COLOR_PARAMS as COLOR_KEYS } from './gl/elements.js';
@@ -79,6 +80,7 @@ export function baseToHex(base, p = state) {
 /** CSS color for a color value (theme colors and opacity resolved). */
 export function resolveColor(value, p = state) {
     if (value === undefined || value === null || value === '') return value;
+    if (isGradient(value)) return mapGradientColors(value, c => resolveColor(c, p));
     const { base, alpha } = parseColor(value);
     if (base === 'transparent' || base === 'none') return base;
     if (!base.startsWith('@') && alpha >= 100) return base; // plain color (or other CSS)
@@ -117,10 +119,19 @@ function forEachColorRef(fn) {
     Object.values(state.styles || {}).forEach(byName => Object.values(byName || {}).forEach(visitProps));
 }
 
+/** The colours in a colour value: itself, or a gradient's stops. */
+const colorsIn = (v) => (isGradient(v) ? gradientColors(v) : [v]);
+/** The value with fn applied to each of its colours (a gradient's stops). */
+function eachColor(v, fn) {
+    if (!isGradient(v)) return fn(v);
+    const changed = colorsIn(v).some(c => fn(c) !== c);
+    return changed ? mapGradientColors(v, fn) : v; // untouched gradients keep their writing
+}
+
 /** How many color properties use theme color `name`. */
 export function paletteUsage(name) {
     let n = 0;
-    forEachColorRef((obj, k) => { if (parseColor(obj[k]).base === `@${name}`) n++; });
+    forEachColorRef((obj, k) => { if (colorsIn(obj[k]).some(c => parseColor(c).base === `@${name}`)) n++; });
     return n;
 }
 
@@ -128,8 +139,10 @@ export function paletteUsage(name) {
 export function renamePaletteColor(oldName, newName) {
     setPalette(palette().map(p => (p.name === oldName ? { ...p, name: newName } : p)));
     forEachColorRef((obj, k) => {
-        const { base, alpha } = parseColor(obj[k]);
-        if (base === `@${oldName}`) obj[k] = formatColor(`@${newName}`, alpha);
+        obj[k] = eachColor(obj[k], (c) => {
+            const { base, alpha } = parseColor(c);
+            return base === `@${oldName}` ? formatColor(`@${newName}`, alpha) : c;
+        });
     });
 }
 
@@ -139,7 +152,9 @@ export function removePaletteColor(name) {
     setPalette(palette().filter(p => p.name !== name));
     if (!entry) return;
     forEachColorRef((obj, k) => {
-        const { base, alpha } = parseColor(obj[k]);
-        if (base === `@${name}`) obj[k] = formatColor(entry.color, alpha);
+        obj[k] = eachColor(obj[k], (c) => {
+            const { base, alpha } = parseColor(c);
+            return base === `@${name}` ? formatColor(entry.color, alpha) : c;
+        });
     });
 }

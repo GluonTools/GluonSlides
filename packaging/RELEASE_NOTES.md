@@ -1,3 +1,36 @@
+## What's new in 0.6.5
+
+**Imported talks that look like the original.** Import a PowerPoint, Keynote or Slidev talk together with its PDF, and each text is placed where the PDF has its words, with the PDF's font, colour and opacity. On the two talks used for testing, most texts now land within a few pixels of the original.
+- **PowerPoint:** text takes the looks it doesn't set itself from its layout, master and theme, as PowerPoint does. Equations made in PowerPoint, or by Keynote and exported to `.pptx`, become LaTeX with their colours; equations shown as pictures are read as LaTeX. A picture cut into pieces is read as one equation, and plots are left as pictures. Gradients, outlines, dashes and freeform shapes are kept.
+- **Slidev:** `v-mark` marks and highlighted equation rows (`{1|2|all}`) are kept, one build step per click.
+- **References and fonts:** references written in the slides become citations, with their entries in `bibliography.bib`, optionally completed from Crossref. The talk's fonts are copied into the project when their licence allows; a note lists the ones missing.
+- **Keynote with its PowerPoint export:** give the `.key`, the `.pptx` exported from it and the PDF together, and each fills the others' gaps. The `.key` is the main source; the `.pptx` gives the charts and tables Keynote's file doesn't let us read, and the equations kept there as pictures; the PDF places the texts. If the two files are not the same talk, only the `.key` is used, and the import says so.
+- **Quarkdown:** a Quarkdown talk (`.qd`) imports too: its slides and titles, text and math, boxes, rows and columns, sized images, tables, fragments as build steps, speaker notes, the page numbers in a master, and your own `.function`s and `.var`s replaced where they are used. With its compiled PDF each text goes where Quarkdown put it.
+- **Example talks:** *Or try an example* in the import dialog brings a small talk in each format (Beamer, Slidev, Quarkdown, PowerPoint, Keynote, Keynote with its `.pptx` and PDF, PDF), to see what each import gives before trying yours. Each format has its icon, on the start screen's Import button and in the dialog.
+- **What repeats:** when the import is done, you are offered what comes back across the talk. A colour used in many equations can become a macro (`\cblue{…}`), a look given to many words a text style, and a shape with words in it that comes back (a numbered badge, a labelled box) a component whose words and colour change from place to place. Each comes with how many places use it and a name you can change; untick what you'd rather keep as it is.
+
+**The start screen tidies up.** What to do is on the left and the recent projects on the right, with room to see them; the app opens maximized. The **⋯** on a recent project forgets it, or moves its folder to the Trash after asking *Are you sure?* (only a project's own folder, holding nothing but the project's files: never your home or Documents folder, a folder with other things in it, other projects or a git repository, nor a project open in a tab). *Downloaded components* shows the space each downloaded extra takes (PDF import, equations reader, translator and its language models), with a bar each, and removes the ones you no longer need.
+
+**Typing in a box shows how it will look.** Bold, colours, sizes, headings and equations are drawn in place as you type. A part's marks (`**`, `\textcolor`, LaTeX) show only while the cursor is in it, and the `.gl` file keeps them. The box has its own Ctrl+Z, format bar included.
+
+**Styles on words, functions and components.**
+- **Styles on words:** select some words and use the format bar, or write `.style fontColor:@accent fontSize:120% {these words}`. A named text style is called as `.important {these words}`.
+- **Functions:** `.function {highlight}` defines your own command for words, with parameters that can have defaults (`color=@accent`) or be optional (`note?`).
+- **Components:** a `.function` with a frame holds objects, and each copy is written `.card title:Results`, with a field per parameter in the properties panel.
+- **Text styles in more places:** a text style named `h1` … `h6` sets that heading's look, and table rows, cells and plot labels can take a text style.
+- **Pasting:** pasting into another project brings the functions and styles the words use.
+- **Whole boxes:** a box can be bold, italic or underlined as a whole.
+
+**Zoom into a slide.** Ctrl+wheel (or a pinch) zooms around the pointer, Ctrl+= / Ctrl+- step in and out, Ctrl+0 fits again; zoomed, Space+drag or the middle button moves around. A control at the bottom right shows the zoom. Objects that sit close together can now be picked and placed precisely.
+
+**Gradient backgrounds.** A box's or shape's background can be a gradient: the colour picker has a *Gradient* tab where you drag stops on a bar, click to add one, and choose linear or radial and the angle. Stops can be theme colours, which follow a theme change.
+
+- **Ctrl+click on a link** in the source view follows it: to the object, the other file, or the address in the browser.
+- **Printing a page:** its PDF goes on A4 sheets as wide as the page, and an object that would be cut at a sheet's end starts the next sheet.
+- **Fixes:** a PDF exported from Keynote keeps its equations (as pictures; they were dropped). A talk with its own macros no longer freezes on a slide with `\notag` in an `aligned` equation. A macro in `macros.tex` with a colour like `\color{#ff0000}` in it now works (KaTeX took the `#` for a parameter).
+- **Fixes found before the release:** pressing Delete on a gradient stop no longer also deletes the selected object; the import dialog can no longer import twice or open the previous import for new files; a Quarkdown function that calls itself no longer hangs the import; PowerPoint equations with a coloured aligned row or an unusual bracket now show; (Smith 2020a) and (Smith 2020b) stay two references; a failed import no longer blocks its name; a repeating gradient now paints.
+- **File format:** `.gl` files are now written in the short form (`.text …`), format edition 4. This version still reads older files; 0.6.4 and earlier cannot open files saved by this one.
+
 ## What's new in 0.6.4
 
 **Share a talk as a zip.** The new **📦 Zip** button (next to HTML and PDF) puts the project in one `.zip` for a colleague who has GluonSlides: the `.gl` file, the files it links to (a site's pages), and every figure, data file, library, font, `macros.tex` and `bibliography.bib` it uses, so the same talk opens and builds on their computer. Files the talk uses from elsewhere on your computer are copied in. You choose what happens to the copies that follow a file elsewhere (a figure kept in sync with your script's output, a linked table):

@@ -27,6 +27,8 @@
 
 <div id="welcome-view" class="view active">
     <div class="welcome-card">
+      <div class="welcome-columns">
+        <div class="welcome-left">
         <h1>GluonSlides</h1>
         <p>Local Markdown, LaTeX, and Freeform presentation builder with the Gluon (.gl) format.</p>
         <div class="new-doc-row">
@@ -35,9 +37,12 @@
             <button class="btn btn-primary new-doc-btn" data-action="new-project" data-arg="site" title="Ties pages (and talks) together: one export of them all, with a menu and previous / next"><span class="doc-type-icon">⧉</span> New site</button>
         </div>
         <button class="btn btn-secondary" data-action="open-project">📂 Open Project File...</button>
-        <button class="btn btn-secondary" data-action="import-talk">⬇ Import Talk (Beamer, Slidev, PowerPoint, Keynote, PDF)...</button>
+        <button class="btn btn-secondary import-talk-btn" data-action="import-talk" title="">⬇ Import Talk... <span class="format-strip" data-format-strip="20"></span></button>
         <button class="btn btn-secondary" data-action="help" data-arg="tutorial-menu" title="Learn by doing: a presentation, a page or a site that shows what you can do">🎓 Tutorial</button>
         <button class="btn btn-secondary" data-action="open-example" title="A project with a small results file and the script that writes it: run it again and the slides change">📊 Example: results that update</button>
+        <div class="storage-panel" id="storage-panel" hidden></div>
+        </div>
+        <div class="welcome-right">
         <div class="existing-projects">
             <div class="recent-head">
                 <p style="font-size: 12px; margin: 0;">Recent Projects:</p>
@@ -50,26 +55,34 @@
             </div>
             <ul class="project-list" id="project-list"></ul>
         </div>
+        </div>
+      </div>
         <div class="welcome-footer" id="welcome-footer"></div>
     </div>
 </div>
 
-<!-- Import talk: a Beamer .tex/.zip, a .pptx or a .pdf becomes a new project (ui/importTalk.js) -->
+<!-- Import talk: a Beamer .tex/.zip, Slidev, Quarkdown, a .pptx, a .key or a .pdf becomes a new project (ui/importTalk.js) -->
 <div class="modal-backdrop" id="import-modal">
     <div class="modal" style="width: 520px;">
         <h3>Import a Talk</h3>
-        <p class="prop-hint">A Beamer <strong>.tex</strong>, a Slidev <strong>slides.md</strong>, a PowerPoint <strong>.pptx</strong>, a Keynote <strong>.key</strong> or a <strong>.pdf</strong> becomes a new GluonSlides project.</p>
+        <p class="prop-hint import-formats" data-format-list></p>
         <div class="import-drop" id="import-drop">
             <div class="import-drop-title">Drop the talk here</div>
-            <div class="import-drop-text">The whole <strong>.zip</strong> (as Overleaf downloads it), the <strong>project folder</strong>, or <strong>all its files at once</strong>: a talk split over several .tex or .md files is fine, the main one is found. Add the <strong>compiled PDF</strong> too and it is used to check the layout.</div>
+            <div class="import-drop-text">The whole <strong>.zip</strong> (as Overleaf downloads it), the <strong>project folder</strong>, or <strong>all its files at once</strong>: a talk split over several .tex or .md files is fine, the main one is found. Add the <strong>compiled PDF</strong> too and it is used to check the layout.<br><strong>Have the talk in several forms? Give them all:</strong> a Keynote <strong>.key</strong> with its <strong>.pptx</strong> and <strong>PDF</strong> exports gives the closest copy (the .key first, the .pptx for what it lacks, the PDF for where the words are).</div>
             <div class="import-drop-buttons">
                 <button class="sidebar-btn" data-action="import-choose-source">📄 Choose Files...</button>
                 <button class="sidebar-btn" data-action="import-choose-source-folder">📁 Choose a Folder...</button>
             </div>
         </div>
+        <div class="import-examples" id="import-examples-row" hidden>
+            <span class="import-examples-label">Or try an example:</span>
+            <div class="import-example-list" id="import-example-list"></div>
+        </div>
         <ul class="import-sources" id="import-source"></ul>
+        <p class="prop-hint" id="import-more-hint" hidden></p>
         <label class="prop-check" id="import-use-pdf-row" hidden><input type="checkbox" id="import-use-pdf" checked> Use the compiled PDF (if there is one) to place things as in the real talk</label>
         <label class="prop-check" id="import-equations-row" hidden title="Pictures of equations (PowerPoint, PDF) become editable LaTeX when the model is sure; check them after. An extra component of about 220 MB, downloaded once."><input type="checkbox" id="import-equations"> Turn pictures of equations into LaTeX</label>
+        <label class="prop-check" id="import-references-row" hidden title="References written in the slides become \cite with entries in bibliography.bib in any case; ticked, each entry is completed from Crossref (journal, volume, pages, DOI). Only the references are sent."><input type="checkbox" id="import-references"> Look up the references online (Crossref)</label>
         <div class="prop-group" id="import-pdf-options" hidden>
             <label>PDF</label>
             <label class="prop-check"><input type="radio" name="import-pdf-mode" value="editable" checked> Editable: text, shapes and images as GluonSlides objects</label>
@@ -276,8 +289,15 @@
             <button class="toolbar-btn pane-btn active" data-action="toggle-pane" data-arg="properties" title="Hide the properties pane (Ctrl+Alt+2)">◨</button>
         </div>
 
-        <div class="workspace" id="workspace-area">
-            <div class="slide-canvas" id="slide-canvas"></div>
+        <div class="workspace-stage">
+            <div class="workspace" id="workspace-area">
+                <div class="slide-canvas" id="slide-canvas"></div>
+            </div>
+            <div class="zoom-control" id="zoom-control" role="group" aria-label="Zoom">
+                <button type="button" data-zoom="out" title="Zoom out (Ctrl+-)" aria-label="Zoom out">−</button>
+                <button type="button" data-zoom="fit" title="Fit the slide to the view (Ctrl+0)" aria-label="Zoom: fit the slide">100 %</button>
+                <button type="button" data-zoom="in" title="Zoom in (Ctrl+=, or Ctrl+wheel)" aria-label="Zoom in">+</button>
+            </div>
         </div>
     </div>
 

@@ -305,7 +305,7 @@ check('opened: a macro of an imported file naming a language the file doesn\'t h
 await app(() => document.dispatchEvent(new CustomEvent('open-project-settings', { detail: { tab: 'versions' } })));
 await page.waitForTimeout(300);
 const notice = await app(() => document.querySelector('.version-undeclared')?.textContent.replace(/\s+/g, ' ') || '');
-check('…Project settings → Versions lists it, where it comes from', /lib\.gl, macro card: ::lang:de/.test(notice) && /Add de to Language/.test(notice) && /Remove from the macro/.test(notice), notice);
+check('…Project settings → Versions lists it, where it comes from', /lib\.gl, component card: ::lang:de/.test(notice) && /Add de to Language/.test(notice) && /Remove from the component/.test(notice), notice);
 await page.click('[data-settings-action="version-add-missing"]');
 await page.waitForTimeout(200);
 const after = await app(async () => ({ values: (await import('/core/state.js')).state.versions[0].values, notice: Boolean(document.querySelector('.version-undeclared')) }));

@@ -69,6 +69,18 @@ function updateProp(propName, value) {
         commit({ redraw: 'canvas' });
         return;
     }
+    if (propName.startsWith('arg:')) { // a component's parameter on its instances (elements/macro/macro.js)
+        const name = propName.slice(4);
+        indices.forEach(idx => {
+            const e = elements[idx];
+            if (!e || e.type !== 'macro') return;
+            e.args = { ...(e.args || {}) };
+            if (String(value ?? '') === '') delete e.args[name]; else e.args[name] = value;
+            if (!Object.keys(e.args).length) delete e.args;
+        });
+        commit({ redraw: 'canvas' });
+        return;
+    }
     if (propName === 'opacity') {
         const o = Math.max(0, Math.min(1, Number(value)));
         indices.forEach(idx => { const e = elements[idx]; if (!e) return; if (value === '' || !(o < 1)) delete e.opacity; else e.opacity = o; });
@@ -243,13 +255,13 @@ function makeMacroSection() {
     return `
         <div class="prop-divider"></div>
         <div class="prop-group">
-            <label>Make Macro</label>
+            <label>Make Component</label>
             <div class="prop-inline">
                 <input type="text" id="make-macro-name" class="prop-control" placeholder="name, e.g. card" spellcheck="false">
                 <button class="btn btn-secondary" data-action="make-macro">🧩 Create</button>
             </div>
             <div class="prop-error" id="make-macro-error"></div>
-            <p class="prop-hint">Saves the selection to macros.gl and replaces it with a reusable instance (Macros menu).</p>
+            <p class="prop-hint">Saves the selection to macros.gl as a component and replaces it with an instance (Components menu).</p>
         </div>`;
 }
 
@@ -357,7 +369,7 @@ propertiesPanel.addEventListener('click', (e) => {
 function editingBanner(group) {
     let text;
     if (group.type === 'macro' && group._session === 'definition') {
-        text = `Editing macro <strong>${escapeHtml(group.ref)}</strong> — changes apply to <strong>every instance</strong>.`;
+        text = `Editing component <strong>${escapeHtml(group.ref)}</strong> — changes apply to <strong>every instance</strong>.`;
     } else if (group.type === 'macro') {
         text = `Editing this instance of <strong>${escapeHtml(group.ref)}</strong> — changes are saved as overrides; other instances are unaffected.`;
     } else {
@@ -383,7 +395,7 @@ function macroChildInfo(group, el) {
     if (group._session === 'definition') {
         return `
             <div class="prop-group">
-                <label>Name in macro (used by ::name overrides)</label>
+                <label>Name in component (used by ::name overrides)</label>
                 <input type="text" class="prop-control" value="${escapeHtml(el.name || '')}" data-prop="name" spellcheck="false">
             </div>`;
     }
@@ -394,12 +406,12 @@ function macroChildInfo(group, el) {
     const changed = o ? [...Object.keys(o.props || {}), ...(o.body !== undefined ? ['text'] : [])] : [];
     return `
         <div class="prop-group">
-            <label>From macro, named</label>
+            <label>From component, named</label>
             <input type="text" class="prop-control prop-readonly" disabled value="::${escapeHtml(el._origin)}">
         </div>
         ${changed.length ? `
             <p class="prop-hint">Overridden here: ${changed.map(escapeHtml).join(', ')}</p>
-            <button class="btn btn-secondary" data-action="reset-override" style="width: 100%;">↺ Reset to macro</button>` : ''}`;
+            <button class="btn btn-secondary" data-action="reset-override" style="width: 100%;">↺ Reset to component</button>` : ''}`;
 }
 
 // ---------- Arrange: align, distribute, layers, lock (core/arrange.js) ----------

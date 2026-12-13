@@ -42,6 +42,7 @@ export const PlotLang = registerElementLang({
         axes: { kind: 'choice', label: 'Axes', values: ['box', 'none', 'zero'], default: 'box' },
         xlabel: { kind: 'text', label: 'x label' },
         ylabel: { kind: 'text', label: 'y label' },
+        labelStyle: { kind: 'text', label: 'Labels\' text style' },
         grid: { kind: 'yesno', label: 'Grid', default: 'yes' },
         legend: { kind: 'yesno', label: 'Legend (layers with a label)', default: 'yes' },
         samples: { kind: 'number', label: 'Samples', min: 2 },

@@ -27,6 +27,7 @@ import { resetSelection } from '../editor-core/session.js';
 import { editorOf, docEditors } from '../editor/docEditor.js';
 import { DEFAULT_DOC_TYPE, getDocType } from '../core/gl/doctypes.js';
 import { EVENT, emit, on } from '../core/events.js';
+import { manageRecent, renderStorage } from './homeManage.js';
 
 /** Macro definitions shaped like slides, so their figures load too. */
 /** Slides whose pictures are read before a project shows (the rest: in the background). */
@@ -81,7 +82,27 @@ function renderRecents(message = null) {
         li.innerHTML = `<span><span class="doc-type-icon" title="${escapeHtml(typeOf(type).kind || type)}">${escapeHtml(typeOf(type).icon || '◇')}</span> <span class="project-item-name">${escapeHtml(r.name || 'Untitled')}</span></span>`
             + `<span class="project-item-path">${escapeHtml(r.path)}</span>`;
         li.addEventListener('click', () => openProjectByPath(r.path));
+        // forget it, or move it to the Trash (ui/homeManage.js)
+        const more = document.createElement('button');
+        more.className = 'project-item-more';
+        more.title = 'Forget or delete this project';
+        more.setAttribute('aria-label', `Forget or delete “${r.name || 'Untitled'}”`);
+        more.textContent = '⋯';
+        more.addEventListener('click', (e) => { e.stopPropagation(); manageRecent(r, initRecents); });
+        li.appendChild(more);
         ul.appendChild(li);
+        // a site: the pages and talks it lists, under it
+        (Array.isArray(r.pages) ? r.pages : []).forEach(pg => {
+            if (!pg || !pg.path) return;
+            const ptype = pg.type || DEFAULT_DOC_TYPE;
+            const sub = document.createElement('li');
+            sub.className = 'project-item project-item-page';
+            sub.dataset.type = ptype;
+            sub.innerHTML = `<span><span class="doc-type-icon" title="${escapeHtml(typeOf(ptype).kind || ptype)}">${escapeHtml(typeOf(ptype).icon || '◇')}</span> <span class="project-item-name">${escapeHtml(pg.name || 'Untitled')}</span>${pg.home ? ' <span class="project-item-home">home</span>' : ''}</span>`
+                + `<span class="project-item-path">${escapeHtml(pg.path)}</span>`;
+            sub.addEventListener('click', () => openProjectByPath(pg.path));
+            ul.appendChild(sub);
+        });
     });
     if (recents.length === 0) {
         const none = all.length && recentFilter !== 'all' ? `No recent ${typeOf(recentFilter).kind || recentFilter}s` : 'No recent projects found';
@@ -123,6 +144,7 @@ export async function initRecents() {
     const projects = await fetchRecents(api);
     if (Array.isArray(projects)) recentProjects = projects;
     renderRecents();
+    renderStorage();
 }
 
 /** A file of a tutorial (in its temporary folder, backend/api.py scratch_folder): not a recent. */

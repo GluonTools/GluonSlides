@@ -4,9 +4,9 @@ There are three kinds of tests. None opens the real app window or needs a projec
 
 | Kind | Where | What it exercises | Run with |
 |---|---|---|---|
-| **Unit (Node)** | `tests/unit/` | The pure core without a browser, in a fraction of a second: the `.gl` format read and written, formulas and variables, plots and the plot results kept, the document's parts an edit's commit compares | `npm run test:unit` |
+| **Unit (Node)** | `tests/unit/` | The pure core without a browser, in a fraction of a second: the `.gl` format read and written, formulas and variables, plots and the plot results kept, the document's parts an edit's commit compares, components, the import's factoring, gradients, typing in a box (its tokens), braces and math spans | `npm run test:unit` |
 | **End-to-end (browser)** | `tests/e2e/` | The editor itself, from a user's point of view: clicking, dragging, typing, menus, the `.gl` text, exports | `npm run test:e2e` |
-| **Backend (Python)** | `tests/backend/` | The Python functions the editor calls through `pywebview.api`: files, figures, fonts, PDF, settings | `npm run test:backend` |
+| **Backend (Python)** | `tests/backend/` | The Python functions the editor calls through `pywebview.api`: files, figures, fonts, PDF, settings, each talk import, the start screen's housekeeping | `npm run test:backend` |
 
 ## Running them
 
@@ -81,7 +81,7 @@ It prints one line per check, `PASS name` or `FAIL name — details`, plus any J
 | `shapes` | Shape variants (rectangle, rounded, ellipse, circle, dot), keeping proportions (locked or Shift), resize from corners of ellipses, toolbar menus |
 | `lines-curves` | Drawing lines/arrows/curves/polygons/freehand, point and corner handles, add/remove points, stroke options, export, strokes scaling in groups |
 | `drawing-tools` | Drawing with human-speed clicks: the preview stays visible and shows every point, double-click/Enter/closing on the first point, no stray clicks |
-| `macros` | Make macro, the Macros menu, overrides (`::name`), hidden/extra elements, editing `macros.gl`, save and reopen, missing library, Detach, loops |
+| `macros` | Components (macros in the code): Make a component, the Components menu, parameters drawn and given in the panel's fields (written back as `.card … title:…`), overrides (`::name`), hidden/extra elements, editing `macros.gl`, save and reopen, missing library, Detach, loops |
 | `site` | The site type: its .gl (lines in order, `.menu`) and the list's edits, the menu (tabs on top with dropdowns for groups, a list on the side with previous / next, none; addresses; in a browser: dropdown on hover and focus, ☰ on a phone, the side list beside the page; a talk's link back), New site, the cards (kinds read from the files, click: the properties pane, double-click: open, drag a page or a section with its pages, the right-click menu, ＋ Section, New page / talk next to the site, remove), links by copying (a card, a tab, an object; pasted on an object, as a button or a text, while typing), the app's Export HTML of the whole site (a folder of files, and one file), and `app.py build site.gl` (`--files`, and one file) |
 | `button` | The button element: its .gl read and written back, added from the Interactive menu, drawn with its label, its panel (Label, Shape), exported focusable with its link and the hover / pressed looks, Enter on it following the link in a deck |
 | `slide-clipboard` | Slides copied, cut and pasted (new ids, glues followed), not while a master is edited, finding an object on a master or on a slide |
@@ -103,7 +103,7 @@ It prints one line per check, `PASS name` or `FAIL name — details`, plus any J
 | `masters` | Master slides: creating and editing one on the canvas, drawn under every slide (canvas, thumbnails, export), fields with each slide's values, `master:none` and several masters, rename/delete, the `.gl` format, undo, slide shortcuts off while editing one |
 | `figures` | Pasting an image (saved into `figures/`, centred, in proportion), copy/paste of objects unaffected, linked figures redrawn when the original changes (periodic check, once per change), the sync option and ↻, figures on master slides loaded |
 | `markdown-math` | Math in text boxes reaches KaTeX untouched by Markdown: `\\` row breaks, `*` and `_` in formulas, math in lists and tables, escaped `\$` (outside and inside math) |
-| `import-talk` | Import Talk dialog (fake backend): file and folder, PDF options only for PDFs, building and opening the project (size, author, steps, sections, notes, masters, macros, bibliography), warnings before opening, the PDF component asked for first (and declining), errors |
+| `import-talk` | Import Talk dialog (fake backend): file and folder, PDF options only for PDFs, the format icons, the example talks, the tip to add a deck's other exports, building and opening the project (size, author, steps, sections, notes, masters, macros, bibliography), texts placed where the talk's PDF has them, warnings before opening (the files locked then, a double click opening once, Close opening as imported), what repeats offered (colour macros, text styles, components; names changed or refused), an aligned with `\notag`, the PDF component asked for first (and declining), errors |
 | `columns` | Columns element: adding it, 60/40 drawing, editing one column (double-click, Tab, Esc, click outside), dragging a divider, presets and column count (text kept), alignment, the `.gl` format (`.column` lines, escaping) read back, Markdown images from the project, export, the project's text font |
 | `tables` | Table element: adding it, editing cells (Tab, Enter, Esc, a row added past the end), picking a cell, rows and columns, row / column / cell styles, number formats, borders and stripes, column widths, the `.gl` format (escaped `|`, line breaks) read back, CSV import, a linked CSV that changes, unlinking, pasting spreadsheet cells, export |
 | `open-file` | Started with a `.gl` file (double-click): the page asks the backend for it and opens the project; without one the start screen stays |
@@ -119,6 +119,19 @@ It prints one line per check, `PASS name` or `FAIL name — details`, plus any J
 | `choice-files` | A choice's options from a file (a CSV's header or a column's values, a JSON's keys), a plot's column picked by a variable (`y:"=run"`), names picked by others in formulas and text (`results[opt].acc`) |
 | `circles` | Circles by centre and radius (`kind:circle`, `cx` / `cy` / `r`): drawn from them, growing about the centre when `r` follows a slider, moved and resized by their centre and radius; a slider starting outside its range starts at the nearest end |
 | `colorkey` | The colour key (`elements/colorkey`) and colour formulas: keys and their colours, its variable (`runcol.adam`, `runcol.shown`), the clickable legend, plots and objects coloured by it, `palette()` and `cmap()`; the panel, the .gl, the export |
+| `caches` | The drawing caches (`core/caches.js`): thumbnails, typeset texts, plots and pictures kept; turned off and on (Ctrl+K), remembered; what invalidates them (`core/events.js`) |
+| `edits` | An edit committed (`editor-core/edits.js`): what changed found by comparing, one undo step per change, the redraw asked (a panel being typed in kept) |
+| `export-paths` | An exported HTML names no path of the computer it was made on (pictures and data embedded, links to originals left out) |
+| `functions` | Functions (`.function {name}`, `core/inlineCalls.js`): called on words by name or in order, from the project or a library, written back as typed; the source view colours, suggests and goes to them |
+| `inline-styles` | Styles on words (`.style key:value {…}`, named text styles): drawn as spans with variables, math and Markdown inside; on a whole box; headings, table parts and plot labels taking text styles; the export |
+| `live-preview` | Typing in a box shows the words' look (bold, colours, sizes, headings, equations typeset), their marks only where the cursor is; the box's own Ctrl+Z; the format bar's fonts |
+| `live-fixes` | Small things the live engine and the format get right: hidden connectors, a script plot's title, reversed axis limits, a slider's range |
+| `share-zip` | 📦 Share as a zip: the dialog, what is written (no path of this computer, outside files copied in, fonts), links to originals removed or made relative |
+| `short-elements` | Elements written by their type alone (`.text …`): a talk written so opens; the source view finds and colours them |
+| `slide-starts` | Inputs start where their slide sets them at each visit: on the canvas, thumbnails and the exported HTML |
+| `source-menu` | The source view's right-click menu: Open a project file or its folder |
+| `home-manage` | The start screen's housekeeping (`ui/homeManage.js`, fake backend): ⋯ forgets a recent or moves its folder to the Trash after "Are you sure?" (folder, files, size; a refusal said), the dialog's focus; Downloaded components with their sizes and bars, removed after asking; the Import button's format icons |
+| `zoom` | Zooming into the slide (`editor/zoom.js`): Ctrl + wheel around the pointer, the workspace scrolling, objects dragged and clicked at that zoom (handles their size), Space + drag and the middle button moving the view, Ctrl + = / - / 0 and the control, Ctrl + wheel never zooming the window, another slide size fitting again, a page without zoom |
 | `connectors` | Lines attached to shapes (`core/connectors.js`): ends following their shapes, straight / curved / elbow routes, attaching and detaching by dragging an end, pasted shapes keeping their connector |
 | `data-drop` | A CSV or JSON dropped on a slide (`ui/dataDrop.js`): a table, a plot (wide or long format, with a choice while presenting) or a choice; nothing copied until chosen; Enter repeats the last kind; dropped on a plot: a layer |
 | `definitions` | Variables written as `.name = expression`: values, computations, records as dotted names, `keys()`, `res[pick]`; `.name` in text; the "did you mean" hint; the round trip; Project settings → Variables; the export |
@@ -208,6 +221,14 @@ Plain Python `unittest` tests that call the backend modules directly, in tempora
 | Slidev import | a small deck (`fixtures/slidev/`): included pages, hidden slides, separators, KaTeX macros, cover background, title and notes, MDC spans, grids and two-cols as columns, tables, clicks as steps (also in a grid), absolute boxes and arrows placed exactly, from a `.zip` |
 | PowerPoint import | a deck built by `pptx_fixture.py` (python-pptx): size and metadata, layouts as masters with their shapes, background, sections, notes, bullets/numbering/formatting/links, shapes, lines, tables, groups, pictures, click animations as steps |
 | PDF import | a PDF built by `pdf_fixture.py` (PyMuPDF; skipped without it): text runs, colours, sizes, shapes, ellipse, line, math and dense drawings as pictures, the master with logo and page numbers, overlay pages merged into steps, the other two modes |
+| Keynote import | a `.key` written by the test (its archive's objects): slides, texts, shapes, pictures, indented paragraphs; with its `.pptx` export: gaps filled from the `.pptx`, another talk's `.pptx` ignored |
+| Quarkdown import | a small `.qd` talk: page breaks, titles, math, variables, the talk's own functions (one calling itself expanded once), boxes, rows, fragments as steps, notes, the master with page numbers, includes, unknown functions kept; a `.text` line in a paragraph, two sizes on a line, a zipped folder |
+| PowerPoint details | text looks inherited from layout, master and theme; freeforms as paths, gradients, outlines, dashes; Office math (OMML) as LaTeX that KaTeX reads |
+| Talk's PDF | texts placed where the compiled PDF has their words, colours, fonts and opacity; Slidev with its PDF (highlighted rows, v-marks); fonts copied when their licence allows; equations from pictures; STIX fonts as equations |
+| References | references written in slides become `\cite` and BibTeX entries (two works of one year kept apart), Crossref only completing the same work |
+| Import sources | which file is the talk among several files, folders and zips; the formats' tables agree (backend and page); a failed import leaves no folder |
+| Examples | each example talk of the import dialog imports |
+| Storage | a recent forgotten; a project's own folder moved to the Trash, any other refused (home, standard folders, other projects, a git repository, anything a project does not hold); the downloaded components measured and removed |
 | Extras | the PDF component download: a wrong file is refused (nothing installed), a pinned wheel per system matching `uv.lock` |
 | Tables (CSV) | delimiters and quoting, reading, linking into `data/`, refreshing a changed original |
 | Presenter view | the audience window: which screen it goes to, full screen or not, messages both ways, closing (pywebview faked) |

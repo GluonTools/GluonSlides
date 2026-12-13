@@ -105,9 +105,59 @@ check('the source view colours a call\'s name (also at a line start, after its e
 check('"." in a text suggests .style and the text styles', src.dot.some(d => d.startsWith('.style ')) && src.dot.some(d => d.startsWith('.important {')), src.dot);
 check('after ".style fo": the settings (fontFamily:, fontSize:, fontColor:)', ['fontFamily:', 'fontSize:', 'fontColor:'].every(k => src.keys.includes(k)), src.keys);
 
-// the format bar: larger / smaller words (one .style, its size changed), the text styles and functions, ✕
+// (the source view closed: what was typed there is applied now, not under the checks below)
 await app(async () => { const m = await import('/editor/inspector/index.js'); if (m.isGlInspectorOpen()) m.toggleGlInspector(); });
-const barText = () => app(() => document.querySelector('#slide-canvas .element-text').innerText);
+await page.waitForTimeout(800);
+
+// bold / italic / underline on a whole box: a text style's (style:important), the box's own
+const boxes = await app(async () => {
+    const { state } = await import('/core/state.js');
+    const { setStyleValue } = await import('/core/defaults.js');
+    const { exportElementMarkup } = await import('/core/render.js');
+    setStyleValue('text', 'important', 'underline', 'yes');
+    state.slides[0].elements = [
+        { type: 'text', id: 11, x: 100, y: 100, width: 600, height: 100, content: 'styled box', style: 'important' },
+        { type: 'text', id: 12, x: 100, y: 300, width: 600, height: 100, content: 'own marks', italic: 'yes', bold: 'no', style: 'important' },
+    ];
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
+    await new Promise(res => setTimeout(res, 200));
+    const look = (id) => { const c = getComputedStyle(document.querySelector(`#slide-canvas [data-element-id="${id}"]`)); return [c.fontWeight, c.fontStyle, c.textDecorationLine]; };
+    return { a: look(11), b: look(12), html: exportElementMarkup(state.slides[0].elements[0]) };
+});
+check('a text style\'s bold and underline on a whole box', Number(boxes.a[0]) >= 700 && boxes.a[2] === 'underline', boxes.a);
+check('the box\'s own italic, and bold:no over its style', boxes.b[1] === 'italic' && Number(boxes.b[0]) < 700, boxes.b);
+check('…in the HTML export too', /font-weight:bold;[^"]*text-decoration:underline/.test(boxes.html), boxes.html.slice(0, 300));
+
+// headings, table parts and plot labels taking a text style
+const parts = await app(async () => {
+    const { state } = await import('/core/state.js');
+    const { createStyle } = await import('/core/defaults.js');
+    const { exportElementMarkup } = await import('/core/render.js');
+    const { markdownCss } = await import('/core/markdownStyle.js');
+    createStyle('text', 'h2', { fontColor: '#ff0000', italic: 'yes' });
+    createStyle('text', 'label', { fontColor: '#00aa00', bold: 'yes' });
+    state.slides[0].elements = [
+        { type: 'text', id: 21, x: 100, y: 100, width: 800, height: 300, content: '## A heading\n\nand words' },
+        { type: 'table', id: 22, x: 100, y: 450, width: 800, height: 200, rows: [['a', 'b'], ['c', 'd']], styles: [{ scope: 'row', index: 2, props: { style: 'label', italic: 'yes' } }] },
+        { type: 'plot', id: 23, x: 1000, y: 100, width: 800, height: 600, code: '.curve\ny = x', xlabel: 'time', labelStyle: 'label' },
+    ];
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
+    await new Promise(res => setTimeout(res, 400));
+    const cs = (sel) => { const n = document.querySelector(sel); if (!n) return null; const c = getComputedStyle(n); return [c.color, c.fontStyle, c.fontWeight]; };
+    return {
+        h2: cs('#slide-canvas [data-element-id="21"] h2'),
+        cell: cs('#slide-canvas [data-element-id="22"] td[data-r="2"][data-c="1"]'),
+        label: cs('#slide-canvas [data-element-id="23"] .gl-plot-label'),
+        css: markdownCss(state),
+        exported: exportElementMarkup(state.slides[0].elements[2]),
+    };
+});
+check('a text style named h2: ## headings take it', parts.h2 && parts.h2[0] === 'rgb(255, 0, 0)' && parts.h2[1] === 'italic' && /h2\{[^}]*color:#ff0000/.test(parts.css), [parts.h2, parts.css]);
+check('a table row with style:label (its own italic over it)', parts.cell && parts.cell[0] === 'rgb(0, 170, 0)' && Number(parts.cell[2]) >= 700 && parts.cell[1] === 'italic', parts.cell);
+check('a plot\'s labelStyle: its labels take the style, in the export too', parts.label && parts.label[0] === 'rgb(0, 170, 0)' && /gl-plot-label[^>]*color:#00aa00/.test(parts.exported), [parts.label, parts.exported.slice(0, 200)]);
+
+// the format bar: larger / smaller words (one .style, its size changed), the text styles and functions, ✕
+const barText = () => app(async () => (await import('/editor-core/liveText.js')).liveSource(document.querySelector('#slide-canvas .element-text')));
 const selectAll = async (content) => {
     await app(async (content) => {
         const { state } = await import('/core/state.js');
@@ -126,7 +176,7 @@ await selectAll('big words');
 const named = await app(() => [...document.querySelectorAll('.format-bar .format-named')].map(b => b.dataset.call));
 await press('[data-size="1"]');
 const larger = await barText();
-check('the format bar lists the text styles and functions', JSON.stringify(named) === '["important","boxed"]', named);
+check('the format bar lists the text styles and functions', JSON.stringify(named) === '["important","h2","label","boxed"]', named);
 check('A+: .style fontSize:120% {…}', larger.trim() === '.style fontSize:120% {big words}', larger);
 await page.keyboard.press('Escape');
 await selectAll('.style fontSize:120% bold:yes {big words}');

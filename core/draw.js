@@ -17,6 +17,7 @@
 //   rx.colorKeyEntries(el)  a colour key's [{ key, color }]
 //   rx.color(v)  a colour value as CSS (#hex, @palette/40, …)
 //   rx.font(family)  the CSS font stack of a font family
+//   rx.wordStyle(name)  a text style's settings on words as CSS ('': none) — headings, cells, labels
 //   rx.markdown(node, text)  fills node with the text drawn (Markdown,
 //                maths, citations, fields, variables, text commands)
 //   rx.markdownHtml(text)  the same as an HTML string
@@ -72,6 +73,24 @@ export function getVJustify(el) {
 
 export function textElementClass(el) {
     return `element-text align-${getHAlign(el)}`;
+}
+
+/** A text's bold / italic / underline as CSS properties ({ fontWeight, fontStyle, textDecoration }: '' when not set). */
+export function textMarks(el) {
+    const v = (k) => String(el[k] ?? '').toLowerCase();
+    const on = (k) => (v(k) === 'yes' ? true : v(k) === 'no' ? false : null);
+    const pick = (k, yes, no) => (on(k) === true ? yes : on(k) === false ? no : '');
+    return {
+        fontWeight: pick('bold', 'bold', 'normal'),
+        fontStyle: pick('italic', 'italic', 'normal'),
+        textDecoration: pick('underline', 'underline', 'none'),
+    };
+}
+
+/** textMarks as a style attribute's text ("font-weight:bold;"…). */
+export function textMarksCss(el) {
+    const m = textMarks(el);
+    return (m.fontWeight ? `font-weight:${m.fontWeight};` : '') + (m.fontStyle ? `font-style:${m.fontStyle};` : '') + (m.textDecoration ? `text-decoration:${m.textDecoration};` : '');
 }
 
 export function applyAlignmentStyles(domEl, el) {

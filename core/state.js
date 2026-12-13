@@ -194,6 +194,9 @@ export function findElementPath(slide, id) {
 
 // ---------- LaTeX macros ----------
 
+// A # not followed by a digit or another # is a colour's (\color{#ff0000}), not a parameter: doubled for KaTeX
+const literalHashes = (body) => body.replace(/##|#(?![1-9])/g, '##');
+
 export function parseTexMacros(texText) {
     const macros = {};
     const lines = (texText || '').split('\n');
@@ -201,14 +204,20 @@ export function parseTexMacros(texText) {
         line = line.trim();
         if (!line || line.startsWith('%') || line.startsWith('\\usepackage')) continue;
 
-        const ncMatch = line.match(/\\newcommand\{\s*(\\[a-zA-Z]+)\s*\}(?:\[(\d+)\])?\s*\{([\s\S]*)\}/);
+        // \newcommand{\x}…, \newcommand\x…, \renewcommand, \newcommand*
+        const ncMatch = line.match(/\\(?:re)?newcommand\*?\s*(?:\{\s*(\\[a-zA-Z]+)\s*\}|(\\[a-zA-Z]+))(?:\[(\d+)\])?\s*\{([\s\S]*)\}/);
         if (ncMatch) {
-            macros[ncMatch[1]] = ncMatch[3].trim();
+            macros[ncMatch[1] || ncMatch[2]] = literalHashes(ncMatch[4].trim());
+            continue;
+        }
+        const opMatch = line.match(/\\DeclareMathOperator(\*?)\s*\{\s*(\\[a-zA-Z]+)\s*\}\s*\{([\s\S]*)\}/);
+        if (opMatch) {
+            macros[opMatch[2]] = `\\operatorname${opMatch[1]}{${opMatch[3].trim()}}`;
             continue;
         }
         const defMatch = line.match(/\\def\s*(\\[a-zA-Z]+)\s*\{([\s\S]*)\}/);
         if (defMatch) {
-            macros[defMatch[1]] = defMatch[2].trim();
+            macros[defMatch[1]] = literalHashes(defMatch[2].trim());
         }
     }
     return macros;

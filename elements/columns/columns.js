@@ -17,6 +17,7 @@
 
 import { state } from '../../core/state.js';
 import { clickedWord, selectWord } from '../clickedWord.js';
+import { liveEdit, liveSource, liveStop } from '../../editor-core/liveText.js';
 import { colorField } from '../host.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { ColumnsLang, columnsOf } from './columns.lang.js';
@@ -42,7 +43,9 @@ function commitColumn(domEl, el) {
     const editing = domEl.querySelector('.gl-column-editing');
     if (editing) {
         const i = Number(editing.dataset.column);
-        const text = editing.querySelector('.gl-column-text').innerText.replace(/\n$/, '');
+        const box = editing.querySelector('.gl-column-text');
+        const text = liveSource(box).replace(/\n$/, '');
+        liveStop(box);
         if (columnsOf(el)[i]) columnsOf(el)[i].content = text;
     }
     domEl.classList.remove('editing-mode');
@@ -56,12 +59,10 @@ function startEditing(domEl, el, i, word = null) {
     buildColumns(domEl, el, renderContext('canvas'), { editing: i });
     const box = domEl.querySelector('.gl-column-editing .gl-column-text');
     if (!box) return;
+    // its source, shown as it looks (editor-core/liveText.js)
+    liveEdit(box, columnsOf(el)[i].content || '', (source) => { columnsOf(el)[i].content = source; commit(); });
     box.focus();
     selectWord(box, word); // the double-clicked word, else the caret at the end
-    box.addEventListener('input', () => {
-        columnsOf(el)[i].content = box.innerText;
-        commit();
-    });
     box.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             e.preventDefault();

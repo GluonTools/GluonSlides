@@ -8,10 +8,10 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 - [Directives](#directives)
   - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.version`](#version) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [`.function`](#function) · [Variables: `.name = …`, `.vars`](#variables)
   - [`.master`](#master) · [`.section`](#section) · [`.slide`](#slide) · [`.notes`](#notes)
-  - [Elements: `.<type>`](#elements-type) · [`.define` and `.macro.<name>`](#define-and-macroname)
+  - [Elements: `.<type>`](#elements-type) · [Components: `.function` with a frame, `.<name>`](#components-function-with-a-frame-name)
 - [Parameters every element has](#parameters-every-element-has)
 - [Colours](#colours)
-- [Element types](#element-types): [text](#text) · [shape](#shape) · [figure](#figure) · [path](#path-lines-curves-polygons-connectors) · [columns](#columns) · [table](#table) · [group](#group) · [macro instance](#macro-instance)
+- [Element types](#element-types): [text](#text) · [shape](#shape) · [figure](#figure) · [path](#path-lines-curves-polygons-connectors) · [columns](#columns) · [table](#table) · [group](#group) · [component instance](#component-instance)
 - [What goes in text](#what-goes-in-text)
 - [Writing `.gl` files from a script](#writing-gl-files-from-a-script)
 
@@ -20,7 +20,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 ```gl
 # Gluon slide project — saved by GluonSlides
 .import {macros.gl}
-.project {My Talk} type:slides glversion:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20 author:"Ada Lovelace" date:today
+.project {My Talk} type:slides glversion:4 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20 author:"Ada Lovelace" date:today
 .palette primary:#1d4ed8 accent:#f59e0b dark:#0f172a light:#f1f5f9
 .defaults.text fontFamily:"EB Garamond" fontSize:36 fontColor:@dark
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left
@@ -55,7 +55,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 | `Deck.gl` | the project: everything below the slides is referenced from here |
 | `macros.tex` | LaTeX macros (`\newcommand`) used in math and text |
 | `bibliography.bib` | BibTeX entries for `\cite` |
-| `macros.gl` | reusable components (`.define` blocks), imported with `.import {macros.gl}` |
+| `macros.gl` | reusable components (`.function {name} width:… height:…` blocks), imported with `.import {macros.gl}` |
 | `layouts.gl` | slide layouts (`.layout` blocks), imported with `.import {layouts.gl}` ([layouts](layouts.md)) |
 | `figures/` | pictures used by figures and Markdown images (copies of the originals) |
 | `data/` | copies of linked CSV files (tables) and variable files (`.vars`) |
@@ -67,7 +67,7 @@ Paths in the `.gl` file (`filePath`, `.data`, `.import`, `![](…)`) are relativ
 
 **Lines.** Every line that starts with `.` in the first column is a directive: `.name.subtype {argument} key:value key:value …`. Lines indented under a directive are its *body*.
 
-**Indentation.** One level is one tab. Two spaces are also accepted for one level, but other widths are not: with four spaces, two are left over, which breaks nested blocks (groups, macros). The app always writes tabs.
+**Indentation.** One level is one tab. Two spaces are also accepted for one level, but other widths are not: with four spaces, two are left over, which breaks nested blocks (groups, components). The app always writes tabs.
 
 **The `{argument}`.** Some directives take one argument in braces: a title, a name or a file. Inside it, `\{`, `\}` and `\\` stand for `{`, `}` and `\`.
 
@@ -77,7 +77,7 @@ Paths in the `.gl` file (`filePath`, `.data`, `.import`, `![](…)`) are relativ
 
 **Comments.** A line starting with `#` is a comment when no element body is open: at the top of the file, and after `.project`, `.palette`, `.style`, `.defaults`, `.section`, `.slide` and `.master` lines, before the next element. Inside a body `#` is text (a Markdown heading).
 
-**Ids.** Slides, masters and elements share one counter. Every id must be a positive whole number, unique in the file. Missing or repeated ids are replaced by new ones when the file is read, and `nextid` is raised above the largest id. Elements inside `.define` blocks have names instead of ids.
+**Ids.** Slides, masters and elements share one counter. Every id must be a positive whole number, unique in the file. Missing or repeated ids are replaced by new ones when the file is read, and `nextid` is raised above the largest id. Elements inside a component's definition have names instead of ids.
 
 **Numbers.** Positions and sizes are in pixels of the slide (1920 × 1080 by default), with the origin at the top-left corner. Decimals are allowed.
 
@@ -90,7 +90,7 @@ Paths in the `.gl` file (`filePath`, `.data`, `.import`, `![](…)`) are relativ
 The header. One per file.
 
 ```gl
-.project {My Talk} type:slides glversion:2 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20
+.project {My Talk} type:slides glversion:4 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20
 
 .slide {One} id:1
 ```
@@ -99,7 +99,7 @@ The header. One per file.
 |---|---|---|---|
 | `{…}` | text | `Untitled Project` | the project's name (`\presentationtitle`) |
 | `type` | `slides` (also `slide`), `page`, `site` | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes); for a page: [`.page`](#page); a site holds none: [`.home`, `.entry`](#site)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
-| `glversion` | `2` | `2` | the edition of the Gluon format the file is written in (so a later GluonSlides can recognise older files); older files write it `version:2`, still read. A GluonSlides refuses a file of an edition newer than it reads, with a message saying to update, instead of reading it wrong (0.6.4 reads up to 3: elements written by their type alone) |
+| `glversion` | `2` to `4` | `2` | the edition of the Gluon format the file is written in (so a later GluonSlides can recognise older files); older files write it `version:2`, still read. A GluonSlides refuses a file of an edition newer than it reads, with a message saying to update, instead of reading it wrong (0.6.4 reads up to 3: elements written by their type alone; 0.6.5 reads 4: components written `.function {card} width:… height:…`, their instances `.card …`) |
 | `width`, `height` | pixels | `1920`, `1080` | slide size |
 | `grid` | pixels, `0` = off | `20` | the editor's snapping grid |
 | `darkmode` | `yes` / `no` | `no` | the editor's dark mode |
@@ -116,7 +116,7 @@ The header. One per file.
 .import {macros.gl}
 ```
 
-Reads another file (a *library*): its macros (`.define`), layouts (`.layout`) and theme (`.palette`, `.markdown`, `.defaults.<type>`, `.style.<type>`). A library holds only those and `.import` lines. The app writes imports above `.project`.
+Reads another file (a *library*): its components and functions (`.function`), layouts (`.layout`) and theme (`.palette`, `.markdown`, `.defaults.<type>`, `.style.<type>`). A library holds only those and `.import` lines. The app writes imports above `.project`.
 
 A **theme library** gives several files one look, e.g. the pages of a site and the talk about them:
 
@@ -153,6 +153,8 @@ Headings in a text's Markdown (`#`, `##` …): their size, times the text's font
 .project {Deck}
 .markdown h1:1.6 h2:1.3 color:@primary
 ```
+
+A [text style](#styletype) named `h1` … `h6` is that heading's look, over the `.markdown` line: its settings on words (`fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic`, `underline`). `.style.text {h2} fontFamily:Montserrat fontColor:@accent italic:yes`.
 
 ### `.version`
 
@@ -258,16 +260,16 @@ A block naming a version the project doesn't declare, or a value it doesn't have
 		| Nôtre | 0.1 |
 ```
 
-**A macro's parts** are translated inside the instance's override: the part's text, then its blocks one level in. The part keeps its own text if none is given before the blocks.
+**A component's parts** are translated inside the instance's override: the part's text, then its blocks one level in. The part keeps its own text if none is given before the blocks.
 
 ```gl
 .project {Talk}
 .version {lang} label:Language values:en,fr
-.define {card} width:900 height:600
+.function {card} width:900 height:600
 	.text name:title x:0 y:0 width:900 height:120
 		Title
 .slide {Results} id:1
-.macro.card id:8 x:100 y:100 width:900 height:600
+.card id:8 x:100 y:100 width:900 height:600
 	::title
 		Results
 		::lang:fr
@@ -344,11 +346,11 @@ A named style (letters, digits, `-`, `_`; starting with a letter), used by eleme
 
 The order of precedence: the element's own value, then its style, then `.defaults`, then the built-in look.
 
-A text style is also used on words inside a text, called by its name: `.title {these words}` (see [What goes in text](#what-goes-in-text)). On words a style sets `fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic` and `underline` (`bold:yes`; these three act on words only, for now); the box settings (alignment, borders) stay the box's.
+A text style is also used on words inside a text, called by its name: `.title {these words}` (see [What goes in text](#what-goes-in-text)). On words a style sets `fontFamily`, `fontSize`, `fontColor`, `bg`, `bold`, `italic` and `underline` (`bold:yes`); the box settings (alignment, borders) stay the box's.
 
 ### `.function`
 
-A function: words written once and used in any text by its name, with parameters, as in [Quarkdown](https://quarkdown.com/wiki/declaring-functions/). The first indented line names its parameters and ends with `:` (`:` alone for none); the lines after it are its body, where `.name` is a parameter's value. In a project file or a library (`.import`).
+A function: words written once and used in any text by its name, with parameters, as in [Quarkdown](https://quarkdown.com/wiki/declaring-functions/). The first indented line names its parameters and ends with `:` (`:` alone for none): `color=@accent` gives one a default, `note?` makes one optional (empty when not given), and a default with spaces is quoted (`label="two words"`). The lines after it are its body, where `.name` is a parameter's value. In a project file or a library (`.import`).
 
 ```gl
 .project {Deck}
@@ -505,28 +507,29 @@ An element of a slide or master is written by its type: `.text`, `.shape`, `.fig
 
 The longer form `.element.text …` (written up to 0.6.4, files of edition 2) is read the same, and written again in the short form when the file is saved. A file in the short form (edition 3) opens in 0.6.4 and later; 0.6.3 and earlier can't read it. An element of a type the app doesn't know is kept as it is, written `.element.<type>` with its parameters unchanged.
 
-### `.define` and `.macro.<name>`
+### Components: `.function` with a frame, `.<name>`
 
-A reusable component (a *macro*): `.define {name} width:W height:H` holds elements laid out in a W × H frame. Its elements have a `name` (unique within it) instead of an id.
+A reusable component: a [function](#function) whose line gives a frame, `.function {name} width:W height:H`, holds elements laid out in a W × H frame instead of words. Its first indented line names its parameters, as a function's does (`color=#e0f2fe` a default, `note?` optional; no line when it has none); its elements have a `name` (unique within it) instead of an id, and use a parameter as `.title` in their words and as `bg:.color` in a setting (not in a number: `width:.w` isn't read).
 
 ```gl
 .project {Deck}
-.define {card} width:600 height:400
-	.shape name:frame x:0 y:0 width:600 height:400 radius:24 bg:#e0f2fe
+.function {card} width:600 height:400
+	title color=#e0f2fe:
+	.shape name:frame x:0 y:0 width:600 height:400 radius:24 bg:.color
 	.text name:title x:30 y:20 width:540 height:80 fontSize:40
-		Title
+		\.title
 
 .slide {Results} id:3
-.macro.card id:20 x:100 y:100 width:600 height:400
-.macro.card id:21 x:800 y:100 width:900 height:600
-	::title
-		Results
-	::frame bg:#fee2e2
+.card id:20 x:100 y:100 width:600 height:400 title:Results
+.card id:21 x:800 y:100 width:900 height:600 color:#fee2e2
+	This year
 	.text x:10 y:10 width:200 height:40 fontSize:18
 		Only on this instance
 ```
 
-Definitions can be in the project file or in an imported library. Each instance, `.macro.<name>`, is drawn scaled to its own size, like a group. See [macro instance](#macro-instance) for overrides.
+An instance is written `.<name>`, the component's name, with the parameters it gives after its own (`title:Results`); its words fill the first parameter not given on its line. Definitions can be in the project file or in an imported library. Each instance is drawn scaled to its own size, like a group. See [component instance](#component-instance) for overrides. A parameter's name can't be one of an element's own (`id`, `x`, `name`…), and a component named like a directive or an element type (`slide`, `text`) is placed as `.macro.slide`.
+
+Files of edition 3 and before wrote a component `.define {card} width:600 height:400` (no parameters) and its instances `.macro.card …`; both are read, and written in the new form when the file is saved.
 
 ## Parameters every element has
 
@@ -534,8 +537,8 @@ These come first on an element's line, before the type's own parameters. Only `x
 
 | Parameter | Values | Meaning |
 |---|---|---|
-| `id` | number | unique id (none inside `.define`) |
-| `name` | letters, digits, `-`, `_` | a name: used by macro overrides, by connectors (`{name}`) and by links (`#name`) |
+| `id` | number | unique id (none inside a component's definition) |
+| `name` | letters, digits, `-`, `_` | a name: used by component overrides, by connectors (`{name}`) and by links (`#name`) |
 | `style` | a style's name | the named style it uses |
 | `step` | 2, 3, … | builds: appears at this step of the slide (step 1, from the start, isn't written) |
 | `until` | ≥ `step` | disappears after this step: shown at steps `step`…`until` |
@@ -553,11 +556,11 @@ These come first on an element's line, before the type's own parameters. Only `x
 | `visible` | a formula | a condition on the variables: the element is shown only while it is true (`visible:"=mu > 0"`) |
 | `link` | a target | a click on it goes there (below) |
 
-`bg` and the border parameters are not used by `path`, `group` and macro instances, which don't write them.
+`bg` and the border parameters are not used by `path`, `group` and component instances, which don't write them.
 
 **Formulas.** Any number of an element (`x`, `y`, `width`, `height`, `rotate`, `opacity`, `fontSize`, `borderWidth`, and the element's own numbers) can be a formula of the [variables](#variables), written with `=` first: `x:"=860 + 300*mu"`, `rotate:"=30*mu"`, `width:"=200 + 50*sigma"`. Formulas use Python's syntax and functions, as in plots. The element is drawn with the formula's value; when a slider moves, it moves, turns, grows, fades or shows with it, on the canvas, while presenting and in the exported HTML (where position, size, rotation, opacity, visibility, font size and border width follow; other numbers keep their starting value). Dragging or resizing it in the editor changes the formula's constant (`860 + 300*mu` dragged 40 to the right becomes `900 + 300*mu`).
 
-`step` and `until` count only for a slide's own elements: elements inside a group or a macro appear with it.
+`step` and `until` count only for a slide's own elements: elements inside a group or a component appear with it.
 
 **Links.** `link:` makes an object a link (several objects: group them and link the group); a text links words as Markdown does, `[the method](method.gl#results)`. A target is:
 
@@ -608,6 +611,7 @@ A text box: Markdown, math, fields and text commands. The body is the text.
 | `fontSize` | pixels | `32` (at 1920 wide) | font size |
 | `fontFamily` | a font name (quoted if it has spaces), `sans-serif`, `serif`, `monospace` | `sans-serif` | font |
 | `fontColor` | colour | `#0f172a` (`#f8fafc` in dark mode) | text colour |
+| `bold`, `italic`, `underline` | `yes` / `no` | not set | the whole text bold, italic, underlined |
 | `textAlign` | `left` / `center` / `right` | `center` | horizontal alignment |
 | `verticalAlign` | `top` / `center` / `bottom` | `center` | vertical alignment |
 | `bg`, `borderCol`, `borderWidth`, `borderStyle` | | `transparent`, `transparent`, `0`, `solid` | box |
@@ -630,7 +634,7 @@ Rectangles, rounded rectangles, ellipses, circles and dots. No body.
 | `cx`, `cy`, `r` | pixels | | a circle's centre and radius: a circle is written with these instead of `x`, `y`, `width`, `height` (its box is found from them). A formula for `r` (`r:"=40*s"`) makes it grow about its centre |
 | `radius` | pixels | `0` | corner radius (rectangles) |
 | `lockAspect` | `yes` | | keeps its proportions when resized (dots; circles always do) |
-| `bg` | colour | `#cbd5e1` | fill |
+| `bg` | colour, or a gradient | `#cbd5e1` | fill; a gradient in quotes, as in CSS: `bg:"linear-gradient(90deg, #e69138 0%, #990000 100%)"` (also `radial-gradient(…)`; its stops may be theme colours, `@accent`, `@accent/40`; a text's, a picture's and a table's `bg` take one too) |
 | `borderCol`, `borderWidth`, `borderStyle` | | `#475569`, `2`, `solid` | outline |
 
 ### figure
@@ -686,7 +690,7 @@ Lines, arrows, curves, polylines, freehand strokes, and closed shapes (polygons,
 | `from`, `to` | `<id>@<side>` or `{<name>}@<side>` | | attached ends (connectors, below) |
 | `route` | `straight` / `curved` / `elbow` | `straight` | how a connector goes between its ends |
 
-**Connectors.** A path with `from` and/or `to` is attached to elements of the same slide (or the same group, master or macro definition), including elements inside groups. The end names the element by id (`12`) or, when it has a unique `name`, by `{name}` (`{Model}`). The side is `top`, `right`, `bottom`, `left`, `center`, or `auto`, the side facing the other end (also used when `@side` is left out). The points are recomputed from the elements whenever the slide is drawn, so in a hand-written file they can be anything (`0 0` and `1 1`). If an end's element is gone, the line stays where it was last drawn.
+**Connectors.** A path with `from` and/or `to` is attached to elements of the same slide (or the same group, master or component definition), including elements inside groups. The end names the element by id (`12`) or, when it has a unique `name`, by `{name}` (`{Model}`). The side is `top`, `right`, `bottom`, `left`, `center`, or `auto`, the side facing the other end (also used when `@side` is left out). The points are recomputed from the elements whenever the slide is drawn, so in a hand-written file they can be anything (`0 0` and `1 1`). If an end's element is gone, the line stays where it was last drawn.
 
 ```gl
 .project {Deck}
@@ -767,7 +771,7 @@ Body lines:
 | `.row N …`, `.col N …`, `.cell R,C …` | the style of row N, column N, or the cell in row R, column C (counting from 1) |
 | `\| a \| b \|` | a row of cells |
 
-Style parameters: `bold:yes`, `italic:yes`, `color:<colour>`, `bg:<colour>`, `align:left|center|right`, and, for columns, `format`: `%.2f` (fixed), `%.3e` (scientific), `%.4g` (significant digits), `%d` (whole number), `%.1%` (percent). Formats apply only to cells that are numbers.
+Style parameters: `style:<text style>` (a [text style](#styletype)'s settings on words, the other parameters over it), `bold:yes`, `italic:yes`, `color:<colour>`, `bg:<colour>`, `align:left|center|right`, and, for columns, `format`: `%.2f` (fixed), `%.3e` (scientific), `%.4g` (significant digits), `%d` (whole number), `%.1%` (percent). Formats apply only to cells that are numbers.
 
 Cells hold Markdown and math. In a cell, `|` is written `\|` and a line break `<br>`. The cells are always written, also for a linked table, so the file is complete on its own.
 
@@ -788,7 +792,7 @@ Elements grouped together. The body has the children, one level deeper, in the g
 |---|---|
 | `frameWidth`, `frameHeight` | the size of the frame the children are laid out in (here they are drawn at 2×) |
 
-Children are `.element.*` or `.macro.*` lines; other directives aren't allowed inside a group.
+Children are element lines (and component instances); other directives aren't allowed inside a group.
 
 ### plot
 
@@ -820,6 +824,7 @@ A plot: **layers** drawn on shared axes, computed from formulas and data with th
 | `xticks`, `yticks` | `pi` | numbers | ticks at multiples of π (π/2, π, 3π/2…) |
 | `aspect` | `equal` | | the same unit on x and y (a circle is round); the ranges grow to fit the box |
 | `xlabel`, `ylabel` | text (Markdown and math) | | axis labels |
+| `labelStyle` | a [text style](#styletype)'s name | | the labels' and the title's look |
 | `grid` | `yes` / `no` | `yes` | grid lines |
 | `legend` | `yes` / `no` | `yes` | the legend of the layers that have a `label` |
 | `samples` | number | `400` | points computed per curve (a layer can say its own) |
@@ -1067,26 +1072,27 @@ A scroll stepper, on a page only: a stretch of the page (its box) that counts st
 
 A step starts when its part's top reaches the middle of the window; `p` is 0 when the middle of the window is at the band's top and 1 at its bottom. In the editor its variables follow the canvas's scrolling the same way. On a phone a pinned stepper and what it holds are scaled down as they are; otherwise what it holds is laid out in it, like a card's content.
 
-### macro instance
+### component instance
 
-`.macro.<name>` places an instance of the definition `<name>` (see [`.define`](#define-and-macroname)), scaled to `width` × `height`. Its body has, in this order:
+`.<name>` places an instance of the component `<name>` (see [components](#components-function-with-a-frame-name)), scaled to `width` × `height`; any other `.<word>` at a line's start is one, and a component that isn't defined is drawn as a placeholder. Its line gives the component's parameters by name. Its body has, in this order:
 
-1. **Overrides**, one per element of the definition, addressed by name: `::name key:value …`, optionally followed by an indented body that replaces that element's text (or points). `::name hidden:yes` hides it on this instance.
-2. **Extra elements** that only this instance has: ordinary `.element.*` lines (in the definition's frame).
+1. **Words**: lines filling the component's first parameter not given on the line (a line starting with `.` or `::` is written `\.` / `\::`).
+2. **Overrides**, one per element of the definition, addressed by name: `::name key:value …`, optionally followed by an indented body that replaces that element's text (or points). `::name hidden:yes` hides it on this instance.
+3. **Extra elements** that only this instance has: ordinary element lines (in the definition's frame).
 
 ```gl
 .project {Deck}
-.define {card} width:600 height:400
+.function {card} width:600 height:400
+	title=Title:
 	.shape name:frame x:0 y:0 width:600 height:400 bg:#e0f2fe
 	.text name:title x:30 y:20 width:540 height:80 fontSize:40
-		Title
+		\.title
 	.text name:badge x:450 y:20 width:120 height:50 fontSize:20
 		New
 
 .slide {Results} id:3
-.macro.card id:21 x:800 y:100 width:900 height:600
-	::title
-		Results
+.card id:21 x:800 y:100 width:900 height:600
+	Results
 	::frame bg:#fee2e2
 	::badge hidden:yes
 ```
@@ -1095,12 +1101,12 @@ An override of a name the definition no longer has is shown as a warning in the 
 
 An instance's `tone` (`auto`, `light`, `dark`) says the background behind it to its pictures that have a `fileDark`: all its parts use the same version, chosen from what lies under the instance's centre.
 
-**Built-in macros** come with the app, in every project, and are not written into its files: `powered-by` ("Powered by", the GluonSlides icon and name, linked to the repository; their black or white drawings by the background, `tone`). A project or a library it imports that defines a macro of the same name uses its own. Their pictures are named `gluon:<name>` (no file).
+**Built-in components** come with the app, in every project, and are not written into its files: `powered-by` ("Powered by", the GluonSlides icon and name, linked to the repository; their black or white drawings by the background, `tone`). A project or a library it imports that defines a component of the same name uses its own. Their pictures are named `gluon:<name>` (no file).
 
 ```gl
 .project {Deck}
 .slide {Thanks} id:9
-.macro.powered-by id:30 x:1300 y:740 width:520 height:262 link:https://github.com/agussomacal/GluonSlides
+.powered-by id:30 x:1300 y:740 width:520 height:262 link:https://github.com/agussomacal/GluonSlides
 ```
 
 ## What goes in text
@@ -1108,7 +1114,7 @@ An instance's `tone` (`auto`, `light`, `dark`) says the background behind it to 
 The body of a text box, a column or a table cell:
 
 - **Markdown**: `**bold**`, `*italic*`, lists, headings (`#`), links, `![](figures/plot.png)` images.
-- **Math** with KaTeX: `$…$` inline, `$$…$$` displayed (centred unless the project says `equations:text`). Macros from `macros.tex` work.
+- **Math** with KaTeX: `$…$` inline, `$$…$$` displayed (centred unless the project says `equations:text`). Macros from `macros.tex` work. `\htmlStyle{opacity:0.3}{…}` draws part of an equation faint (only an opacity is accepted there; Slidev's highlighted rows are imported so).
 - **Text commands**: `\textcolor{colour}{…}`, `\highlight{colour}{…}`, `\colorbox{colour}{…}`, `\textbf{…}`, `\textit{…}`, `\emph{…}`, `\underline{…}`, `\texttt{…}`. Colours here may also be CSS / xcolor names (`red`, `ForestGreen`), theme colours (`@accent`) and xcolor mixes (`red!60`, `red!50!blue`). Macros from `macros.tex` whose definition uses these commands work in text too.
 - **Functions**: `.highlight {words}`, a [function](#function) declared in the project or a library: its body, with the words in place of its parameter.
 - **Styles on words**: `.style key:value … {words}`, with `fontFamily`, `fontSize` (a number is pixels like the box's; `120%` or `1.2em` relative to the text around), `fontColor`, `bg` (a highlight), `bold:yes`, `italic:yes`, `underline:yes`; colours as in the text commands. A [text style](#styletype) is called by its name, `.important {words}`, and some of its values may be changed for once: `.important fontColor:@accent {words}`. Calls nest and their words can hold Markdown, math, variables and commands, within a paragraph. The dot goes where a variable's would (at the start, after a space or a bracket); `\.style` is written as it is. A text line starting with a call is written `\.important {…}` in the file (the escape of any body line starting with a dot).

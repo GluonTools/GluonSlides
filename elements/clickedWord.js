@@ -9,6 +9,8 @@
 //   selectWord(box, word);             // that word selected (else the caret at the end)
 // ============================================================
 
+import { liveSource, liveSelect } from '../editor-core/liveText.js';
+
 /** The word under the double-click `e` in `container` (the shown text), and where it is (0–1). */
 export function clickedWord(container, e) {
     let node = null;
@@ -61,11 +63,8 @@ function pointAt(box, n) {
     return last ? [last, last.length] : [box, box.childNodes.length];
 }
 
-/** Selects `clicked.word` in the editable `box` (the occurrence nearest its place), else puts the caret at the end. */
-export function selectWord(box, clicked) {
-    const sel = window.getSelection();
-    const range = document.createRange();
-    const text = box.innerText || '';
+/** Where `clicked.word` is in `text`, the occurrence nearest its place (-1: nowhere). */
+function nearest(text, clicked) {
     let best = -1;
     if (clicked && clicked.word) {
         const target = clicked.at * text.length;
@@ -73,6 +72,22 @@ export function selectWord(box, clicked) {
             if (best < 0 || Math.abs(i - target) < Math.abs(best - target)) best = i;
         }
     }
+    return best;
+}
+
+/** Selects `clicked.word` in the editable `box` (the occurrence nearest its place), else puts the caret at the end. */
+export function selectWord(box, clicked) {
+    if (box.dataset.live) { // shown as it looks (editor-core/liveText.js): found in its source
+        const text = liveSource(box);
+        const at = nearest(text, clicked);
+        if (at >= 0) liveSelect(box, at, at + clicked.word.length);
+        else liveSelect(box, text.length);
+        return;
+    }
+    const sel = window.getSelection();
+    const range = document.createRange();
+    const text = box.innerText || '';
+    const best = nearest(text, clicked);
     if (best >= 0) {
         range.setStart(...pointAt(box, best));
         range.setEnd(...pointAt(box, best + clicked.word.length));

@@ -168,7 +168,7 @@ await page.waitForTimeout(200);
 await page.keyboard.type('slider');
 await page.waitForTimeout(150);
 const kinds = await app(() => [...document.querySelectorAll('.palette-item .palette-kind')].map(k => k.textContent));
-check('…Search: only things to add', kinds.length > 0 && kinds.every(k => k === 'Add' || k === 'Macro'), JSON.stringify(kinds));
+check('…Search: only things to add', kinds.length > 0 && kinds.every(k => k === 'Add' || k === 'Component'), JSON.stringify(kinds));
 await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
 n = await newest();
@@ -176,7 +176,7 @@ check('…the one chosen at the click', n.type === 'slider' && Math.abs(n.x - 20
 await app(async () => (await import('/ui/palette.js')).openPalette('present'));
 await page.waitForTimeout(150);
 const normal = await app(() => [...document.querySelectorAll('.palette-item .palette-kind')].map(k => k.textContent));
-check('…the box opened again by itself: everything', normal.some(k => k !== 'Add' && k !== 'Macro'), JSON.stringify(normal));
+check('…the box opened again by itself: everything', normal.some(k => k !== 'Add' && k !== 'Component'), JSON.stringify(normal));
 await page.keyboard.press('Escape');
 await page.waitForTimeout(100);
 

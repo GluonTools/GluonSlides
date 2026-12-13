@@ -1,12 +1,11 @@
 // ============================================================
-// elements/macro/macro.js — Macro instances (see core/macros.js).
+// elements/macro/macro.js — A component's instances (see core/macros.js).
 //
-//   .macro.card id:20 x:100 y:100 width:900 height:600
-//   	::title                 overrides come first, one per element,
-//   		Results             addressed by the element's name
-//   	::frame bg:#fee2e2
-//   	::badge hidden:yes
-//   	.text x:10 ...  then extra elements (this instance only)
+//   .card id:20 x:100 y:100 width:900 height:600 title:Results
+//   	This year           words: the first parameter not given
+//   	::frame bg:#fee2e2  overrides, one per element,
+//   	::badge hidden:yes  addressed by the element's name
+//   	.text x:10 ...      then extra elements (this instance only)
 //
 // The definition's elements are laid out in its width x height frame
 // and drawn scaled to the instance's size, exactly like a group.
@@ -21,8 +20,8 @@ import { createGroupFrame } from '../group/group.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
 /**
- * A small picture of macro `name` (its definition drawn scaled into a
- * size x size box), used as its icon in the Macros menu.
+ * A small picture of component `name` (its definition drawn scaled into a
+ * size x size box), used as its icon in the Components menu.
  */
 export function macroThumbnail(name, size = 22) {
     const macro = getMacro(name);
@@ -48,7 +47,7 @@ export function macroThumbnail(name, size = 22) {
 // Drawing and editing; what it is in a .gl file: macro.lang.js.
 const MacroElement = {
     lang: MacroLang,
-    label: 'Macro',
+    label: 'Component',
     icon: '🧩',
     className: MacroRender.className,
     category: 'macros',
@@ -70,7 +69,7 @@ const MacroElement = {
     },
 
     typeLabel(el) {
-        return `Macro: ${el.ref}`;
+        return `Component: ${el.ref}`;
     },
 
     // Drawing: macro.render.js; on the canvas, double-click edits the
@@ -103,20 +102,35 @@ const MacroElement = {
             `${overrides} override${overrides === 1 ? '' : 's'}`,
             extras ? `${extras} extra element${extras === 1 ? '' : 's'}` : '',
         ].filter(Boolean).join(' · ');
+        // the component's parameters: what this instance gives each (empty: its default, or nothing)
+        const params = macro?.params || [];
+        const wordsParam = el.text ? params.find(p => !(el.args && p in el.args)) : null;
+        const paramFields = params.map(p => {
+            const fromWords = p === wordsParam;
+            const value = fromWords ? el.text : (el.args?.[p] ?? '');
+            const fallback = macro.defaults && p in macro.defaults ? (macro.defaults[p] || '(empty)') : '';
+            return `
+            <div class="prop-group">
+                <label>${escapeHtml(p)}</label>
+                <input type="text" class="prop-control" data-prop="${fromWords ? 'text' : `arg:${escapeHtml(p)}`}" value="${escapeHtml(value)}"
+                       placeholder="${escapeHtml(fallback)}" title="${fromWords ? 'The instance\'s words' : `Parameter ${escapeHtml(p)}`}">
+            </div>`;
+        }).join('');
         return `
             <div class="prop-divider"></div>
+            ${paramFields}
             <div class="prop-group">
-                <label>Macro</label>
+                <label>Component</label>
                 <input type="text" class="prop-control prop-readonly" disabled value="${escapeHtml(el.ref)} — ${summary}">
             </div>
             ${error ? `<p class="prop-warning">⚠ ${escapeHtml(error)}</p>` : ''}
-            ${missingTargets.length ? `<p class="prop-warning">⚠ Overrides for elements no longer in the macro: ${missingTargets.map(escapeHtml).join(', ')}</p>` : ''}
+            ${missingTargets.length ? `<p class="prop-warning">⚠ Overrides for elements no longer in the component: ${missingTargets.map(escapeHtml).join(', ')}</p>` : ''}
             ${names.length ? `<p class="prop-hint">Elements: ${names.map(n => `<code>${escapeHtml(n)}</code>`).join(' ')}</p>` : ''}
             <div class="prop-stack">
                 <button class="btn btn-secondary" data-action="enter-group" ${error ? 'disabled' : ''}
                         title="Move, restyle, add or delete elements of this instance only (double-click)">✏️ Edit this instance</button>
                 <button class="btn btn-secondary" data-action="edit-macro-definition" ${error ? 'disabled' : ''}
-                        title="Change the macro itself: every instance follows">🧩 Edit definition (all instances)</button>
+                        title="Change the component itself: every instance follows">🧩 Edit definition (all instances)</button>
                 <button class="btn btn-secondary" data-action="goto-macro-definition" ${error ? 'disabled' : ''}>📄 Go to definition (.gl)</button>
                 <button class="btn btn-secondary" data-action="reset-instance" ${overrides + extras === 0 ? 'disabled' : ''}>↺ Reset all overrides</button>
                 <button class="btn btn-secondary" data-action="detach-macro" ${error ? 'disabled' : ''}>Detach (make a group)</button>

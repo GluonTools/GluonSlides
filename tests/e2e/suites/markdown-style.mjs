@@ -2,6 +2,7 @@
 // (# 2, ## 1.5 times the font size) unless .markdown says otherwise; the
 // line read and written, from a library too (under the project's own);
 // in the editor, the export, and Project settings → Defaults → Headings.
+// Lines indented by spaces are words, not code.
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
 
 const browser = await launchBrowser();
@@ -86,6 +87,19 @@ await page.waitForTimeout(300);
 s = await sizes();
 const cleared = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().split('\n').filter(l => l.startsWith('.markdown')));
 check('…↺: back to the default, nothing written', s.h1 === 80 && cleared.length === 0, JSON.stringify([s, cleared]));
+
+// Lines indented by spaces are words, not a block of code (as in the box while typing); ``` … ``` is code
+const indented = await app(async () => {
+    const { buildStaticElement } = await import('/core/render.js');
+    const el = buildStaticElement({ type: 'text', id: 99, x: 0, y: 0, width: 800, height: 300, fontSize: 30,
+        content: 'Ex.\n      Finding\n\n      **Faster** results\n\n```\n**kept**\n```' });
+    document.body.appendChild(el);
+    const r = { strong: [...el.querySelectorAll('strong')].map(n => n.textContent), pre: [...el.querySelectorAll('pre')].map(n => n.textContent.trim()) };
+    el.remove();
+    return r;
+});
+check('lines indented by four spaces are words (their **bold** drawn), not code; ``` stays code',
+    JSON.stringify(indented) === JSON.stringify({ strong: ['Faster'], pre: ['**kept**'] }), JSON.stringify(indented));
 
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));

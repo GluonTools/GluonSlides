@@ -61,13 +61,13 @@ check('definition children named, no ids', card && card.children.map(c => c.name
 check('project imports macros.gl', JSON.stringify(st.imports) === '["macros.gl"]');
 check('selection replaced by one instance', st.els.length === 1 && st.els[0].type === 'macro' && st.els[0].ref === 'card' && st.els[0].x === 100);
 check('instance renders the macro', (await page.$$('#slide-canvas .canvas-element.element-macro .group-child')).length === 2);
-check('properties: Macro: card + Detach', (await page.inputValue('#properties-body input[disabled]')) === 'Macro: card' && await page.$('[data-action="detach-macro"]') !== null);
+check('properties: Component: card + Detach', (await page.inputValue('#properties-body input[disabled]')) === 'Component: card' && await page.$('[data-action="detach-macro"]') !== null);
 
 // 2. Saving writes both files
 await save();
 let f = await files();
-check('Deck.gl imports + uses the macro', /^\.import \{macros\.gl\}\n\.project /m.test(f['/p/Deck/Deck.gl']) && /^\.macro\.card id:\d+ x:100 y:100 width:400 height:300$/m.test(f['/p/Deck/Deck.gl']), (f['/p/Deck/Deck.gl'] || '').split('\n').filter(l => /^\.(import|macro)/.test(l)).join(' | '));
-check('macros.gl has the definition', /^\.define \{card\} width:400 height:300\n\t\.shape name:shape1 x:0 y:0 /m.test(f['/p/Deck/macros.gl'] || ''), (f['/p/Deck/macros.gl'] || '(missing)').split('\n').slice(0, 4).join(' | '));
+check('Deck.gl imports + uses the macro', /^\.import \{macros\.gl\}\n\.project /m.test(f['/p/Deck/Deck.gl']) && /^\.card id:\d+ x:100 y:100 width:400 height:300$/m.test(f['/p/Deck/Deck.gl']), (f['/p/Deck/Deck.gl'] || '').split('\n').filter(l => /^\.(import|card)/.test(l)).join(' | '));
+check('macros.gl has the definition', /^\.function \{card\} width:400 height:300\n\t\.shape name:shape1 x:0 y:0 /m.test(f['/p/Deck/macros.gl'] || ''), (f['/p/Deck/macros.gl'] || '(missing)').split('\n').slice(0, 4).join(' | '));
 
 // 3. Insert from the Macros menu
 await page.click('[data-category="macros"] > .toolbar-btn');
@@ -92,7 +92,7 @@ check('tabs: Project | macros.gl', (await page.$$eval('.gl-inspector-tabs button
 const inst2 = st.els[1].id;
 await page.evaluate((id) => {
     const cm = document.querySelector('.CodeMirror').CodeMirror;
-    const text = cm.getValue().replace(new RegExp(`(\\.macro\\.card id:${id} [^\\n]*)`), '$1\n\t::text1 fontColor:#dc2626\n\t\tResults\n\t::shape1 bg:#fee2e2\n\t::ghost bg:#000000');
+    const text = cm.getValue().replace(new RegExp(`(\\.card id:${id} [^\\n]*)`), '$1\n\t::text1 fontColor:#dc2626\n\t\tResults\n\t::shape1 bg:#fee2e2\n\t::ghost bg:#000000');
     cm.focus(); cm.setValue(text);
 }, inst2);
 await page.keyboard.press('Control+Enter');
@@ -116,7 +116,7 @@ await page.waitForTimeout(100);
 await page.click('.gl-inspector-tabs button[data-file="macros.gl"]');
 await page.waitForTimeout(200);
 const libText = await page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.getValue());
-check('macros.gl tab shows the library', libText.includes('.define {card}'));
+check('macros.gl tab shows the library', libText.includes('.function {card}'));
 await page.evaluate(() => {
     const cm = document.querySelector('.CodeMirror').CodeMirror;
     cm.focus(); cm.setValue(cm.getValue().replace('borderCol:#0369a1 borderWidth:2', 'borderCol:#0369a1 borderWidth:12'));
@@ -201,7 +201,7 @@ const local = await page.evaluate(async () => {
     const text = m.serializeProject().replace(/(\.project [^\n]*\n)/, '$1\n.define {badge} width:100 height:100\n\t.shape name:dot x:0 y:0 width:100 height:100 kind:ellipse bg:#facc15\n');
     const p = m.parseProjectContent(text);
     m.applyProjectData(p);
-    return { src: m.state.macros.badge && m.state.macros.badge.source, keepsLib: !!m.state.macros.card, again: m.serializeProject().includes('.define {badge}') };
+    return { src: m.state.macros.badge && m.state.macros.badge.source, keepsLib: !!m.state.macros.card, again: m.serializeProject().includes('.function {badge} width:100') };
 });
 check('project-local .define (hybrid)', local.src === 'project' && local.keepsLib && local.again, JSON.stringify(local));
 
@@ -222,6 +222,39 @@ const exp = await page.evaluate(async () => {
     return exportElementMarkup({ type: 'macro', ref: 'card', x: 0, y: 0, width: 800, height: 300, overrides: [], extras: [] });
 });
 check('export scales the definition', exp.includes('transform:scale(2, 1)') && exp.includes('#abc'));
+
+// 13. A component with parameters: drawn with each instance's values, a field for each in the panel, written back
+const params = await page.evaluate(async () => {
+    const m = await import('/tests/e2e/page-api.js');
+    const text = `.project {Deck} glversion:4 width:1920 height:1080
+.function {tag} width:400 height:200
+	title color=#e0f2fe note?:
+	.shape name:frame x:0 y:0 width:400 height:200 bg:.color
+	.text name:title x:0 y:0 width:400 height:100
+		\\.title
+.slide {S} id:1
+.tag id:2 x:100 y:100 width:400 height:200 title:Methods
+.tag id:3 x:600 y:100 width:400 height:200 color:#fee2e2
+	Results
+`;
+    m.applyProjectData(m.parseProjectContent(text));
+    m.setSelectedElementIndices([1], 1);
+    (await import('/editor/editor.js')).renderEditor();
+    return true;
+});
+await page.waitForTimeout(300);
+const tagTexts = await page.$$eval('#slide-canvas .element-macro .element-text', ns => ns.map(n => n.textContent.trim()));
+check('a component\'s parameters: each instance\'s words', JSON.stringify(tagTexts) === '["Methods","Results"]', JSON.stringify(tagTexts));
+const tagFills = await page.$$eval('#slide-canvas .element-macro .shape-fill', ns => ns.map(n => n.style.backgroundColor));
+check('…its colour, or the default', JSON.stringify(tagFills) === '["rgb(224, 242, 254)","rgb(254, 226, 226)"]', JSON.stringify(tagFills));
+const fields = await page.$$eval('#properties-body [data-prop="text"], #properties-body [data-prop^="arg:"]', ns => ns.map(n => [n.dataset.prop, n.value, n.placeholder]));
+check('…the panel: a field for each parameter (the words fill title)', JSON.stringify(fields) === JSON.stringify([['text', 'Results', ''], ['arg:color', '#fee2e2', '#e0f2fe'], ['arg:note', '', '(empty)']]), JSON.stringify(fields));
+await page.fill('#properties-body [data-prop="arg:color"]', '#dcfce7');
+await page.waitForTimeout(300);
+const after = await page.evaluate(async () => (await import('/tests/e2e/page-api.js')).serializeProject().split('\n').filter(l => l.startsWith('.tag')));
+check('…typed in its field: written on the instance\'s line', after[1] === '.tag id:3 x:600 y:100 width:400 height:200 color:#dcfce7', JSON.stringify(after));
+const fill2 = await page.$$eval('#slide-canvas .element-macro .shape-fill', ns => ns.map(n => n.style.backgroundColor)[1]);
+check('…and drawn', fill2 === 'rgb(220, 252, 231)', fill2);
 
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));

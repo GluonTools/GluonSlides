@@ -48,7 +48,7 @@ const TOURS = [
         steps: () => [
             { title: 'Welcome to GluonSlides', text: 'A quick look around the window: about a minute. Esc stops the tour at any time; Help (?) at the top right starts it again.' },
             { target: '#slides-thumb-list', title: 'Your slides', text: 'Click a slide to edit it, drag to reorder, right-click for more. ↑ / ↓ change slide when nothing is selected. With nothing selected, the panel on the right shows the slide: its section, master slide and speaker notes.' },
-            { target: '#editor-toolbar', title: 'Adding things', text: 'Text (its ▾: columns and tables), fields such as the slide number, shapes, lines and arrows, pictures and your macros. Pictures can also be dropped on the window or pasted with Ctrl+V.' },
+            { target: '#editor-toolbar', title: 'Adding things', text: 'Text (its ▾: columns and tables), fields such as the slide number, shapes, lines and arrows, pictures and your components. Pictures can also be dropped on the window or pasted with Ctrl+V.' },
             { target: '#slide-canvas', title: 'The slide', text: 'Drag to move, handles to resize, the round handle to turn. Double-click a text to write in it: Markdown, $math$ and LaTeX commands such as \\textcolor; selecting words shows a small format bar. Drag a line\'s end onto a shape to attach it.' },
             { target: '.properties-sidebar', title: 'Properties', text: 'Everything about the selected object: position, style, colours, at which step it appears when presenting (builds), and aligning, layers and locking.' },
             { target: '.present-btn', title: 'Presenting', text: `▶ Present (or ${key('presentStart')} from the start) shows the slides full screen; the presenter view adds your notes, the next slide and a timer. HTML and PDF exports are at the bottom left.` },
@@ -77,12 +77,12 @@ const TOURS = [
         ],
     },
     {
-        id: 'macros', title: 'Macros: reusable pieces', keywords: ['macro', 'reuse', 'component', 'template', 'instance', 'library', 'define'], needs: '*',
+        id: 'macros', title: 'Components: reusable pieces', keywords: ['macro', 'reuse', 'component', 'template', 'instance', 'library', 'define'], needs: '*',
         steps: () => [
-            { target: '.properties-sidebar [data-action="make-macro"]', title: 'Make Macro', text: 'Select one or several objects, then Make Macro: they become a piece you can place again. Each copy (an instance) follows the macro\'s definition.' },
-            { do: 'menu:macros', target: '.toolbar-dropdown[data-category="macros"].open .toolbar-menu', title: 'Placing one', text: 'Macros ▾ in the toolbar lists the project\'s macros, drawn small: click one to add an instance.' },
+            { target: '.properties-sidebar [data-action="make-macro"]', title: 'Make Component', text: 'Select one or several objects, then Make Component: they become a piece you can place again. Each copy (an instance) follows the component\'s definition.' },
+            { do: 'menu:macros', target: '.toolbar-dropdown[data-category="macros"].open .toolbar-menu', title: 'Placing one', text: 'Components ▾ in the toolbar lists the project\'s components, drawn small: click one to add an instance.' },
             { do: 'menu:close', target: '#slide-canvas', title: 'One instance, or all', text: 'Select an instance: Edit definition (in its panel) changes them all. Double-click it to change only this one: its own text or colour.' },
-            { target: '.sidebar-btn[data-action="open-project-files"]', title: 'Where they live', text: 'Macros are kept in macros.gl, a library the project imports: 🗂 Project files → Libraries opens it, as text.' },
+            { target: '.sidebar-btn[data-action="open-project-files"]', title: 'Where they live', text: 'Components are kept in macros.gl, a library the project imports: 🗂 Project files → Libraries opens it, as text.' },
         ],
     },
     {
@@ -113,7 +113,7 @@ const TOURS = [
         id: 'export', title: 'Exporting: HTML and PDF', keywords: ['export', 'html', 'pdf', 'share', 'publish', 'print', 'save as', 'web'],
         steps: () => [
             { target: '[data-action="export-html"]', title: 'HTML', text: 'One file that plays in any browser, with the fonts, the interactive parts and the pages it links to inside; or a folder of files to put online.' },
-            { target: '[data-action="export-pdf"]', title: 'PDF', text: 'A vector PDF, one page per build step (or one long page for a page).' },
+            { target: '[data-action="export-pdf"]', title: 'PDF', text: 'A vector PDF, one page per build step (for a page: A4 sheets, no object cut at a sheet\'s end).' },
             { target: ['#version-pickers', '[data-action="export-html"]'], title: 'With languages', text: 'A file in several languages exports them all, with a selector in the reader\'s language; the dialog chooses which.' },
         ],
     },

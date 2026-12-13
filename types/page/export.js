@@ -26,6 +26,7 @@ import { withEachCombo, mergeVariants, comboKey } from '../../export/versions.js
 import { registerDocExport } from '../../export/doctypes.js';
 import { langTitles } from '../../core/gl/versions.js';
 import { poweredByFooter, POWERED_BY_CSS } from '../../core/builtinMacros.js';
+import { a4Height, sheetStarts, sheetShift } from './sheets.js';
 
 /** The page's markup: its objects, those that appear on scrolling marked data-step. */
 export function pageMarkup(p) {
@@ -64,6 +65,28 @@ function pageParts(p) {
  * left is the box's). `scope`: the version it is for (several in the
  * file: export/versions.js), or none.
  */
+/**
+ * Printed (the PDF), on A4 sheets as wide as the page: its objects moved
+ * down so that none is cut by a sheet's end (types/page/sheets.js), the
+ * page as tall as its sheets.
+ */
+function sheetsLayout(p) {
+    const page = (p.slides || [])[0] || { elements: [] };
+    const W = Number(p.slideWidth) || 1200;
+    const S = a4Height(W);
+    const els = (page.elements || []).filter(el => el.id !== undefined);
+    const starts = sheetStarts(els.map(el => ({ top: Number(el.y) || 0, bottom: (Number(el.y) || 0) + (Number(el.height) || 0) })), S, Number(p.slideHeight) || S);
+    const moves = new Map(els.map(el => [el.id, { top: Number(el.y) || 0, shift: sheetShift(Number(el.y) || 0, starts, S) }]).filter(([, m]) => m.shift));
+    return { width: W, sheet: S, count: starts.length, moves };
+}
+
+function sheetsCss(layout, scope = '') {
+    const within = scope ? `html[data-glversion="${scope.replace(/["\\]/g, '')}"] ` : '';
+    const rules = [`${within}.gl-page { height: ${layout.sheet * layout.count}px !important; }`];
+    layout.moves.forEach((m, id) => rules.push(`${within}.gl-page > [data-glid="${String(id).replace(/["\\]/g, '')}"] { top: ${Math.round((m.top + m.shift) * 10) / 10}px !important; }`));
+    return rules.join('\n');
+}
+
 function narrowCss(narrow, scope = '') {
     if (!narrow) return '';
     const within = scope ? `html[data-glversion="${scope.replace(/["\\]/g, '')}"] ` : '';
@@ -229,7 +252,7 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
         applyDocumentSize(p);
         applyFormulas(startingVariables(p), p);
         const parts = withSlideContext({ source: 0, number: 1, total: 1 }, () => pageParts(p));
-        return { parts, height: p.slideHeight, narrow: narrowLayout((p.slides || [])[0], p) };
+        return { parts, height: p.slideHeight, narrow: narrowLayout((p.slides || [])[0], p), sheets: sheetsLayout(p) };
     });
     applyDocumentSize(p); // back to the version the editor shows
     if (p === state) applyFormulas(); else syncThemeColors();
@@ -239,6 +262,7 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
     const markup = `${pageOpen({ ...p, slideHeight: firstHeight })}${mergeVariants(drawn.map(d => d.parts), list).join('')}</div>`;
     const narrow = drawn[0].narrow;
     const narrowRules = several ? drawn.map((d, i) => narrowCss(d.narrow, comboKey(list[i]))).join('\n') : narrowCss(narrow);
+    const sheetRules = several ? drawn.map((d, i) => sheetsCss(d.sheets, comboKey(list[i]))).join('\n') : sheetsCss(drawn[0].sheets);
     const liveJs = await liveScript(/data-glslider|data-glinput|data-gl-plot|data-glbind|data-glanim|data-glstepper/.test(markup), /&quot;lang&quot;:&quot;matplotlib&quot;/.test(markup));
     const bg = p.isDarkMode ? '#0f172a' : '#f1f5f9';
     const nav = siteMarkup(site);
@@ -298,8 +322,9 @@ export async function pageHtml(p, { styles, liveScript, site = null, versions = 
             }
             ${footnote ? POWERED_BY_CSS : ''}
             ${narrowRules}
-            @page { size: ${p.slideWidth}px ${p.slideHeight}px; margin: 0; }
+            @page { size: ${drawn[0].sheets.width}px ${drawn[0].sheets.sheet}px; margin: 0; }
             @media print {
+                ${sheetRules}
                 body { background: #ffffff; }
                 .gl-site-nav, .gl-site-side, .gl-site-pager { display: none; }
                 body.gl-has-side { display: block; }

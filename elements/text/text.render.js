@@ -3,7 +3,7 @@
 // its font, aligned in its box. Only the render context (core/draw.js).
 // ============================================================
 
-import { applyAlignmentStyles } from '../../core/draw.js';
+import { applyAlignmentStyles, textMarks } from '../../core/draw.js';
 
 function drawSafely(domEl, rx, text) {
     try {
@@ -21,6 +21,7 @@ export const TextRender = {
         domEl.style.fontSize = `${el.fontSize}px`;
         domEl.style.fontFamily = rx.font(el.fontFamily);
         domEl.style.color = el.fontColor;
+        Object.assign(domEl.style, textMarks(el)); // bold, italic, underline (its own or its style's)
         applyAlignmentStyles(domEl, el);
 
         if (context === 'thumb') {
@@ -30,7 +31,8 @@ export const TextRender = {
         }
         if (editing) {
             domEl.contentEditable = 'true';
-            if (domEl.innerText !== el.content) domEl.innerText = el.content;
+            // typed in with its look shown (editor-core/liveText.js keeps it): left as it is
+            if (!domEl.dataset.live && domEl.innerText !== el.content) domEl.innerText = el.content;
             return;
         }
         domEl.contentEditable = 'false';

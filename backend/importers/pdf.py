@@ -23,7 +23,7 @@ import statistics
 from . import model
 from .extras import load_pymupdf
 
-MATH_FONT = re.compile(r"CMMI|CMSY|CMEX|CMBSY|MSBM|MSAM|EUFM|EURM|EUSM|RSFS|LMMath|LatinModernMath|STIX.*Math|CambriaMath|"
+MATH_FONT = re.compile(r"CMMI|CMSY|CMEX|CMBSY|MSBM|MSAM|EUFM|EURM|EUSM|RSFS|LMMath|LatinModernMath|STIX|CambriaMath|"
                        r"Asana|XITSMath|TeXGyre.*Math|Symbol|LINE10|LCIRCLE", re.I)
 FONTS = {"inter": "Inter", "roboto": "Roboto", "lato": "Lato", "opensans": "Open Sans", "sourcesans": "Source Sans 3",
          "montserrat": "Montserrat", "merriweather": "Merriweather", "sourceserif": "Source Serif 4",
@@ -137,11 +137,11 @@ class Converter:
         r = self.doc[0].rect
         ratio = r.width / r.height
         if abs(ratio - 16 / 9) < 0.03:
-            self.W, self.H = 1920, 1080
+            self.W, self.H = model.SLIDE_W, model.SLIDE_H
         elif abs(ratio - 4 / 3) < 0.03:
             self.W, self.H = 1280, 960
         else:
-            self.W, self.H = 1920, round(1920 / ratio)
+            self.W, self.H = model.SLIDE_W, round(model.SLIDE_W / ratio)
         self.saved = {}  # content hash -> relative path
         self.page_titles = {}  # pages as pictures: their titles, from their text
 

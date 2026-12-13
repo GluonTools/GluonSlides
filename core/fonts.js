@@ -133,7 +133,11 @@ export function fontStack(family) {
     const name = String(family || 'sans-serif').trim();
     if (GENERIC.has(name)) return name;
     const builtin = BUILTIN_FONTS.find(f => f.family === name);
-    const fallback = builtin ? builtin.category : 'sans-serif';
+    // a font not on this computer: the generic its name suggests (PT Serif, Times New Roman → serif)
+    const guess = /mono|code|courier|consol/i.test(name) ? 'monospace'
+        : /sans|grotesk|gothic/i.test(name) ? 'sans-serif'
+            : /serif|roman|times|garamond|georgia|baskerville|palatino|book|minion|cambria|modern|caslon|bodoni|didot/i.test(name) ? 'serif' : 'sans-serif';
+    const fallback = builtin ? builtin.category : guess;
     return `"${name.replace(/["\\;{}<>]/g, '')}", ${fallback}`;
 }
 

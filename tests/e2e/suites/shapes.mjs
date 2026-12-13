@@ -137,6 +137,87 @@ await page.evaluate(async () => { const m = await import('/tests/e2e/page-api.js
 st = await S();
 check('circle+dot groupable', st.els.some(e => e.type === 'group' && e.children.length === 2));
 
+// a gradient as a box's bg: kept through the .gl, drawn in the editor and the export
+const grad = await page.evaluate(async () => {
+    const { serializeGlElements, parseGlElements } = await import('/core/gl/glformat.js');
+    const G = 'linear-gradient(90deg, #e69138 0%, #990000 100%)';
+    const gl = [].concat(serializeGlElements([{ type: 'shape', id: 90, x: 100, y: 600, width: 300, height: 100, bg: G }, { type: 'text', id: 91, x: 500, y: 600, width: 300, height: 100, bg: G, content: 'On a gradient' }])).join('\n');
+    const back = parseGlElements(gl);
+    const m = await import('/tests/e2e/page-api.js');
+    m.state.slides[0].elements.push(...back);
+    (await import('/editor/editor.js')).renderEditor();
+    await new Promise(r => setTimeout(r, 200));
+    const fill = document.querySelector('#slide-canvas [data-element-id="90"] .shape-fill, #slide-canvas [data-element-id="90"] > div');
+    const text = document.querySelector('#slide-canvas [data-element-id="91"]');
+    const html = await (await import('/export/html.js')).getExportHtmlString({});
+    return { gl, back: back.map(e => e.bg), shape: fill && getComputedStyle(fill).backgroundImage, text: text && getComputedStyle(text).backgroundImage, exported: (html.match(/background-image:linear-gradient\(90deg, #e69138 0%, #990000 100%\)/g) || []).length };
+});
+check('a gradient bg: written quoted in the .gl and read back', /bg:"linear-gradient\(90deg, #e69138 0%, #990000 100%\)"/.test(grad.gl) && grad.back.every(b => b === 'linear-gradient(90deg, #e69138 0%, #990000 100%)'), grad.gl);
+check('…drawn on a shape and behind a text', /linear-gradient/.test(grad.shape || '') && /linear-gradient/.test(grad.text || ''), JSON.stringify(grad));
+check('…and in the exported HTML', grad.exported >= 2, String(grad.exported));
+
+// the colour picker's Gradient tab on a shape's bg: from a solid colour, a theme colour as a stop, an angle, a stop dragged and one added
+await page.evaluate(async () => {
+    const m = await import('/tests/e2e/page-api.js');
+    const els = m.state.slides[0].elements;
+    els.push({ type: 'shape', id: 92, x: 900, y: 600, width: 300, height: 100, bg: '#ff0000' });
+    m.setSelectedElementIndices([els.length - 1]);
+    (await import('/editor/editor.js')).renderEditor();
+});
+await page.waitForTimeout(150);
+const bg92 = () => page.evaluate(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 92).bg);
+await page.click('#properties-body .color-field[data-prop="bg"]');
+check('a bg colour field: Solid and Gradient tabs', await page.isVisible('#color-popover [data-mode="gradient"]'));
+await page.click('#color-popover [data-mode="gradient"]');
+let g92 = await bg92();
+check('Gradient: the solid colour to a lighter one, left to right', g92 === 'linear-gradient(90deg, #ff0000 0%, #ff8080 100%)', g92);
+const accent = await page.evaluate(async () => (await import('/core/colors.js')).palette()[0].name);
+await page.click(`#color-popover [data-stop-theme="${accent}"]`);
+await page.click('#color-popover [data-grad-angle-set="180"]');
+g92 = await bg92();
+check('a theme colour as the first stop; an angle', g92 === `linear-gradient(180deg, @${accent} 0%, #ff8080 100%)`, g92);
+const bar = await page.$('#color-popover [data-grad-bar]');
+const bb = await bar.boundingBox();
+const h = await page.$('#color-popover .grad-stop[data-stop="1"]');
+const hb = await h.boundingBox();
+await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+await page.mouse.down();
+await page.mouse.move(bb.x + bb.width * 0.75, hb.y + hb.height / 2, { steps: 4 });
+await page.mouse.up();
+g92 = await bg92();
+check('a stop dragged to 75%', /#ff8080 75%\)$/.test(g92), g92);
+await page.mouse.click(bb.x + bb.width * 0.4, bb.y + bb.height / 2);
+g92 = await bg92();
+await page.screenshot({ path: `${OUT_DIR}/gradient-popover.png`, clip: { x: bb.x - 300, y: bb.y - 150, width: 600, height: 450 } });
+check('a click on the bar adds a stop there', (g92.match(/%/g) || []).length === 3 && / 40%/.test(g92), g92);
+const x92 = () => page.evaluate(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements.find(e => e.id === 92)?.x ?? null);
+await page.focus('#color-popover .grad-stop[data-stop="1"]');
+await page.keyboard.press('ArrowRight');
+check('an arrow on a stop moves the stop, not the shape', (await x92()) === 900, String(await x92()));
+await page.focus('#color-popover .grad-stop[data-stop="1"]');
+await page.keyboard.press('Delete');
+g92 = await bg92();
+check('Delete on a stop removes the stop, not the shape', (g92.match(/%/g) || []).length === 2, g92);
+await page.focus('#color-popover .grad-stop[data-stop="0"]');
+await page.keyboard.press('Delete');
+check('…with two stops left, Delete does nothing (the shape stays)', (await x92()) === 900 && ((await bg92()).match(/%/g) || []).length === 2);
+const keep = await bg92();
+await page.click('#color-popover [data-mode="gradient"]');  // (back to a full gradient for what follows)
+await page.evaluate(async (bg) => { const m = await import('/tests/e2e/page-api.js'); m.state.slides[0].elements.find(e => e.id === 92).bg = bg; }, keep);
+await page.keyboard.press('Escape');
+const drawn = await page.evaluate(async (name) => {
+    const m = await import('/tests/e2e/page-api.js');
+    const node = () => document.querySelector('#slide-canvas [data-element-id="92"] .shape-fill, #slide-canvas [data-element-id="92"] > div');
+    const before = getComputedStyle(node()).backgroundImage;
+    const { setPalette, palette } = await import('/core/colors.js');
+    setPalette(palette().map(p => (p.name === name ? { ...p, color: '#00ff00' } : p)));
+    (await import('/editor/editor.js')).renderEditor();
+    await new Promise(r => setTimeout(r, 150));
+    return { before, after: getComputedStyle(node()).backgroundImage, gl: m.serializeProject().split('\n').find(l => l.includes('{92}') || l.includes('linear-gradient(180deg')) };
+}, accent);
+check('…drawn, following the theme colour when it changes', /linear-gradient/.test(drawn.before) && /rgb\(0, 255, 0\)/.test(drawn.after) && !/rgb\(0, 255, 0\)/.test(drawn.before), JSON.stringify(drawn));
+check('…written in the .gl with the theme colour', new RegExp(`bg:"linear-gradient\\(180deg, @${accent} 0%`).test(drawn.gl || ''), drawn.gl);
+
 await page.screenshot({ path: `${OUT_DIR}/shapes.png` });
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));

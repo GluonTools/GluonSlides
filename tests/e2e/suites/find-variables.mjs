@@ -286,9 +286,9 @@ check('definitionRefAt: macro instance, layout:, layouts: item, .import, nothing
 await app(async () => (await import('/editor/inspector/index.js')).openGlInspector({}));
 await page.waitForTimeout(300);
 const cursorLine = () => app(() => { const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror; return cm.getLine(cm.getCursor().line); });
-await page.locator('.gl-code-editor .CodeMirror-line', { hasText: '.macro.badge' }).click({ modifiers: ['Control'], position: { x: 30, y: 5 } });
+await page.locator('.gl-code-editor .CodeMirror-line', { hasText: '.badge id:82' }).click({ modifiers: ['Control'], position: { x: 30, y: 5 } });
 await page.waitForTimeout(300);
-check('Ctrl+click on a macro instance in the source view: its .define line', (await cursorLine()).startsWith('.define {badge}'), await cursorLine());
+check('Ctrl+click on a component instance in the source view: its .function line', (await cursorLine()).startsWith('.function {badge}'), await cursorLine());
 await page.locator('.gl-code-editor .CodeMirror-line', { hasText: 'layout:title-content' }).locator('text=title-content').first().click({ modifiers: ['Control'] }).catch(() => {});
 await page.waitForTimeout(500);
 const lay = await app(async () => { const cm = document.querySelector('.gl-code-editor .CodeMirror').CodeMirror; return { line: cm.getLine(cm.getCursor().line), status: document.getElementById('gl-inspector-status').textContent }; });

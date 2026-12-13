@@ -30,6 +30,7 @@ import { tutorials } from './project.js';
 import { goToNamed } from '../editor/links.js';
 import { addPaletteSource } from './palette.js';
 import { allTours, startTourById } from './tours.js';
+import { IMPORT_FORMATS, formatLabels } from './importFormats.js';
 
 const editorOpen = () => document.getElementById('editor-view')?.classList.contains('active');
 const docType = () => state.docType || DEFAULT_DOC_TYPE;
@@ -64,7 +65,7 @@ function addEntries() {
     return toolbarEntries().map(e => {
         const macro = e.category === 'macros';
         return {
-            kind: macro ? 'Macro' : 'Add', icon: e.icon, title: e.label,
+            kind: macro ? 'Component' : 'Add', icon: e.icon, title: e.label,
             hint: macro ? 'place an instance' : e.categoryLabel,
             keywords: [...(KEYWORDS[`${e.type}:${e.variant}`] || []), ...(KEYWORDS[e.type] || []), e.categoryLabel, e.type],
             add: { type: e.type, variant: e.variant }, // right-click → Add here → Search (editor/addHere.js)
@@ -128,14 +129,14 @@ function actionEntries() {
         ...a(open && can('pdf'), '📄', 'Export PDF', 'export-pdf', null, ['pdf', 'print', 'share', 'save as']),
         ...a(open, '📦', 'Share as a zip', 'share-zip', null, ['zip', 'share', 'send', 'archive', 'colleague', 'another computer']),
         ...a(open, '🌙', 'Night mode (dark / light)', 'toggle-dark-mode', null, ['dark', 'light', 'theme']),
-        ...a(open && selected() > 0, '🧩', 'Make a macro of the selection', 'make-macro', null, ['macro', 'reuse', 'component']),
+        ...a(open && selected() > 0, '🧩', 'Make a component of the selection', 'make-macro', null, ['component', 'macro', 'reuse']),
         ...a(open && hasLang, '🌐', 'Translations', 'open-translations', null, ['language', 'translate', 'missing', 'csv'], ''),
         ...a(open, '🏠', 'Back to Home', 'go-home', null, ['home', 'start', 'recent', 'close']),
         // the drawing caches (core/caches.js): off to see if a display problem comes from them
         ...(open ? [{ kind: 'Command', icon: '🧪', title: cachesOn() ? 'Draw without caches (to diagnose a display problem)' : 'Draw with caches again', hint: cachesOn() ? '' : 'caches are off: slower', keywords: ['cache', 'caches', 'diagnose', 'debug', 'stale', 'slow', 'redraw'], run: () => { setCachesOn(!cachesOn()); renderEditor(); } }] : []),
         ...docTypes().flatMap(t => a(true, t.icon || '+', `New ${t.kind || t.label}`, 'new-project', t.name, ['new', 'create', t.name, ...(t.words || [])])),
         ...a(true, '📂', 'Open a project…', 'open-project', null, ['open', 'file', 'load']),
-        ...a(true, '📥', 'Import a talk (Beamer, PowerPoint, PDF…)', 'import-talk', null, ['import', 'beamer', 'pptx', 'powerpoint', 'slidev', 'pdf', 'latex']),
+        ...a(true, '📥', `Import a talk (${formatLabels(', ')})`, 'import-talk', null, ['import', 'latex', ...IMPORT_FORMATS.flatMap(f => [f.id, f.label.toLowerCase(), f.ext])]),
         ...tutorials().flatMap(({ type }) => { const t = getDocType(type) || {}; return a(true, '🎓', `Tutorial: a ${t.kind || type}`, 'help', `tutorial-${type}`, ['learn', 'tutorial', 'help', 'example', type, ...(t.words || [])]); }),
         ...a(true, '📘', 'Gluon format reference', 'help', 'format', ['format', 'syntax', 'reference', 'docs', 'help']),
         ...a(true, '📖', 'User guide', 'help', 'guide', ['guide', 'manual', 'docs', 'help']),

@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -48,5 +48,7 @@ export function chromePath() {
 
 /** A headless browser for one suite. */
 export function launchBrowser() {
+    // E2E_BROWSER=webkit: the engine of the desktop app on Linux and macOS (pywebview), to check what differs there
+    if (process.env.E2E_BROWSER === 'webkit') return webkit.launch({ headless: true });
     return chromium.launch({ executablePath: chromePath(), headless: true });
 }

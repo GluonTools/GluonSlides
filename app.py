@@ -223,9 +223,10 @@ def main():
     window = webview.create_window(
         "GluonSlides",
         str(html_path),
-        width=1200,
+        width=1200,   # its size when un-maximized
         height=750,
         resizable=True,
+        maximized=True,  # slides need the room: the whole screen from the start (title bar and taskbar kept)
         js_api=api,
     )
     window.events.loaded += lambda: _watch_drops(window, api)

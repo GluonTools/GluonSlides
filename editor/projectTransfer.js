@@ -7,6 +7,9 @@
 //   linked tables     the CSV copied into data/ (same original)
 //   macro instances   the macro's definition, if this project has none
 //   named styles      the style, if this project has none of that name
+//   functions, text styles called on words (.highlight {…}, .important {…},
+//                     a table part's style:, a plot's labelStyle:) and the
+//                     functions those call, if this project has none of that name
 //   theme colours     @name colours this palette lacks
 //
 // The clipboard notes where it was copied (clipboardSource) when copying.
@@ -15,6 +18,8 @@
 import { linkedCopies } from '../core/projectLinks.js';
 import { state, pyApi, forEachElementDeep } from '../core/state.js';
 import { palette, setPalette } from '../core/colors.js';
+import { inlineCalls } from '../core/inlineCalls.js';
+import { getFunction, getStyle } from '../core/defaults.js';
 import { rememberFigureSource } from '../elements/figure/figure.js';
 
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
@@ -26,6 +31,9 @@ export function clipboardSourceNow() {
         folder: state.projectFolder,
         macros: clone(state.macros || {}),
         styles: clone(state.styles || {}),
+        // its functions and text styles, its libraries' included (a call names any of them)
+        functions: clone({ ...((state.theme && state.theme.functions) || {}), ...(state.functions || {}) }),
+        textStyles: clone({ ...((state.theme && state.theme.styles && state.theme.styles.text) || {}), ...((state.styles && state.styles.text) || {}) }),
         palette: clone(palette()),
     };
 }
@@ -103,6 +111,34 @@ export async function bringAlong(elements, source) {
             state.styles = state.styles || {};
             const mine = state.styles[el.type] || {};
             if (!mine[el.style]) state.styles[el.type] = { ...mine, [el.style]: clone(source.styles[el.type][el.style]) };
+        }
+    }
+
+    // functions and text styles named in the words (and the functions they call)
+    const words = [];
+    const walk = (v, depth) => {
+        if (typeof v === 'string') { if (v.includes('{') || depth === 1) words.push(v); }
+        else if (depth < 5 && v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { if (k !== 'children' && k !== 'extras') walk(x, depth + 1); });
+    };
+    const named = new Set();
+    for (const el of all) {
+        walk(el, 0);
+        if (el.labelStyle) named.add(el.labelStyle);
+        (el.styles || []).forEach(s => { if (s.props && s.props.style) named.add(s.props.style); });
+    }
+    const pending = [...words];
+    while (pending.length) inlineCalls(pending.shift(), () => true).forEach(c => {
+        if (named.has(c.name)) return;
+        named.add(c.name);
+        const fn = source.functions && source.functions[c.name];
+        if (fn) pending.push(fn.body || '');
+    });
+    for (const name of named) {
+        const fn = source.functions && source.functions[name];
+        if (fn && !getFunction(name)) state.functions = { ...(state.functions || {}), [name]: clone(fn) };
+        else if (!fn && source.textStyles && source.textStyles[name] && !getStyle('text', name)) {
+            state.styles = state.styles || {};
+            state.styles.text = { ...(state.styles.text || {}), [name]: clone(source.textStyles[name]) };
         }
     }
 

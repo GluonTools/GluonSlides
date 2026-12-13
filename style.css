@@ -67,8 +67,23 @@ body {
     border: 1px solid var(--border-color);
     padding: 40px;
     border-radius: 16px;
-    width: 450px;
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+}
+
+/* two columns: what to do on the left, the recent projects on the right (with room for them) */
+.welcome-card { width: min(1080px, 92vw); height: min(900px, 90vh); display: flex; flex-direction: column; box-sizing: border-box; }
+.welcome-columns { display: flex; gap: 36px; min-height: 0; flex: 1; }
+.welcome-left { flex: 0 0 380px; display: flex; flex-direction: column; overflow-y: auto; }
+.welcome-right { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border-color); padding-left: 32px; }
+.welcome-right .existing-projects { margin-top: 0; border-top: none; padding-top: 4px; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.welcome-right .project-list { max-height: none; flex: 1; min-height: 0; }
+.welcome-right .project-item-path { max-width: 65%; min-width: 0; }
+@media (max-width: 860px) {
+    .welcome-columns { flex-direction: column; }
+    .welcome-left { flex: none; }
+    .welcome-right { border-left: none; padding-left: 0; border-top: 1px solid var(--border-color); padding-top: 16px; }
+    .welcome-card { height: auto; max-height: 90vh; overflow-y: auto; }
+    .welcome-right .project-list { flex: none; max-height: 300px; }
 }
 
 .welcome-card h1 {
@@ -209,6 +224,43 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.project-item { align-items: center; gap: 8px; }
+.project-item > span:first-child { flex: 1; min-width: 0; }
+.project-item-more {
+    background: none; border: none; color: var(--text-muted); cursor: pointer;
+    font-size: 16px; line-height: 1; padding: 0 4px; border-radius: 4px; opacity: 0.5;
+}
+.project-item:hover .project-item-more { opacity: 1; }
+.project-item-more:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* the downloaded components on the start screen (ui/homeManage.js) */
+.storage-panel { margin-top: 14px; text-align: left; font-size: 12px; color: var(--text-muted); }
+.storage-panel summary { cursor: pointer; }
+.storage-list { list-style: none; padding: 0; margin: 6px 0 0; }
+.storage-list li { margin-bottom: 8px; }
+.storage-row { display: flex; align-items: center; gap: 8px; }
+.storage-label { flex: 1; }
+.storage-size { font-variant-numeric: tabular-nums; }
+.storage-remove { font-size: 11px; padding: 1px 8px; border-radius: 4px; cursor: pointer;
+    background: transparent; color: var(--text-muted); border: 1px solid rgba(255, 255, 255, 0.2); }
+.storage-remove:hover { border-color: #dc2626; color: #dc2626; }
+.storage-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); margin-top: 3px; overflow: hidden; }
+.storage-bar > div { height: 100%; background: #3b82f6; border-radius: 3px; }
+
+/* a site's pages, under it in the recents */
+.project-item-page {
+    margin-left: 22px;
+    padding: 5px 10px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    border-left: 2px solid rgba(255, 255, 255, 0.12);
+}
+
+.project-item-home {
+    font-size: 10px;
+    opacity: 0.6;
 }
 
 .project-item:hover {
@@ -898,6 +950,98 @@ body {
     border: 1px solid var(--accent-color);
     border-radius: 8px;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* the popover's Solid / Gradient tabs (a box's bg) */
+.color-pop-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 6px;
+}
+
+.color-pop-tab {
+    flex: 1;
+    padding: 4px 6px;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.color-pop-tab.active {
+    background: var(--accent-color);
+    border-color: var(--accent-color);
+    color: #ffffff;
+}
+
+/* the gradient's stops, left to right, with a handle per stop */
+.grad-bar {
+    position: relative;
+    height: 22px;
+    margin: 2px 7px 12px;
+    border: 1px solid rgba(148, 163, 184, 0.5);
+    border-radius: 4px;
+    cursor: copy;
+}
+
+.grad-stop {
+    position: absolute;
+    top: 100%;
+    width: 14px;
+    height: 14px;
+    margin: 2px 0 0 -7px;
+    padding: 0;
+    border: 2px solid #94a3b8;
+    border-radius: 50% 50% 3px 3px;
+    cursor: ew-resize;
+    touch-action: none;
+}
+
+.grad-stop.selected,
+.grad-stop:focus-visible {
+    border-color: #ffffff;
+    outline: 1px solid var(--accent-color);
+}
+
+.color-popover [data-stop-remove] {
+    white-space: nowrap;
+}
+
+.grad-row {
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.grad-kind,
+.grad-angle {
+    padding: 3px 4px;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 12px;
+}
+
+.grad-angle {
+    width: 52px;
+}
+
+.grad-angle-btn {
+    min-width: 24px;
+    padding: 2px 4px;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    background: transparent;
+    color: #e2e8f0;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.grad-angle-btn.selected {
+    border-color: #ffffff;
 }
 
 .color-pop-title {
@@ -1886,7 +2030,13 @@ body.file-drag-over #slide-canvas {
 /* ---------- Import talk (ui/importTalk.js) ---------- */
 .import-extra { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--accent-color); border-radius: 8px; }
 .import-extra .btn { width: auto; margin: 6px 6px 0 0; }
-.import-warnings { font-size: 12px; color: var(--text-muted); max-height: 180px; overflow: auto; }
+.import-warnings { font-size: 12px; color: var(--text-muted); max-height: 260px; overflow: auto; }
+.import-warnings .import-repeats { list-style: none; margin-left: 0; }
+.import-repeats li { display: flex; gap: 6px; align-items: baseline; margin: 3px 0; }
+.import-repeats code { font-size: 11px; }
+.import-repeat-name { font: inherit; font-family: var(--mono-font, monospace); font-size: 11px; padding: 0 3px; border: 1px solid var(--border-color, #ccc); border-radius: 3px; background: var(--input-bg, transparent); color: inherit; }
+.import-repeat-name.invalid { border-color: #dc2626; }
+.import-repeat-problem { color: #dc2626; }
 .import-warnings ul { margin: 4px 0 0 18px; padding: 0; }
 .modal [hidden] { display: none !important; }
 
@@ -1969,6 +2119,10 @@ body.file-drag-over #import-modal.show .import-drop {
 .format-bar { flex-wrap: wrap; max-width: min(560px, calc(100vw - 16px)); }
 .format-break { flex-basis: 100%; height: 0; }
 .format-row-label { font-size: 12px; margin-right: 2px; }
+.format-bar .format-fonts { display: none; flex-basis: 100%; max-height: 220px; overflow-y: auto; flex-wrap: wrap; gap: 2px; padding-top: 4px; }
+.format-bar.fonts-open .format-fonts { display: flex; }
+.format-bar .format-fonts button { font-size: 14px; padding: 2px 8px; }
+.format-bar .format-font-group { flex-basis: 100%; font-size: 11px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.04em; padding: 4px 4px 0; }
 .format-bar .format-named { font-size: 12px; padding: 0 6px; font-family: ui-monospace, Menlo, monospace; border: 1px solid var(--border-color); margin: 0 2px; }
 .format-key-name { font-size: 10px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; margin: 0 2px 0 4px; }
 
@@ -2583,3 +2737,49 @@ button.version-missing-count { cursor: pointer; border: 0; font: inherit; }
 .version-undeclared-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
 .version-undeclared-row span { flex: 1 1 100%; }
 .version-undeclared-row .btn { width: auto; margin: 0; padding: 2px 8px; font-size: 12px; }
+.storage-panel .prop-hint { font-size: 11px; margin: 4px 0 8px; }
+/* the formats' badges (ui/formatIcons.js) */
+.format-icon { vertical-align: -4px; flex: none; }
+.format-icon-slot { display: inline-block; vertical-align: middle; line-height: 0; }
+.format-icon-slot .format-icon { vertical-align: top; }
+.format-strip { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+.import-formats .format-icon-slot { margin-right: 1px; }
+.import-source-name { display: inline-flex; align-items: center; gap: 6px; }
+.import-examples { margin: 10px 0 4px; font-size: 12px; color: var(--text-muted); }
+.import-example-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.import-example { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px; border-radius: 6px; cursor: pointer;
+    font-size: 11.5px; color: var(--text-muted); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.14); }
+.import-example span { margin-left: 3px; }
+.import-example:hover { border-color: rgba(255, 255, 255, 0.35); color: var(--text-main, #fff); }
+.import-example.active { border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); }
+
+/* the import done ("Open project" step): what came of it, the files no longer changed */
+#import-modal.import-done .import-drop,
+#import-modal.import-done #import-examples-row,
+#import-modal.import-done #import-more-hint,
+#import-modal.import-done .import-source-remove { display: none; }
+#import-modal.import-done #import-name,
+#import-modal.import-done [data-action="import-choose-folder"],
+#import-modal.import-done #import-pdf-options,
+#import-modal.import-done .prop-check { pointer-events: none; opacity: 0.6; }
+
+/* the workspace and, over its bottom right corner, the zoom control (editor/zoom.js) */
+.workspace-stage { flex: 1; display: flex; position: relative; min-height: 0; min-width: 0; }
+.workspace.zoomed { overflow: auto !important; justify-content: flex-start; align-items: flex-start; }
+.zoom-sizer { position: absolute; left: 0; top: 0; pointer-events: none; visibility: hidden; }
+.workspace.pan-ready, .workspace.pan-ready * { cursor: grab !important; }
+.workspace.panning, .workspace.panning * { cursor: grabbing !important; user-select: none; }
+.zoom-control {
+    position: absolute; right: 18px; bottom: 14px; z-index: 20;
+    display: flex; align-items: center; gap: 2px; padding: 2px;
+    background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); opacity: 0.85;
+}
+.zoom-control:hover { opacity: 1; }
+.zoom-control button {
+    background: none; border: none; color: var(--text-color, #e2e8f0); cursor: pointer;
+    font-size: 13px; padding: 4px 8px; border-radius: 6px; min-width: 28px;
+}
+.zoom-control button[data-zoom="fit"] { min-width: 56px; font-variant-numeric: tabular-nums; font-size: 12px; }
+.zoom-control button:hover { background: rgba(255, 255, 255, 0.08); }
+.workspace-stage:not(:has(.workspace[data-zoomable])) .zoom-control { display: none; }

@@ -16,7 +16,9 @@ import { loadLayoutLibraries } from './core/layouts.js';
 import { startAutosave, flushPendingSave } from './editor-core/saving.js';
 import { bindMarkDirtyAndRender, changeGridSize, changeSlideSizePreset, syncProjectChrome } from './editor/projectChrome.js';
 import { initKeyboardShortcuts } from './editor/clipboard.js';
+import { initZoom } from './editor/zoom.js';
 import { initStyledSelects } from './ui/selectMenu.js';
+import { fillFormatIcons } from './ui/formatIcons.js';
 import { loadSystemFonts } from './core/fonts.js';
 import { openProjectSettings } from './ui/projectSettings.js';
 import { openProjectFiles, startFilesBadge } from './ui/projectFiles.js';
@@ -43,7 +45,7 @@ import { startVarSync } from './core/variables.js';
 import { startPlotDataSync } from './core/plotData.js';
 import {
     showImportModal, chooseImportSource, chooseImportSourceFolder, chooseImportFolder,
-    confirmImport, onImportNameInput,
+    confirmImport, importGo, onImportNameInput,
 } from './ui/importTalk.js';
 
 import {
@@ -86,7 +88,7 @@ const clickActions = {
     'import-choose-source': chooseImportSource,
     'import-choose-source-folder': chooseImportSourceFolder,
     'import-choose-folder': chooseImportFolder,
-    'import-go': () => { if (!document.getElementById('import-go').onclick) confirmImport(); },
+    'import-go': importGo,
     'create-project': confirmCreateProject,
     'close-modal': (id) => closeModal(id),
     'open-macros': openMacrosModal,
@@ -170,6 +172,7 @@ document.addEventListener('change', runValueAction('change'));
 
 initGlInspector();
 initStyledSelects();
+fillFormatIcons(); // the badges of the formats a talk can be imported from (start screen, import dialog)
 initColorPicker();
 enableColorFormulas({ evaluateColor, allVariables, attachFormulaInput }); // colours that follow a variable (ƒ in the picker)
 on(EVENT.openProjectSettings, (detail) => {
@@ -180,6 +183,7 @@ bindMarkDirtyAndRender(renderEditor);
 syncProjectChrome();
 startAutosave();
 initKeyboardShortcuts();
+initZoom();
 
 // Best effort only: the window may close before an async save finishes;
 // autosave (every few seconds) is the real safety net.

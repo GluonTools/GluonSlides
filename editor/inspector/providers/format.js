@@ -67,7 +67,7 @@ function lineParams(text) {
         return { type: m[1], params: ['id', 'name', ...(STYLE_KEYS[m[1]] ? ['style'] : []), 'step', 'locked', ...elementProps(m[1])] };
     }
     if (text.startsWith('.project')) return { params: PROJECT_PARAMS };
-    if (text.startsWith('.define')) return { params: ['width', 'height'] };
+    if (text.startsWith('.define') || text.startsWith('.function')) return { params: ['width', 'height'] }; // a component's frame
     if ((m = text.match(/^\.(?:defaults|style)\.([\w-]+)/))) return { params: STYLE_KEYS[m[1]] || [] };
     if (text.startsWith('.palette')) return { params: [] };
     if (text.startsWith('.markdown')) return { params: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'color'] };
@@ -93,13 +93,13 @@ export const formatProvider = {
         return null;
     },
     directives: () => [
-        { text: '.define {', displayText: '.define {name} width: height:' },
         { text: '.import {', displayText: '.import {macros.gl}' },
         { text: '.project {', displayText: '.project {Name} ...' },
         ...Object.keys(STYLE_KEYS).map(t => ({ text: `.defaults.${t} `, displayText: `.defaults.${t}  (project defaults)` })),
         ...Object.keys(STYLE_KEYS).map(t => ({ text: `.style.${t} {`, displayText: `.style.${t} {name}  (named style)` })),
         { text: '.palette ', displayText: '.palette name:#hex ...  (theme colors)' },
         { text: '.function {', displayText: '.function {name}, then "body:" and its text  (a function: .name {words})' },
+        { text: '.function {', displayText: '.function {name} width: height:, then its parameters and elements  (a component: .name …)' },
         { text: '.markdown ', displayText: '.markdown h1:1.6 h2:1.3 color:@primary  (headings in texts)' },
         { text: '.version {', displayText: '.version {lang} label:Language values:en,fr  (versions: a language, an audience…)' },
         { text: '.vars {', displayText: '.vars {data/file.json} sync:yes  (variables from a file)' },

@@ -15,6 +15,7 @@ import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
 import { currentSlide } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
+import { fitTextsToInk } from '../../core/inkFit.js';
 
 const RASTER = /\.(png|jpe?g|gif|webp|bmp)$/i;
 
@@ -57,6 +58,8 @@ export async function convertFigureToLatex(el) {
         else delete text[key];
     });
     if (old.name) text.name = old.name;
+    // the typeset equation sized and placed on the picture's ink (core/inkFit.js)
+    if (text.ink) await fitTextsToInk([{ elements: [text] }]);
     container[index] = text;
     commit({ redraw: 'panel' });
     flashSaveIndicator(res.unsure ? 'Converted to LaTeX: the model was unsure, check it' : 'Converted to LaTeX ✓');

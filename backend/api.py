@@ -11,6 +11,7 @@ import webview
 
 from . import __version__, desktop, dialogs, figures, fonts, pdf_export, project_io, projectfiles, share_zip, tables, updates, user_settings, variables
 from .presentation import Presentation
+from .importers import formats as import_formats
 
 
 
@@ -22,7 +23,7 @@ FIGURE_FILE_TYPES = ("Figure Files (*.png;*.jpg;*.jpeg;*.svg;*.pdf;*.eps)", "All
 PDF_FILE_TYPES = ("PDF Files (*.pdf)", "All Files (*.*)")
 TABLE_FILE_TYPES = ("Tables (*.csv;*.tsv;*.txt)", "All Files (*.*)")
 VARS_FILE_TYPES = ("Variables (*.json;*.csv)", "All Files (*.*)")
-IMPORT_FILE_TYPES = ("Talks (*.tex;*.md;*.zip;*.pptx;*.key;*.pdf)", "All Files (*.*)")  # several: a split talk + its PDF
+IMPORT_FILE_TYPES = import_formats.file_filter()  # several at once: a split talk + its PDF
 FONT_FILE_TYPES = ("Font Files (*.ttf;*.otf;*.woff;*.woff2)", "All Files (*.*)")
 
 
@@ -50,6 +51,30 @@ class Api:
     def add_recent_project(self, name, path):
         """Add or move a project to the top of the recents list."""
         return user_settings.add_recent_project(name, path)
+
+    def forget_recent_project(self, path):
+        """Remove a project from the recents (its files stay)."""
+        return user_settings.remove_recent_project(path)
+
+    def project_delete_info(self, path):
+        """The folder a project's deletion would remove, with its files and size (or why it would not)."""
+        from . import storage
+        return storage.project_delete_info(path)
+
+    def delete_project(self, path):
+        """Deletes a project's folder for good (the start screen asked first)."""
+        from . import storage
+        return storage.delete_project(path)
+
+    def extras_usage(self):
+        """The downloaded components and the space each takes."""
+        from . import storage
+        return storage.extras_usage()
+
+    def remove_extra(self, ident):
+        """Removes a downloaded component (downloaded again when needed)."""
+        from . import storage
+        return storage.remove_extra(ident)
 
     # --- projects ----------------------------------------------------------
 
@@ -411,6 +436,23 @@ class Api:
         res = read_figure(project_folder, element or {}, reader)
         desktop.debug(f"[equation] {res.get('success')} {res.get('sure', '')} {res.get('error', '')}")
         return res
+
+    def import_examples(self):
+        """The example talks of the import dialog: [{id, label, paths}]."""
+        from .importers import import_examples
+        try:
+            return {"success": True, "examples": import_examples()}
+        except Exception as e:
+            return {"success": False, "error": str(e), "examples": []}
+
+    def extras_installed(self):
+        """Which optional components are there: {"equations": bool} (the import dialog ticks
+        "Turn pictures of equations into LaTeX" by default when it is)."""
+        from .importers import extras
+        try:
+            return {"success": True, "equations": extras.equations_installed()}
+        except Exception as e:
+            return {"success": False, "error": str(e), "equations": False}
 
     def install_extra(self, name):
         """Download an optional component (PDF import; translate:fr:en a translator), after the user agreed."""

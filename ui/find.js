@@ -20,7 +20,6 @@
 // ============================================================
 
 import { state, serializeProject } from '../core/state.js';
-import { shortElementTypes } from '../core/gl/glformat.js';
 import { textPieces } from '../core/translations.js';
 import { matches as shortcutMatches } from '../core/shortcuts.js';
 import { revealElement, revealSlide } from '../editor/navigate.js';
@@ -66,7 +65,6 @@ function placeOf(lines, lineIdx) {
     let slide = null;
     let element = null;
     let elementDepth = -1;
-    const short = new Set(shortElementTypes());
     for (let i = 0; i <= lineIdx; i++) {
         const raw = lines[i];
         const t = raw.trimStart();
@@ -75,11 +73,11 @@ function placeOf(lines, lineIdx) {
         if (/^\.(slide|master|page)\b/.test(t) && depth === 0) {
             slide = { id: id ? Number(id) : null, title: (t.match(/\{([^}]*)\}/) || [])[1] || '', master: t.startsWith('.master'), kind: (t.match(/^\.(\w+)/) || [])[1] };
             element = null;
-        } else if (/^\.(project|palette|style|defaults|vars|import|define|section)\b/.test(t) && depth === 0) {
+        } else if (/^\.(project|palette|style|defaults|vars|import|define|function|layout|markdown|version|section)\b/.test(t) && depth === 0) {
             slide = null;
             element = null;
-        } else if (/^\.(element|macro)\./.test(t) || short.has((t.match(/^\.([\w-]+)(?=\s|$)/) || [])[1])) {
-            // .element.text … or .text … (a plot's .text layer has no id)
+        } else if (/^\.(element|macro)\./.test(t) || /^\.[\w-]+(?=\s|$)/.test(t)) {
+            // .element.text …, .text … (a plot's .text layer has no id), or a component's instance .card …
             if (id) { element = { id: Number(id), type: (t.match(/^\.(?:(?:element|macro)\.)?([\w-]+)/) || [])[1] }; elementDepth = depth; }
         } else if (element && depth <= elementDepth && t && !t.startsWith('.') && !t.startsWith('#')) {
             element = null;
