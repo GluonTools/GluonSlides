@@ -309,8 +309,21 @@ export async function openProjectByPath(path, content) {
         addRecent(state.projectName, path, state.docType);
         enterEditor();
     } catch (e) {
-        alert(`Could not open project: ${e.message}`);
+        alert(await entriesFileNote(path, content) || `Could not open project: ${e.message}`);
     }
+}
+
+/** A file of entries (no .project, only lines like .talk title:…) opened as a project: what to do instead, else null. */
+async function entriesFileNote(path, content) {
+    if (!content || /^\s*\.project\b/m.test(content)) return null;
+    try {
+        const { readRecords } = await import('../core/query.js');
+        if (!readRecords(content).length) return null;
+    } catch (e) {
+        return null;
+    }
+    const name = String(path).split(/[\\/]/).pop();
+    return `${name} is a file of entries, not a project: a page draws them with .include {${name}} and queries.\n\nOpen the page that includes it (in the CV example: CV.gl or web.gl), then Ctrl+click its .include line in the source view (</>) to edit the entries.`;
 }
 
 export async function openProjectFromFile() {

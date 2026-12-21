@@ -1066,7 +1066,8 @@ An object in a container with no size is sized by it: a text as wide as the colu
 | `pack` | `start` (default) / `center` / `end` / `spread` | along it, when it is bigger than its content |
 | `cols`, `rows` | numbers | a grid's columns and rows (default: the square root of the number of objects; one given, the other what it leaves) |
 | `minHeight` | pixels | at least this tall (a container drawn in the editor writes the height drawn); taller when its content needs it |
-| `share` | a number | a container in a row: its part of the width left (shares 60 and 40: 60% and 40%; default 1); containers in a row are as tall as the row |
+| `widths` | numbers, comma separated | a grid's columns' shares (`widths:60,40`: 60% and 40%; default equal); dragging the handles between its columns writes them |
+| `share` | a number | a container in a row: its part of the width left (shares 60 and 40: 60% and 40%; default 1); containers in a row are as tall as the row; dragging the handle between two writes their shares as their widths |
 | `bg`, `borderCol`, `borderWidth`, `borderStyle`, `radius` | as a shape's | the container's look: a box behind its objects (in the slides and the export; none by default) |
 | `size` | `content` (default) / `fixed` | fixed: a box of its own size, as written |
 | `dir` | `down` / `right` | a grid's order: `right` (default) row after row, `down` column after column (`.grid rows:2 dir:down`) |

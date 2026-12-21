@@ -36,6 +36,7 @@ export const GlueLang = registerElementLang({
         cols: { kind: 'number', label: 'Columns', min: 1, doc: 'a grid: its columns (default: the square root of the number of objects, or what its rows leave)' },
         rows: { kind: 'number', label: 'Rows', min: 1, doc: 'a grid: its rows (default: what its columns leave)' },
         minHeight: { kind: 'number', label: 'Min height', min: 0, doc: 'a container: at least this tall (as drawn), taller when its content needs it' },
+        widths: { kind: 'text', label: 'Column widths', doc: 'a grid: its columns\' shares, comma separated (60,40: 60% and 40%); drag the handles between them' },
         share: { kind: 'number', label: 'Share', min: 0, doc: 'a container in a row: its part of the row (shares of 60 and 40: 60% and 40%)' },
         fit: { kind: 'choice', label: "Objects' size", values: ['fill', 'none'], labels: ['Constrained to the glue', 'Their own'], default: GLUE_DEFAULTS.fit },
         wrap: { kind: 'yesno', label: 'Wrap', default: GLUE_DEFAULTS.wrap },

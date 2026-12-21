@@ -464,7 +464,7 @@ const modeOf = (g) => (g.wrap === 'yes' ? 'grid' : g.dir === 'right' ? 'row' : '
 const alignOf = (g) => g.align || (modeOf(g) === 'column' ? 'start' : 'center');
 const offset = (align, free) => (align === 'end' ? free : align === 'center' ? free / 2 : 0);
 /** A grid's cells: its columns and rows (given, or worked out), and each object's [row, column] in its order (dir:right row after row, down column after column). */
-function gridCells(g, n) {
+export function gridCells(g, n) {
     const C0 = Math.round(Number(g.cols)) || 0, R0 = Math.round(Number(g.rows)) || 0;
     const cols = Math.max(1, C0 || (R0 ? Math.ceil(n / R0) : Math.ceil(Math.sqrt(Math.max(1, n)))));
     const rows = Math.max(1, R0 && C0 ? Math.max(R0, Math.ceil(n / cols)) : Math.ceil(n / cols));
@@ -525,10 +525,21 @@ function rowWidths(ctx, kids, inner, gap) {
     return fixed.map((w, i) => (w === null ? Math.max(40, left * shareOf(kids[i]) / total) : w));
 }
 
+/** A grid's column widths (its widths:"60,40": shares; else equal) and where each starts, inside width `inner`. */
+export function gridColumns(g, cols, inner, gap) {
+    const given = String(g.widths ?? '').split(',').map(Number);
+    const shares = Array.from({ length: cols }, (_, c) => (given[c] > 0 ? given[c] : given.length >= cols ? 1 : (given.filter(v => v > 0).reduce((t, v) => t + v, 0) / Math.max(1, given.filter(v => v > 0).length)) || 1));
+    const total = shares.reduce((t, v) => t + v, 0) || 1;
+    const room = Math.max(4 * cols, inner - gap * (cols - 1));
+    const ws = shares.map(v => Math.max(4, room * v / total));
+    const xs = ws.map((_, c) => ws.slice(0, c).reduce((t, w) => t + w + gap, 0));
+    return { ws, xs };
+}
+
 /** Each row's height in a grid (the tallest object in it). */
-function gridRowHeights(ctx, kids, grid, cellW) {
+function gridRowHeights(ctx, kids, grid, ws) {
     const hs = Array(grid.rows).fill(0);
-    kids.forEach((k, i) => { const r = grid.cells[i][0]; hs[r] = Math.max(hs[r], measure(ctx, k, cellW).h); });
+    kids.forEach((k, i) => { const [r, c] = grid.cells[i]; hs[r] = Math.max(hs[r], measure(ctx, k, ws[c]).h); });
     return hs;
 }
 
@@ -553,8 +564,8 @@ export function contentHeight(ctx, g, width) {
         body = Math.max(...kids.map((k, i) => measure(ctx, k, ws[i]).h));
     } else if (mode === 'grid') {
         const grid = gridCells(g, kids.length);
-        const cellW = Math.max(4, (inner - gap * (grid.cols - 1)) / grid.cols);
-        const hs = gridRowHeights(ctx, kids, grid, cellW);
+        const { ws } = gridColumns(g, grid.cols, inner, gap);
+        const hs = gridRowHeights(ctx, kids, grid, ws);
         body = hs.reduce((t, h) => t + h, 0) + gap * (grid.rows - 1);
     } else {
         body = kids.reduce((t, k) => t + measure(ctx, k, inner).h, 0) + gap * (kids.length - 1);
@@ -595,13 +606,13 @@ function placeFlow(ctx, g, kids) {
         kids.forEach((k, i) => { put(k, x, iy + offset(align, rowH - ms[i].h), ms[i]); x += ms[i].w + step; });
     } else if (mode === 'grid') {
         const grid = gridCells(g, kids.length);
-        const cellW = Math.max(4, (iw - gap * (grid.cols - 1)) / grid.cols);
-        const hs = gridRowHeights(ctx, kids, grid, cellW);
+        const { ws, xs } = gridColumns(g, grid.cols, iw, gap);
+        const hs = gridRowHeights(ctx, kids, grid, ws);
         const tops = hs.map((_, r) => iy + hs.slice(0, r).reduce((t, h) => t + h + gap, 0));
         kids.forEach((k, i) => {
             const [r, c] = grid.cells[i];
-            const m = measure(ctx, k, cellW);
-            put(k, ix + c * (cellW + gap) + offset(align, cellW - m.w), tops[r], m);
+            const m = measure(ctx, k, ws[c]);
+            put(k, ix + xs[c] + offset(align, ws[c] - m.w), tops[r], m);
         });
     } else {
         const ms = kids.map(k => measure(ctx, k, iw));

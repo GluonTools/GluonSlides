@@ -323,6 +323,82 @@ const panel = await app(async () => {
 });
 check('the panel of a grid: Size (its content), Padding, Columns; no "Objects\' size"', panel.size === 'content' && panel.padding && panel.cols === '2' && !panel.fit, panel);
 
+// ---------- dragging between columns; a row's number of columns; a grid's widths ----------
+const COLS = `.project {C} type:slides glversion:5 width:1920 height:1080
+.slide {C} id:1
+.row id:2 x:100 y:200 width:1600 gap:40
+	.column id:3 share:50
+		.text id:4
+			Left
+	.column id:5 share:50
+		.text id:6
+			Right
+.grid id:7 x:100 y:700 width:1000 cols:2 gap:20
+	.text id:8
+		A
+	.text id:9
+		B
+	.text id:10
+		C
+`;
+await load(COLS);
+const drag = await app(async () => {
+    const { state, renderEditor } = await import('/tests/e2e/page-api.js').then(async m => ({ ...m, renderEditor: (await import('/tests/e2e/editor-api.js')).renderEditor }));
+    const { ElementRegistry } = await import('/core/registry.js');
+    const { applyFormulas } = await import('/core/bindings.js');
+    const def = ElementRegistry.get('glue');
+    const els = state.slides[0].elements;
+    const e = (id) => els.find(x => x.id === id);
+    const before = def.handles(e(2)).map(h => h.x);
+    def.dragHandle(e(2), 'd0', 100 + 1000); // the boundary moved to 1000 from the row's left
+    applyFormulas();
+    const row = { s3: e(3).share, s5: e(5).share, w3: e(3).width, w5: e(5).width, x5: e(5).x };
+    const gh = def.handles(e(7)).map(h => h.id);
+    def.dragHandle(e(7), 'c0', 100 + 700);
+    applyFormulas();
+    const grid = { widths: e(7).widths, w8: e(8).width, w9: e(9).width, x9: e(9).x, c10: e(10).x };
+    // a row's columns: 3 (one added, empty), then 1 (what the others held moved into the first)
+    def.actions.setColumns(null, 3, e(2));
+    applyFormulas();
+    const three = els.filter(x => x.on === '2').map(x => x.id);
+    def.actions.setColumns(null, 1, e(2));
+    applyFormulas();
+    const one = { kids: els.filter(x => x.on === '2').map(x => x.id), right: e(6).on, gone: !e(5) };
+    const fresh = def.fromPoints([[0, 0], [800, 300]], 'flow-grid');
+    return { before, row, gh, grid, three, one, freshCols: fresh.cols };
+});
+check('a row of columns: a handle between them; dragged, their shares follow (the widths as drawn)', drag.before.length === 1 && near(drag.row.w3, 1000 - 20, 2) && near(drag.row.w5, 1600 - 40 - 980, 2) && drag.row.s3 === 980 && drag.row.s5 === 580, drag.row);
+check('a grid: a handle between its columns; dragged, widths: says their shares', JSON.stringify(drag.gh) === '["c0"]' && drag.grid.widths === '690,290' && near(drag.grid.w8, 690, 1) && near(drag.grid.w9, 290, 1) && near(drag.grid.x9, 100 + 690 + 20, 1), drag.grid);
+check('a row\'s Columns: 3 adds an empty column; 1 keeps the first, what the others held moved into it', drag.three.length === 3 && JSON.stringify(drag.one.kids) === '[3]' && drag.one.right === '3' && drag.one.gone, drag);
+check('a grid drawn starts with its columns said (2)', drag.freshCols === 2, drag.freshCols);
+const gridLine = (await text()).split('\n').find(l => /^\.grid id:7/.test(l));
+check('a grid\'s widths written', /widths:690,290/.test(gridLine), gridLine);
+// with the mouse: the row selected, its handle dragged on the canvas
+await load(COLS);
+const handleAt = await app(async () => {
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
+    const i = state.slides[0].elements.findIndex(x => x.id === 2);
+    setSelectedElementIndices([i], i);
+    (await import('/tests/e2e/editor-api.js')).renderEditor();
+    await new Promise(r => setTimeout(r, 150));
+    const h = document.querySelector('#slide-canvas .el-handle-divider');
+    const b = h && h.getBoundingClientRect();
+    return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+});
+if (handleAt) {
+    await page.mouse.move(handleAt.x, handleAt.y);
+    await page.mouse.down();
+    for (let k = 1; k <= 5; k++) await page.mouse.move(handleAt.x + k * 30, handleAt.y);
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+}
+const moused = await app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    const e = (id) => state.slides[0].elements.find(x => x.id === id);
+    return { s3: e(3).share, s5: e(5).share, w3: e(3).width, w5: e(5).width, handle: !!document.querySelector('#slide-canvas .el-handle-divider') };
+});
+check('…with the mouse: the handle dragged right, the left column wider, the right narrower, the handle still there', handleAt && moused.w3 > moused.w5 + 50 && moused.s3 > moused.s5 && moused.handle, moused);
+
 check('no page errors', errors.length === 0, errors);
 console.log(out.join('\n'));
 printed = true;

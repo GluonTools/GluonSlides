@@ -127,6 +127,36 @@ check('from:.bib: the references, the latest first', m.bib.length === 1 && /^- L
 check('as:table: the columns asked, a row per record', JSON.stringify(m.table) === JSON.stringify([[['title', 'venue'], ['Gluon in class', 'Lyon'], ['Flow layouts', 'JFLA'], ['Plots that move', 'Paris']]]), m.table);
 check('exported: its parts in the HTML', /Flow layouts/.test(m.html) && /JFLA/.test(m.html), m.html.slice(0, 200));
 
+// ---------- the included file: Ctrl+click on .include opens it, its text as written, applied ----------
+await load(CV);
+const inc = await app(async () => {
+    const { definitionRefAt } = await import('/editor/inspector/glNavigation.js');
+    const ref = definitionRefAt('.include {entries.gl}', 3);
+    const ins = await import('/editor/inspector/index.js');
+    await ins.openLibraryFile('entries.gl');
+    await new Promise(r => setTimeout(r, 200));
+    const { state } = await import('/tests/e2e/page-api.js');
+    const tab = document.querySelector('.gl-inspector-tabs [data-file="entries.gl"]');
+    const shown = window.__files['/p/cv/entries.gl'];
+    const imported = (state.imports || []).includes('entries.gl');
+    const ok = await ins.applyInspectorText(shown + '.talk title:"A new talk" date:2026-01 venue:Here tags:selected\n');
+    const { resolveQuery } = await import('/core/macros.js');
+    const sel = resolveQuery(state.slides[0].elements.find(e => e.id === 3)).children.map(c => c.args.title);
+    const bad = await ins.applyInspectorText('.text\n\tnot an entry\n');
+    return { ref, tab: !!tab, imported, ok, sel, bad, kept: state._includedTexts['entries.gl'].endsWith('tags:selected\n') };
+});
+check('Ctrl+click on .include {entries.gl}: the file named', inc.ref && inc.ref.kind === 'file' && inc.ref.name === 'entries.gl', inc.ref);
+check('…opened in a tab of its own (not imported as a library)', inc.tab && !inc.imported, inc);
+check('…applied: the queries show the new entry', inc.ok === true && inc.sel[0] === 'A new talk', inc.sel);
+check('…a line that is not an entry refused, nothing changed', inc.bad === false && inc.kept, inc);
+const note = await app(async () => {
+    const msgs = [];
+    window.alert = (m) => msgs.push(m);
+    await (await import('/ui/project.js')).openProjectByPath('/p/cv/entries.gl', window.__files['/p/cv/entries.gl']);
+    return msgs[0] || '';
+});
+check('entries.gl opened as a project: said what it is and what to open', /is a file of entries, not a project/.test(note) && /Ctrl\+click/.test(note), note);
+
 check('no page errors', errors.length === 0, errors);
 console.log(out.join('\n'));
 printed = true;

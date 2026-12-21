@@ -569,6 +569,9 @@ export async function loadIncludedRecords(p = state) {
             console.warn(`Included file not found: ${file}`);
             continue;
         }
+        const texts = p._includedTexts || (p._includedTexts = {});
+        texts[file] = res.content; // as written (its comments kept: the source view edits it so)
+        (p._includedSaved || (p._includedSaved = {}))[file] = res.content;
         try {
             records.push(...readRecords(res.content, file));
         } catch (e) {
@@ -576,6 +579,22 @@ export async function loadIncludedRecords(p = state) {
         }
     }
     p._records = records;
+}
+
+/** The text of included file `file` (as read, or as edited in the source view). */
+export function includedText(file, p = state) {
+    return ((p._includedTexts || {})[file]) ?? '';
+}
+
+/**
+ * Included file `file`'s text replaced by `text` (the source view's Apply):
+ * its records read again (throws, changing nothing, when a line doesn't read).
+ * Saved with the project (saveChangedLibraries).
+ */
+export function applyIncludedText(file, text, p = state) {
+    const fresh = readRecords(text, file);
+    (p._includedTexts || (p._includedTexts = {}))[file] = text;
+    p._records = [...(p._records || []).filter(r => r.source !== file), ...fresh];
 }
 
 /** Writes library files whose macros changed since the last load/save. */
@@ -589,6 +608,14 @@ export async function saveChangedLibraries() {
         ...(state.layouts || []).map(l => l.source),
         ...Object.keys(loaded).filter(f => loaded[f] !== null),
     ].filter(f => f && f !== 'project'));
+    // included files edited in the source view (their text as written)
+    const saved = state._includedSaved || (state._includedSaved = {});
+    for (const [file, text] of Object.entries(state._includedTexts || {})) {
+        if (!(state.includes || []).includes(file) || saved[file] === text) continue;
+        const res = await api.save_text_file(state.projectFolder, file, text);
+        if (res && res.success) saved[file] = text;
+        else console.error(`Could not save ${file}:`, res && res.error);
+    }
     for (const file of files) {
         const text = libraryText(file);
         if (loaded[file] === text) continue;

@@ -129,7 +129,7 @@ export function formatTargetLabel(target = {}, lineIdx = -1) {
  * name of something defined elsewhere: { kind: 'macro', name } (an
  * instance, .card or .macro.card: also drawings), { kind: 'layout',
  * name } (a page's layout:name, a master's layouts:a,b), or
- * { kind: 'file', name } (.import {file}), { kind: 'link', name: target }
+ * { kind: 'file', name } (.import {file}, .include {file}), { kind: 'link', name: target }
  * (link:target, [words](target)). Null otherwise.
  */
 export function definitionRefAt(lineText, ch) {
@@ -147,7 +147,7 @@ export function definitionRefAt(lineText, ch) {
             return target ? { kind: 'link', name: target } : null;
         }
     }
-    m = line.match(/^(\s*)\.import\s*\{([^}]*)\}/);
+    m = line.match(/^(\s*)\.(?:import|include)\s*\{([^}]*)\}/);
     if (m && within(m[1].length, m[0].length)) return { kind: 'file', name: m[2].trim() };
     if (isContainerLine(line)) {
         for (const p of line.matchAll(/(?:^|\s)(layouts?):("[^"]*"|\{[^}]*\}|\S+)/g)) {

@@ -96,7 +96,8 @@ function appendHandles(container, domEl, el, def, elIndex) {
             }
             moved = true;
             def.dragHandle(el, id, px, py, { shiftKey: m.shiftKey, start });
-            repaint();
+            if (def.dragRelayout) renderCanvas(); // what hangs from it laid out again (a container's columns)
+            else repaint();
         };
         const onUp = () => {
             window.removeEventListener('mousemove', onMove);

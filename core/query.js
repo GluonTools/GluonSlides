@@ -37,8 +37,10 @@ export function setQueryVariables(fn) {
 
 /** The records of an included file's text: its component lines ({ kind, fields, text }). */
 export function readRecords(text, source = '') {
-    return parseGlElements(text, 0)
-        .filter(el => el.type === 'macro')
+    const els = parseGlElements(text, 0);
+    const other = els.find(el => el.type !== 'macro');
+    if (other) throw new Error(`An included file holds entries (.talk title:… date:…), not .${other.type}`);
+    return els
         .map(el => ({ kind: el.ref, fields: { ...(el.args || {}) }, ...(el.text ? { text: el.text } : {}), source }));
 }
 

@@ -47,7 +47,7 @@ import {
 } from './settings.js';
 import { initContextMenu } from './contextMenu.js';
 import { goToVariable } from '../../ui/goToVariable.js';
-import { libraryFiles, libraryText, applyLibraryText, loadImportedLibraries } from '../../core/macros.js';
+import { libraryFiles, libraryText, applyLibraryText, loadImportedLibraries, includedText, applyIncludedText } from '../../core/macros.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
 const DRAWER_ID = 'gl-inspector-drawer';
@@ -69,7 +69,8 @@ let currentTarget = {};      // { slideId, elementId } the view is centred on
 let isOpen = false;
 let isFocused = false;
 let hasUnappliedDraft = false;
-let activeFile = 'project'; // 'project' or a macro library file such as macros.gl
+let activeFile = 'project'; // 'project', a macro library file such as macros.gl, or an included file of entries (entries.gl)
+const isIncluded = (file) => (state.includes || []).includes(file);
 let syncedText = '';         // text as last loaded from / applied to state
 let isApplying = false;      // inspector -> state in progress
 let isNavigating = false;    // caret -> canvas selection in progress
@@ -331,6 +332,7 @@ function reportError(badge, message, silentOnError) {
 /** Parses `glText` and, if valid, replaces the project in state with it. */
 export async function applyInspectorText(glText, { silentOnError = true } = {}) {
     const raw = String(glText ?? '');
+    if (isIncluded(activeFile)) return applyIncluded(raw, silentOnError);
     if (activeFile !== 'project') return applyLibrary(raw, silentOnError);
     return applyProjectText(raw, { silentOnError });
 }
@@ -390,10 +392,31 @@ async function applyLibrary(raw, silentOnError) {
     }
 }
 
+/** Applies the text of an included file's tab (its entries: every query redrawn; saved with the project). */
+async function applyIncluded(raw, silentOnError) {
+    try {
+        applyIncludedText(activeFile, raw);
+    } catch (err) {
+        return reportError('Parse Error', err.message, silentOnError);
+    }
+    isApplying = true;
+    try {
+        hasUnappliedDraft = false;
+        syncedText = raw;
+        session.isDirty = true; // written with the project
+        commit({ redraw: 'all' });
+        setBadge(isFocused ? 'listening' : 'synced', isFocused ? 'Editor Listening' : 'Synced');
+        setStatus(`Applied ${activeFile} — the queries show the entries as they are now (saved with the project)`);
+        return true;
+    } finally {
+        isApplying = false;
+    }
+}
+
 // ---------- File tabs ----------
 
 function renderTabs() {
-    const files = ['project', ...libraryFiles()];
+    const files = [...new Set(['project', ...libraryFiles(), ...(state.includes || [])])];
     if (!files.includes(activeFile)) activeFile = 'project';
     const tabs = drawer.querySelector('.gl-inspector-tabs');
     // Rebuild only when the file list changes: replacing the buttons
@@ -431,6 +454,15 @@ function refreshFromState({ force = false, jump = false } = {}) {
     if (!force && (isFocused || hasUnappliedDraft)) return;
 
     renderTabs();
+    if (isIncluded(activeFile)) {
+        const text = includedText(activeFile);
+        editor.setValue(text);
+        syncedText = text;
+        hasUnappliedDraft = false;
+        setBadge('synced', 'Editor Sync');
+        setStatus(`${activeFile} — entries (.talk title:… date:…), drawn by the queries of the pages that include it`);
+        return;
+    }
     if (activeFile !== 'project') {
         const text = libraryText(activeFile);
         editor.setValue(text);
@@ -508,7 +540,15 @@ export async function openLibraryFile(file) {
     const { USER_LAYOUTS, defaultLayoutsText, getUserLayouts } = await import('../../core/layouts.js');
     const isUser = file === USER_LAYOUTS;
     if (isUser) state._userLayoutsOpen = true; // a tab for it from now on (not an import of the project)
-    else if (!(state.imports || []).includes(file)) {
+    else if (isIncluded(file)) {
+        // a file of entries (.include): its own tab, its text as written
+        if (!isOpen) openGlInspector({});
+        hasUnappliedDraft = false;
+        activeFile = file;
+        refreshFromState({ force: true });
+        setStatus(`${file} — entries: edit, then Apply (saved with the project)`);
+        return;
+    } else if (!(state.imports || []).includes(file)) {
         state.imports = [...(state.imports || []), file];
         await loadImportedLibraries();
         commit();

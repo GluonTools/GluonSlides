@@ -4,6 +4,7 @@
 - **Components that flow:** `.function {talk} flow` has no frame; each `.talk title:… date:…` is as wide as its place and as tall as its parts, and a part using a parameter left empty is hidden. Such lines need no id and no position.
 - **Entries in their own file:** `.include {entries.gl}` reads a file of entries without drawing them, and a **query** (Add → Flow → Query) draws those you choose where it is: `.query from:talk where:"'selected' in tags" sort:-date limit:5`, each with the component of its kind, grouped with a heading if asked. A query can also list the bibliography (`from:.bib`) or a CSV's rows as a table.
 - **A CV and a web page from one list:** the start screen's new example writes your jobs, degrees, papers and talks once (`entries.gl`) and shows them twice: a CV as wide as an A4 sheet, and a personal web page, each with its own look. Printed, a page breaks between a query's entries, never through one.
+- **Columns you can drag:** the handles between a row's or a grid's columns change their widths, as with the old text columns; a row's panel sets how many columns it has, a grid's its columns and rows.
 - Glue is now a fixed container (`.column … size:fixed`); `.glue` lines are still read. A file using them is saved as format edition 5, which 0.6.5 can't open; other files open there as before.
 
 ## What's new in 0.6.5
