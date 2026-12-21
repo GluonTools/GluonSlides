@@ -39,7 +39,7 @@ const tut = await app(async () => {
     };
 });
 check('the tutorial opens in the editor', tut.editor && tut.name === 'GluonSlides tutorial', JSON.stringify(tut.name));
-check('…its slides', tut.slides.length === 18 && tut.slides[0] === 'Welcome' && tut.slides.includes('Your data') && tut.slides.includes('Try it: drop a file') && tut.slides.includes('Things that follow') && ['Layouts', 'Your own glue', 'References', 'Reusable pieces'].every(t => tut.slides.includes(t)) && tut.slides.includes('Languages') && tut.slides[17] === 'Next steps', JSON.stringify(tut.slides));
+check('…its slides', tut.slides.length === 18 && tut.slides[0] === 'Welcome' && tut.slides.includes('Your data') && tut.slides.includes('Try it: drop a file') && tut.slides.includes('Things that follow') && ['Layouts', 'Rows and columns', 'References', 'Reusable pieces'].every(t => tut.slides.includes(t)) && tut.slides.includes('Languages') && tut.slides[17] === 'Next steps', JSON.stringify(tut.slides));
 check('…not saved anywhere', !tut.path);
 check('…a master, notes, and every kind of object', tut.masters === 1 && tut.notes.includes('Speaker notes') && tut.types === 'checkbox,colorkey,columns,figure,glue,group,macro,path,plot,shape,slider,table,text', tut.types);
 check('…the connector attached by name', tut.connector && tut.connector.from === '{Data}@right' && tut.connector.to === '{Model}@left' && tut.connector.width > 300, JSON.stringify(tut.connector));
@@ -79,8 +79,8 @@ const tutMore = await app(async () => {
     await go('Layouts');
     const lay = state.slides[session.currentSlideIndex];
     const hung = lay.elements.filter(e => e.on).map(e => `${e.on}:${e.x > 900 ? 'right' : 'left'}`);
-    await go('Your own glue');
-    const row = state.slides[session.currentSlideIndex].elements.filter(e => e.on === 'row').map(e => e.x);
+    await go('Rows and columns');
+    const row = state.slides[session.currentSlideIndex].elements.filter(e => e.on === '147').map(e => e.x);
     await go('References');
     const refs = canvas();
     await go('Reusable pieces');
@@ -88,7 +88,7 @@ const tutMore = await app(async () => {
     return { layout: lay.layout, hung, row, refs, badges };
 });
 check('"Layouts": a layout, the text in its left glue and the plot in its right one', tutMore.layout === 'text-figure' && JSON.stringify(tutMore.hung) === '["text:left","text:left","figure:right"]', JSON.stringify(tutMore));
-check('"Your own glue": three shapes spread along the row, in order', tutMore.row.length === 3 && tutMore.row[0] === 100 && tutMore.row[0] < tutMore.row[1] && tutMore.row[1] < tutMore.row[2], JSON.stringify(tutMore.row));
+check('"Rows and columns": three shapes spread along the row (in a column), in order', tutMore.row.length === 3 && tutMore.row[0] === 100 && tutMore.row[0] < tutMore.row[1] && tutMore.row[1] < tutMore.row[2], JSON.stringify(tutMore.row));
 check('"References": the citations resolve from the tutorial\'s bibliography', /Cauchy \[1\]/.test(tutMore.refs) && /Kingma & Ba \[3\]/.test(tutMore.refs) && /Natural Gradient Works Efficiently/.test(tutMore.refs) && !/\[\?/.test(tutMore.refs), tutMore.refs.slice(0, 300));
 check('"Reusable pieces": two instances of a macro, one with its own text', JSON.stringify(tutMore.badges) === '["Badge","Mine"]', JSON.stringify(tutMore.badges));
 await app(async () => (await import('/tests/e2e/editor-api.js')).selectSlide(0));

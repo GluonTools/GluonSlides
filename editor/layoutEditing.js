@@ -251,6 +251,42 @@ export function hangNew(el, { dropped = false, selected = null, at = null } = {}
     return { on: glueRef(g), after: selected && selected.on && findGlue(glues, selected.on) === g ? selected : membersOf(slide, g).pop() || null };
 }
 
+/**
+ * Where an object added from the toolbar or the search box goes (docs/flow.md):
+ * after the object selected when it hangs from a container (or a glue); at the
+ * end of the container selected; at the end of the slide's flow when the slide
+ * uses it and nothing is selected; else nowhere (null: free, placed by hand).
+ * Returns { on, after } (after: the object it follows in the slide's list).
+ */
+export function hangAdded(el, selected = null) {
+    const slide = hangSlide();
+    if (!slide || !canHang(el) || isEditingGroup()) return null;
+    const glues = gluesOf(slide);
+    const lastOf = (g) => membersOf(slide, g).filter(x => x !== el).pop() || null;
+    if (selected && selected.type === 'glue' && selected !== el && (slide.elements || []).includes(selected)) {
+        return { on: glueRef(selected), after: lastOf(selected) || selected };
+    }
+    const g = selected && selected.on ? findGlue(glues, selected.on) : null;
+    if (g) return { on: glueRef(g), after: selected };
+    if (!selected && usesFlow(slide)) {
+        const root = findGlue(glues, FLOW_ROOT);
+        return root ? { on: root.flowRoot ? FLOW_ROOT : glueRef(root), after: lastOf(root) } : null;
+    }
+    return null;
+}
+
+/** A drawn object (a shape, a line's box): in the container it was drawn in, keeping the size drawn. */
+export function hangDrawn(el) {
+    const slide = hangSlide();
+    if (!slide || !canHang(el) || isEditingGroup()) return null;
+    const c = centre(el);
+    const g = glueAt(slide, c.x, c.y, el);
+    if (!g || !isFlow(g)) return null;
+    setOwnSize(el, 'width');
+    setOwnSize(el, 'height');
+    return { on: glueRef(g), after: membersOf(slide, g).filter(x => x !== el).pop() || g };
+}
+
 // ---------- the layout's glues on the canvas ----------
 
 const ADD_FOR = { text: ['text', 'Text'], media: ['figure', 'Figure'], figure: ['figure', 'Figure'], plot: ['plot', 'Plot'], table: ['table', 'Table'], input: ['slider', 'Slider'], any: ['text', 'Text'] };

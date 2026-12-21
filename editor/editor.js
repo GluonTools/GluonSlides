@@ -12,7 +12,8 @@ import { updateAllConnectors } from '../core/connectors.js';
 import { state, allocateElementId, applyDocumentSize } from '../core/state.js';
 import { ElementRegistry } from '../core/registry.js';
 import { applyFormulas } from '../core/bindings.js';
-import { freeByHand, showLayoutGlues, hangNew } from './layoutEditing.js';
+import { freeByHand, showLayoutGlues, hangNew, hangAdded, hangDrawn } from './layoutEditing.js';
+import { isFlow, setOwnSize } from '../core/gl/glue.js';
 import { applyCommonBoxStyles, buildStaticElement } from '../core/render.js';
 import { gridSteps, snapToGridPoint } from '../core/geometry.js';
 import { isLocked } from '../core/arrange.js';
@@ -174,7 +175,7 @@ export function insertElement(type, props) {
  * glue: `layout` (the slot under it, a pasted picture's), `hangAt` (the
  * glue at that point, if any).
  */
-function insertNewElement(def, variantId, props, { layout = false, centre = null, corner = null, cascade = false, hangAt = null } = {}) {
+function insertNewElement(def, variantId, props, { layout = false, centre = null, corner = null, cascade = false, hangAt = null, drawn = false } = {}) {
     const variant = variantId && Array.isArray(def.variants)
         ? def.variants.find(v => v.id === variantId)
         : null;
@@ -211,12 +212,23 @@ function insertNewElement(def, variantId, props, { layout = false, centre = null
             el.on = hang.on;
             if (hang.after && elements.includes(hang.after)) at = elements.indexOf(hang.after) + 1;
         }
+    } else if (!(variant && variant.placed)) {
+        // into the container of what is selected, the container selected, the slide's flow
+        // (docs/flow.md); drawn: the container it was drawn in
+        const sel = elements[session.selectedElementIndex];
+        const hang = drawn ? (el.type === 'path' ? null : hangDrawn(el)) : hangAdded(el, sel || null);
+        if (hang) {
+            el.on = hang.on;
+            if (drawn && el.type === 'glue') { delete el.ownSize; if (isFlow(el)) setOwnSize(el, 'width'); }
+            if (hang.after && elements.includes(hang.after)) at = elements.indexOf(hang.after) + 1;
+        }
     }
     delete el._dropped;
     elements.splice(at, 0, el);
     setSelectedElementIndices([at], at);
     setSelectedSlideIndices([session.currentSlideIndex]);
     commit({ redraw: 'all' });
+    return el;
 }
 
 export function moveSelectedElementsByArrow(key, altKey = false) {
@@ -466,9 +478,8 @@ initDrawingTools({
     workspace: document.getElementById('workspace-area'),
     getContainer: activeContainer,
     onCreate(type, variantId, props) {
-        insertNewElement(ElementRegistry.get(type), variantId, props);
+        const made = insertNewElement(ElementRegistry.get(type), variantId, props, { drawn: true });
         const elements = activeElements();
-        const made = elements[elements.length - 1];
         if (made && made.type === 'path') {
             attachDrawnLine(made, elements);
             renderEditor();

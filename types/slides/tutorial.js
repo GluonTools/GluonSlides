@@ -10,7 +10,7 @@
 // ============================================================
 
 export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
-.project {GluonSlides tutorial} glversion:4 width:1920 height:1080 grid:20 nextid:200
+.project {GluonSlides tutorial} glversion:5 width:1920 height:1080 grid:20 nextid:200
 .version {lang} label:Language values:en,fr,es
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left verticalAlign:center
 .style.text {hint} fontSize:30 fontColor:@muted textAlign:left verticalAlign:top
@@ -481,58 +481,59 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 	::lang:es
 		Diseños: objetos que se colocan solos
 .text id:132 on:text fontSize:32 textAlign:left verticalAlign:top
-	This slide uses a **layout**, *Text, figure on the right*: two **glues** (the faint dashed boxes) place what hangs from them, so nothing here has a position of its own.
+	This slide uses a **layout**, *Text, figure on the right*: two fixed **boxes** (the faint dashed ones) place what hangs from them, so nothing here has a position of its own.
 	::lang:fr
-		Cette diapositive utilise une **mise en page**, *Text, figure on the right* : deux **glues** (les cadres en pointillés pâles) placent ce qui y est accroché, si bien que rien ici n'a de position propre.
+		Cette diapositive utilise une **mise en page**, *Text, figure on the right* : deux **cadres** fixes (en pointillés pâles) placent ce qui y est accroché, si bien que rien ici n'a de position propre.
 	::lang:es
-		Esta diapositiva usa un **diseño**, *Text, figure on the right*: dos **glues** (los recuadros discontinuos tenues) colocan lo que cuelga de ellos, así que nada aquí tiene posición propia.
+		Esta diapositiva usa un **diseño**, *Text, figure on the right*: dos **recuadros** fijos (los discontinuos tenues) colocan lo que cuelga de ellos, así que nada aquí tiene posición propia.
 .text id:133 on:text fontSize:28 fontColor:@muted textAlign:left verticalAlign:top
-	- **Drag this text** under the plot: it hangs there. Dropped outside both glues it is free again (the note brings it back).
+	- **Drag this text** under the plot: it hangs there. Dropped outside both boxes it is free again (the note brings it back).
 	- With nothing selected, the panel on the right shows the **layouts**: pick another, or change *split* to widen the text.
 	- **＋ Text** in the toolbar adds a text just under the selected one.
 	::lang:fr
-		- **Faites glisser ce texte** sous le graphique : il s'y accroche. Déposé hors des deux glues, il redevient libre (la note le ramène).
+		- **Faites glisser ce texte** sous le graphique : il s'y accroche. Déposé hors des deux cadres, il redevient libre (la note le ramène).
 		- Sans rien de sélectionné, le panneau de droite montre les **mises en page** : choisissez-en une autre, ou modifiez *split* pour élargir le texte.
 		- **＋ Text** dans la barre d'outils ajoute un texte juste sous celui sélectionné.
 	::lang:es
-		- **Arrastra este texto** bajo el gráfico: se cuelga allí. Soltado fuera de ambos glues, vuelve a quedar libre (la nota lo devuelve).
+		- **Arrastra este texto** bajo el gráfico: se cuelga allí. Soltado fuera de ambos recuadros, vuelve a quedar libre (la nota lo devuelve).
 		- Sin nada seleccionado, el panel de la derecha muestra los **diseños**: elige otro, o cambia *split* para ensanchar el texto.
 		- **＋ Text** en la barra de herramientas añade un texto justo debajo del seleccionado.
 .plot id:134 on:figure ratio:1.3 lang:python xmin:0 xmax:6.3 ymin:-1.2 ymax:1.2 legend:no fontSize:24
 	.curve color:@primary width:5
 	y = sin(x)
 
-.slide {Your own glue} id:140
-	::lang:fr {Votre propre glue}
-	::lang:es {Tu propio glue}
+.slide {Rows and columns} id:140
+	::lang:fr {Lignes et colonnes}
+	::lang:es {Filas y columnas}
 .text id:141 style:title x:100 y:60 width:1700 height:120
-	Glue: a box that arranges what hangs from it
+	Rows and columns: nothing to place by hand
 	::lang:fr
-		Glue : une boîte qui range ce qui y est accroché
+		Lignes et colonnes : rien à placer à la main
 	::lang:es
-		Glue: un recuadro que ordena lo que cuelga de él
-.glue id:142 name:row x:100 y:240 width:1720 height:320 dir:right pack:spread fit:none
-.shape id:143 on:row width:320 height:220 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
-.shape id:144 on:row width:220 height:220 kind:ellipse bg:#fef3c7 borderCol:@accent borderWidth:3
-.shape id:145 on:row width:420 height:160 radius:8 bg:#dcfce7 borderCol:#16a34a borderWidth:3
-.text id:146 style:hint x:100 y:620 width:1720 height:380
-	The dashed box is a **glue** (it shows only while editing): its three shapes hang from it, side by side, spread out. Layouts are made of glues like this one.
+		Filas y columnas: nada que colocar a mano
+.column id:142 x:100 y:230 width:1720 gap:40
+	.row id:147 gap:40 pack:spread
+		.shape id:143 width:320 height:220 radius:24 bg:#dbeafe borderCol:@primary borderWidth:3
+		.shape id:144 width:220 height:220 kind:ellipse bg:#fef3c7 borderCol:@accent borderWidth:3
+		.shape id:145 width:420 height:160 radius:8 bg:#dcfce7 borderCol:#16a34a borderWidth:3
+	.text id:146 style:hint
+		The dashed boxes are a **column** holding a **row** of three shapes and this text: none of them has a position of its own. A column puts what it holds one under the other, a row side by side, a grid in columns; each is as big as its content (write more here and the column grows).
 
-	- **Drag a shape between two others**: the order changes. Drag it out of the box: it is free.
-	- **Click an empty part of the box** to select the glue: in its panel, *Along it* (spread, centred…), *Align across*, the *Gap*, and *Objects' size* (their own, or constrained to the glue).
-	- **Right-click a shape**: *Hang from …* / *Free it*. Draw your own glues from **Glue** in the toolbar: a column or a row.
-	::lang:fr
-		Le cadre en pointillés est une **glue** (visible seulement en édition) : ses trois formes y sont accrochées, côte à côte, espacées. Les mises en page sont faites de glues comme celle-ci.
+		- **Select a shape, then ＋ Text**: the text goes right after it, in the row. Select a box (click its empty part) and add something: it goes at its end.
+		- **Drag a shape between two others**: the order changes. Drag it out of the boxes: it is free.
+		- A box's panel: *Gap*, *Padding*, *Align across*, *Along it*. Draw your own from **Flow** in the toolbar: a column, a row or a grid. A slide whose objects have no position at all flows down by itself, under its title.
+		::lang:fr
+			Les cadres en pointillés sont une **colonne** qui contient une **rangée** de trois formes et ce texte : aucun n'a de position propre. Une colonne met ce qu'elle contient l'un sous l'autre, une rangée côte à côte, une grille en colonnes ; chacune est aussi grande que son contenu (écrivez plus ici et la colonne grandit).
 
-		- **Faites glisser une forme entre deux autres** : l'ordre change. Sortez-la du cadre : elle est libre.
-		- **Cliquez sur une partie vide du cadre** pour sélectionner la glue : dans son panneau, *Along it* (spread, centred…), *Align across*, le *Gap* et *Objects' size* (leur propre taille, ou contrainte par la glue).
-		- **Clic droit sur une forme** : *Hang from …* / *Free it*. Tracez vos propres glues depuis **Glue** dans la barre d'outils : une colonne ou une ligne.
-	::lang:es
-		El recuadro discontinuo es un **glue** (solo se ve al editar): sus tres formas cuelgan de él, una al lado de otra, repartidas. Los diseños están hechos de glues como este.
+			- **Sélectionnez une forme, puis ＋ Text** : le texte se met juste après, dans la rangée. Sélectionnez un cadre (cliquez sur sa partie vide) et ajoutez quelque chose : il va à la fin.
+			- **Faites glisser une forme entre deux autres** : l'ordre change. Sortez-la des cadres : elle est libre.
+			- Le panneau d'un cadre : *Gap*, *Padding*, *Align across*, *Along it*. Tracez les vôtres depuis **Flow** dans la barre d'outils : une colonne, une rangée ou une grille. Une diapositive dont les objets n'ont aucune position se range toute seule, de haut en bas, sous son titre.
+		::lang:es
+			Los recuadros discontinuos son una **columna** que contiene una **fila** de tres formas y este texto: ninguno tiene posición propia. Una columna pone lo que contiene uno debajo de otro, una fila uno al lado de otro, una cuadrícula en columnas; cada una es tan grande como su contenido (escribe más aquí y la columna crece).
 
-		- **Arrastra una forma entre otras dos**: el orden cambia. Sácala del recuadro: queda libre.
-		- **Haz clic en una parte vacía del recuadro** para seleccionar el glue: en su panel, *Along it* (spread, centred…), *Align across*, el *Gap* y *Objects' size* (su propio tamaño, o ajustado al glue).
-		- **Clic derecho en una forma**: *Hang from …* / *Free it*. Dibuja tus propios glues desde **Glue** en la barra de herramientas: una columna o una fila.
+			- **Selecciona una forma y luego ＋ Text**: el texto va justo después, en la fila. Selecciona un recuadro (haz clic en su parte vacía) y añade algo: va al final.
+			- **Arrastra una forma entre otras dos**: el orden cambia. Sácala de los recuadros: queda libre.
+			- El panel de un recuadro: *Gap*, *Padding*, *Align across*, *Along it*. Dibuja los tuyos desde **Flow** en la barra de herramientas: una columna, una fila o una cuadrícula. Una diapositiva cuyos objetos no tienen posición se ordena sola, de arriba abajo, bajo su título.
 
 .slide {References} id:150
 	::lang:fr {Références}

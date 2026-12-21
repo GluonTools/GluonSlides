@@ -5,7 +5,7 @@
 // ============================================================
 
 import { escapeHtml } from '../../core/draw.js';
-import { GLUE_DEFAULTS } from '../../core/gl/glue.js';
+import { GLUE_DEFAULTS, isFlow, containerDirective } from '../../core/gl/glue.js';
 
 const get = (el, k) => (el[k] !== undefined && el[k] !== '' ? el[k] : GLUE_DEFAULTS[k]);
 
@@ -17,8 +17,13 @@ export const GlueRender = {
         if (!ctx || ctx.context !== 'canvas') { domEl.style.display = 'none'; return; }
         const down = get(el, 'dir') !== 'right';
         domEl.classList.toggle('glue-down', down);
-        const name = el.name || `glue ${el.id ?? ''}`;
-        domEl.innerHTML = `<div class="glue-frame"></div><span class="glue-tag">${down ? '↓' : '→'} ${escapeHtml(name)}</span>`;
+        const flow = isFlow(el);
+        const kind = flow ? containerDirective(el) : 'glue';
+        const name = el.name || `${kind} ${el.id ?? ''}`;
+        const arrow = el.wrap === 'yes' ? '⊞' : down ? '↓' : '→';
+        // an empty container (core/layouts.js marks it): what to do with it
+        const hint = flow && el._empty ? '<span class="glue-empty">Empty: select it, then add objects (they go in it), or draw or drop them on it</span>' : '';
+        domEl.innerHTML = `<div class="glue-frame"></div><span class="glue-tag">${arrow} ${escapeHtml(name)}</span>${hint}`;
     },
 
     exportStyle() { return 'display:none;'; },

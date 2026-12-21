@@ -467,7 +467,8 @@ export function contentHeight(ctx, g, width) {
     const inner = Math.max(0, width - pad.l - pad.r);
     const kids = ctx.members.get(g) || [];
     const gap = gapOf(g);
-    if (!kids.length) return Math.max(20, pad.t + pad.b);
+    // empty: the height it has (as drawn), until something is in it
+    if (!kids.length) return Math.max(40, pad.t + pad.b, g.flowRoot ? 0 : Number(g.height) || 0);
     let body;
     const mode = modeOf(g);
     if (mode === 'row') {
@@ -587,6 +588,7 @@ export function layoutSlide(slide, p = state) {
             if (done.has(g)) continue;
             done.add(g);
             const list = members.get(g) || [];
+            if (!g.layout && !g.flowRoot) { if (list.length) delete g._empty; else g._empty = true; } // drawn with a hint
             if (isFlow(g)) placeFlow(flowCtx, g, list); else arrange(g, list, p);
             list.forEach(m => { if (members.has(m)) queue.push(m); });
         }

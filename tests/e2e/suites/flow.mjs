@@ -146,6 +146,41 @@ const pageRes = await app(async () => {
 check('a page: its flow from 64 96, as wide as the page less its padding', pageRes.first.x === 96 && pageRes.first.y === 64 && pageRes.first.w === 1008, pageRes.first);
 check('…the page as tall as its content', pageRes.h === pageRes.last && pageRes.h > 600, pageRes);
 
+// ---------- adding objects: into the container of what is selected, the container selected, the flow ----------
+await load(GL);
+const adds = await app(async () => {
+    const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
+    const ed = await import('/editor/editor.js');
+    const list = () => state.slides[0].elements;
+    const pick = (id) => { const i = list().findIndex(x => x.id === id); setSelectedElementIndices([i], i); };
+    const out = {};
+    const add = async (type) => { const ids = new Set(list().map(x => x.id)); await ed.addElement(type); return list().find(x => !ids.has(x.id)); };
+    pick(13);
+    let el = await add('text');
+    out.afterSelected = { on: el.on, next: list()[list().indexOf(el) - 1].id };
+    pick(15);
+    el = await add('shape');
+    const sh = list().filter(x => x.on === '15');
+    out.inSelected = { on: el.on, last: sh[sh.length - 1] === el };
+    setSelectedElementIndices([], null);
+    el = await add('text');
+    const roots = list().filter(x => x.on === '@flow');
+    out.inFlow = { on: el.on, lastOfFlow: roots[roots.length - 1] === el };
+    return out;
+});
+check('added with an object in a row selected: right after it, in the row', adds.afterSelected.on === '12' && adds.afterSelected.next === 13, adds.afterSelected);
+check('added with a container selected: at its end', adds.inSelected.on === '15' && adds.inSelected.last, adds.inSelected);
+check('added with nothing selected on a slide using the flow: at the end of the flow', adds.inFlow.on === '@flow', adds.inFlow);
+const empty = await app(async () => {
+    const { parseProjectContent, applyProjectData, state } = await import('/tests/e2e/page-api.js');
+    applyProjectData(parseProjectContent('.project {E}\n.slide {A} id:1\n.row id:5 x:100 y:100 width:800 height:300\n'));
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
+    await new Promise(r => setTimeout(r, 200));
+    const g = state.slides[0].elements[0];
+    return { h: g.height, empty: g._empty, hint: !!document.querySelector('#slide-canvas .glue-empty') };
+});
+check('an empty container keeps the height drawn, with a hint saying what to do', empty.h === 300 && empty.empty && empty.hint, empty);
+
 // ---------- Add → Flow; the panel ----------
 const added = await app(async () => {
     const { ElementRegistry } = await import('/core/registry.js');
