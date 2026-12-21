@@ -57,7 +57,7 @@ await page.keyboard.press('Escape');
 
 // what it finds
 let l = await list('grid');
-check('"grid": the tables to add first', /^Add: Table/.test(l[0]), JSON.stringify(l));
+check('"grid": a grid (Flow), then the tables to add', /^Add: Grid/.test(l[0]) && /^Add: Table/.test(l[1]), JSON.stringify(l));
 l = await list('how lang');
 check('"how …": only the tours ("how lang": Languages and translations)', JSON.stringify(l) === '["Show me how: Languages and translations"]', JSON.stringify(l));
 l = await list('present');

@@ -1,3 +1,8 @@
+## What's new (not released yet)
+
+**Slides with no positions.** Write a slide as what it says (a title, a text, a figure) with no `x` / `y`: the objects go one under the other in the slide's flow, below the master's title, a text as tall as its words and a picture keeping its proportions; what follows a text moves down when it grows. `.column`, `.row` and `.grid` arrange what is nested under them and are as big as their content, with `gap`, `padding` and `align`; add them from the toolbar's **Flow** menu. The theme sets the flow's margins (`.flow padding:"200 96 64 96" gap:28`). A page's flow makes it as long as its content.
+- Glue is now a fixed container (`.column … size:fixed`); `.glue` lines are still read. A file using them is saved as format edition 5, which 0.6.5 can't open; other files open there as before.
+
 ## What's new in 0.6.5
 
 **Imported talks that look like the original.** Import a PowerPoint, Keynote or Slidev talk together with its PDF, and each text is placed where the PDF has its words, with the PDF's font, colour and opacity. On the two talks used for testing, most texts now land within a few pixels of the original.

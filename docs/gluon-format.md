@@ -20,7 +20,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 ```gl
 # Gluon slide project — saved by GluonSlides
 .import {macros.gl}
-.project {My Talk} type:slides glversion:4 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20 author:"Ada Lovelace" date:today
+.project {My Talk} type:slides glversion:5 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20 author:"Ada Lovelace" date:today
 .palette primary:#1d4ed8 accent:#f59e0b dark:#0f172a light:#f1f5f9
 .defaults.text fontFamily:"EB Garamond" fontSize:36 fontColor:@dark
 .style.text {title} fontSize:64 fontColor:@primary textAlign:left
@@ -90,7 +90,7 @@ Paths in the `.gl` file (`filePath`, `.data`, `.import`, `![](…)`) are relativ
 The header. One per file.
 
 ```gl
-.project {My Talk} type:slides glversion:4 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20
+.project {My Talk} type:slides glversion:5 width:1920 height:1080 grid:20 darkmode:no citestyle:numeric nextid:20
 
 .slide {One} id:1
 ```
@@ -99,7 +99,7 @@ The header. One per file.
 |---|---|---|---|
 | `{…}` | text | `Untitled Project` | the project's name (`\presentationtitle`) |
 | `type` | `slides` (also `slide`), `page`, `site` | `slides` | what kind of document this is: it says which directives hold the elements (for slides: [`.master`](#master), [`.section`](#section), [`.slide`](#slide), [`.notes`](#notes); for a page: [`.page`](#page); a site holds none: [`.home`, `.entry`](#site)). Everything else in this page is the same for every type. A file of a type this version doesn't know is refused with a message saying so |
-| `glversion` | `2` to `4` | `2` | the edition of the Gluon format the file is written in (so a later GluonSlides can recognise older files); older files write it `version:2`, still read. A GluonSlides refuses a file of an edition newer than it reads, with a message saying to update, instead of reading it wrong (0.6.4 reads up to 3: elements written by their type alone; 0.6.5 reads 4: components written `.function {card} width:… height:…`, their instances `.card …`) |
+| `glversion` | `2` to `5` | `2` | the edition of the Gluon format the file is written in (so a later GluonSlides can recognise older files); older files write it `version:2`, still read. A GluonSlides refuses a file of an edition newer than it reads, with a message saying to update, instead of reading it wrong (0.6.4 reads up to 3: elements written by their type alone; 0.6.5 reads 4: components written `.function {card} width:… height:…`, their instances `.card …`; the version after 0.6.5 reads 5: [flow](flow.md), `.column` / `.row` / `.grid` with their objects nested, objects with no position in the slide's flow, `.flow`; it writes 5 only in a file using them, 4 otherwise) |
 | `width`, `height` | pixels | `1920`, `1080` | slide size |
 | `grid` | pixels, `0` = off | `20` | the editor's snapping grid |
 | `darkmode` | `yes` / `no` | `no` | the editor's dark mode |
@@ -533,7 +533,7 @@ Files of edition 3 and before wrote a component `.define {card} width:600 height
 
 ## Parameters every element has
 
-These come first on an element's line, before the type's own parameters. Only `x`, `y`, `width` and `height` are always written (except for an element hanging from a [glue](layouts.md): its `x` / `y`, and its size when the glue constrains it).
+These come first on an element's line, before the type's own parameters. Only `x`, `y`, `width` and `height` are always written (except for an element in a container or the slide's [flow](flow.md), or hanging from a [glue](layouts.md): its `x` / `y`, and its size unless it keeps its own).
 
 | Parameter | Values | Meaning |
 |---|---|---|
@@ -544,7 +544,7 @@ These come first on an element's line, before the type's own parameters. Only `x
 | `until` | ≥ `step` | disappears after this step: shown at steps `step`…`until` |
 | `locked` | `yes` | can't be moved or resized in the editor (no effect on the slides) |
 | `rotate` | degrees | turned clockwise about its centre (the editor turns a path's points instead of setting this) |
-| `on` | a glue's name (or id) | hangs from that [glue](layouts.md): its position is the glue's (`x`, `y` aren't written; nor `width`, `height` when the glue constrains it) |
+| `on` | a container's name (or id) | hangs from that container (a master's `body`, a layout's glue) when not nested under it: its position is the container's (`x`, `y` aren't written; nor `width`, `height` unless it keeps its own) |
 | `ratio` | a number | a figure's proportions (width ÷ height), when its glue sizes it |
 | `x`, `y` | pixels | top-left corner (of the unturned box) |
 | `width`, `height` | pixels | size |
@@ -1001,26 +1001,61 @@ Use it with `colors:runcol` on a plot layer with `group:` (each value its colour
 
 **Colours as formulas.** The colours of an object (`bg`, `borderCol`, `fontColor`, a line's `stroke` and `fill`, an input's `accent`) and a plot layer's `color` can be formulas giving a colour: `"=runcol[pick]"`, `"='#dc2626' if err > 0.1 else '@primary'"`, `"=palette(2)"` (the third theme colour), `"=cmap(err, 0, 0.1, 'magma')"` (a colour along a colour map: `viridis`, `magma`, `coolwarm`, `blues`, `gray`). Formulas are always written quoted.
 
-### glue
+### column, row, grid (flow containers; glue)
 
-A box that arranges the objects hanging from it (`on:`), in order: see [layouts.md](layouts.md). Seen only while editing.
+A container arranges the objects nested under it, in order: a column one under the other, a row side by side, a grid in `cols` columns, row after row. It is **as big as its content**: its height is what its objects need, plus its padding; it takes the width it is given (its column's, its share of a row, its own `width`, else the slide's). Nothing is written about where an object in it goes. Seen only while editing. See [flow.md](flow.md).
 
 ```gl
-.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none
-.shape id:21 on:row width:400 height:200
-.shape id:22 on:row width:200 height:200
+.column id:10 x:100 y:700 width:800 padding:20 gap:10
+	.text id:11
+		# Results
+	.row id:12 gap:24
+		.figure id:13 filePath:figures/loss.png
+		.text id:14 width:300
+			Adam converges faster.
+	.grid id:15 cols:3
+		.shape id:16 width:100 height:100
+```
+
+An object in a container with no size is sized by it: a text as wide as the column and as tall as its words, a picture as wide as the column keeping its proportions; in a row, the objects with no width share what the others leave. An object that writes a `width` (and/or `height`) keeps it, and the container only places it.
+
+`size:fixed` makes it a **fixed box** (the glue of older files, which wrote it `.glue … dir:down` / `dir:right` / `wrap:yes`, still read): its `x`, `y`, `width`, `height` are kept as written, and it sizes what hangs from it unless `fit:none`.
+
+```gl
+.row id:20 name:row x:100 y:600 width:1700 height:300 size:fixed gap:40 fit:none
+	.shape id:21 width:400 height:200
+	.shape id:22 width:200 height:200
 ```
 
 | Parameter | Values | Meaning |
 |---|---|---|
-| `dir` | `down` (default) / `right` | the order objects follow |
-| `align` | `start` / `center` (default) / `end` | across it |
-| `pack` | `start` (default) / `center` / `end` / `spread` | along it |
 | `gap` | pixels (24) | between objects |
-| `fit` | `fill` (default) / `none` | fill: constrained to the glue — its width (height), shrunk together when too many; their size not written. none: objects keep their own size (written) |
-| `wrap` | `no` / `yes` | yes: a grid |
+| `padding` | pixels (0), or `"top right bottom left"` (`"vertical horizontal"`) | inside it, around its objects |
+| `align` | `start` / `center` / `end` (`start` for a column, `center` for a row or a grid) | across it |
+| `pack` | `start` (default) / `center` / `end` / `spread` | along it, when it is bigger than its content |
+| `cols` | a number | a grid's columns (default: the square root of the number of objects) |
+| `size` | `content` (default) / `fixed` | fixed: a box of its own size, as written |
+| `dir` | `down` / `right` | a grid's order: `right` (default) row after row, `down` column after column |
+| `fit` | `fill` (default) / `none` | a fixed box: fill: constrained to it — its width (height), shrunk together when too many; their size not written. none: objects keep their own size (written) |
 | `accepts` | `text`, `media`, `input`, `any`, element types | what new objects go to it first |
-| `narrow` | `column`, `row` | a page on a phone: its objects one under the other (`column`, the default), or the glue as it is, scaled down (`row`) |
+| `narrow` | `column`, `row` | a page on a phone: its objects one under the other (`column`, the default), or the container as it is, scaled down (`row`) |
+
+An object can also hang from a container by its name, written elsewhere (`on:body`: a master's or a layout's).
+
+### The slide's flow: objects with no position
+
+An element written with no `x` / `y` (and in no container) goes into the **slide's flow**: a column filling the slide less the theme's padding, its objects one under the other in the order written. A page's flow is as tall as its content (the page grows). A container named `body` (the slide's, its layout's or its master's) is the slide's flow instead.
+
+```gl
+.flow padding:"200 96 64 96" gap:28 align:start
+
+.slide {Results} id:10
+.text id:11
+	Adam converges faster than SGD on every run.
+.figure id:12 filePath:figures/loss.png
+```
+
+`.flow` (in the project or a library it imports) sets it: `padding`, `gap`, `align`. Without it, a slide leaves 200 at the top for the master's title and 96 at the sides (scaled to the slide's width); a page 64 and 96.
 
 ### animation
 

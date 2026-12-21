@@ -16,7 +16,7 @@
 
 import { builtinMacro } from '../../core/builtinMacros.js';
 import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady, pyApi } from '../../core/state.js';
-import { looksLikeGl, shortElementTypes } from '../../core/gl/glformat.js';
+import { looksLikeGl, elementDirectiveWords } from '../../core/gl/glformat.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
 import {
@@ -167,7 +167,7 @@ function buildDrawer() {
     document.body.appendChild(drawer);
 
     // the document types' own directives (.slide, .master…) coloured as directives
-    setElementDirectives(shortElementTypes());
+    setElementDirectives(elementDirectiveWords());
     setDocumentDirectives(docTypeDirectives(), docTypeBodyDirectives());
     editor = createGlCodeEditor(drawer.querySelector('.gl-code-editor'), {
         tabSize: getSettings().tabSize,

@@ -33,8 +33,8 @@ check('the element types are registered', registered.length === TYPES.length, `$
 const results = await page.evaluate(async (blocks) => {
     const { parseProjectContent, applyProjectData, serializeProject } = await import('/core/state.js');
     const { ElementRegistry } = await import('/core/registry.js');
-    const { shortElementTypes } = await import('/core/gl/glformat.js');
-    const SHORT = shortElementTypes();
+    const { elementDirectiveWords } = await import('/core/gl/glformat.js');
+    const SHORT = elementDirectiveWords(); // .text …, and the containers (.column, .row, .grid: glue)
     const HEAD = ['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'on', 'ratio', 'link'];
     const res = [];
     for (const [i, raw] of blocks.entries()) {
@@ -75,14 +75,14 @@ const results = await page.evaluate(async (blocks) => {
             r.errors.push(e.message);
         }
         // every key on an element line (.text … or .element.text …) is read by that type;
-        // inside a plot or a table, .text and .line are its layers and parts, not elements
+        // inside a plot, a table or a columns, .text, .line and .column are its layers and parts, not elements
         let top = null;
         for (const line of text.split('\n')) {
             const m = line.match(/^\t*\.(?:element\.)?(\w+)\s+(.*)$/);
             if (!m || !(SHORT.includes(m[1]) || /^\t*\.element\./.test(line))) continue;
             if (!line.startsWith('\t')) top = m[1];
-            else if (top === 'plot' || top === 'table') continue;
-            const def = ElementRegistry.get(m[1]);
+            else if (top === 'plot' || top === 'table' || top === 'columns') continue; // their layers, parts, a columns' .column
+            const def = ElementRegistry.get(['column', 'row', 'grid'].includes(m[1]) ? 'glue' : m[1]);
             if (!def) { r.errors.push(`unknown type ${m[1]}`); continue; }
             const known = new Set([...HEAD, ...(def.gl.props || [])]);
             for (const [, key] of m[2].matchAll(/(\w+):/g)) {

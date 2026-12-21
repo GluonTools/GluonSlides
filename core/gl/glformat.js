@@ -8,16 +8,27 @@
 
 // colour settings that may be a formula of the variables (core/liveEngine.js COLOR_KEYS)
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
-import { parseLayouts, serializeLayout, sizedByGlue } from './glue.js';
+import { parseLayouts, serializeLayout, sizedByGlue, findGlue, glueRef, FLOW_ROOT, CONTAINER_DIRECTIVES } from './glue.js';
 import { elementLang, elementLangs, glSpecOf } from './elements.js';
 import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, bodyText, DEFAULT_DOC_TYPE } from './doctypes.js';
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, readVersionLine, versionLines, checkVersions } from './versions.js';
 
 // 3: elements written by their type alone (.text …); 4: components are .function {card} width:… height:…,
-// placed as .card … (.define / .macro.card still read)
-export const GL_FORMAT_VERSION = 4;
+// placed as .card … (.define / .macro.card still read); 5: flow (docs/flow.md): .column / .row / .grid
+// with their children nested, objects with no position in the slide's flow, .flow (.glue still read)
+export const GL_FORMAT_VERSION = 5;
 // the newest edition this version reads
-export const GL_FORMAT_READS = 4;
+export const GL_FORMAT_READS = 5;
+// the edition flow came in (docs/flow.md): a file without containers, objects in the flow or .flow is written 4
+const FLOW_EDITION = 5;
+
+/** Does the project use flow (containers, glue, objects with no position, .flow), needing edition 5? */
+function usesFlow(project) {
+    const flowing = (els) => (els || []).some(el => el.type === 'glue' || el.on === FLOW_ROOT || (Array.isArray(el.children) && flowing(el.children)));
+    return Boolean((project.defaults && project.defaults.flow)
+        || [...(project.masters || []), ...(project.slides || [])].some(s => flowing(s.elements))
+        || (project.macros || []).some(d => flowing(d.children)));
+}
 
 const BODY_INDENT = '\t';
 const PROJECT_PARAMS = ['type', 'glversion', 'width', 'height', 'grid', 'darkmode', 'citestyle', 'nextid'];
@@ -30,7 +41,9 @@ const POWERED_BY_PARAM = 'poweredby';
 // a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
 const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
 // the language's own directives; each document type adds its own (core/gl/doctypes.js)
-const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'function', 'vars', 'layout', 'version'];
+const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'function', 'vars', 'layout', 'version', 'flow'];
+// containers, read as glue (core/gl/glue.js CONTAINER_DIRECTIVES): .column, .row, .grid
+const CONTAINER_WORDS = Object.keys(CONTAINER_DIRECTIVES);
 let directiveRe = null;
 let directiveWords = '';
 /**
@@ -41,13 +54,17 @@ export function shortElementTypes() {
     const taken = new Set([...LANGUAGE_DIRECTIVES, ...docTypeDirectives()]);
     return elementLangs().map(l => l.type).filter(t => t && !taken.has(t));
 }
+/** The words an element's line starts with: its type alone (.text), a container (.column, .row, .grid). */
+export function elementDirectiveWords() {
+    return [...shortElementTypes(), ...CONTAINER_WORDS];
+}
 /** True when `.name` is one of the format's words (a directive, an element type): a component of that name is placed as .macro.name. */
 export function isDirectiveWord(name) {
-    return [...LANGUAGE_DIRECTIVES, ...docTypeDirectives(), ...shortElementTypes()].includes(name);
+    return [...LANGUAGE_DIRECTIVES, ...docTypeDirectives(), ...shortElementTypes(), ...CONTAINER_WORDS].includes(name);
 }
 
 function DIRECTIVE_RE() {
-    const words = [...LANGUAGE_DIRECTIVES, ...docTypeDirectives(), ...shortElementTypes()].join('|');
+    const words = [...LANGUAGE_DIRECTIVES, ...docTypeDirectives(), ...shortElementTypes(), ...CONTAINER_WORDS].join('|');
     if (words !== directiveWords) {
         directiveWords = words;
         directiveRe = new RegExp(`^\\.(${words})(?:\\.([a-zA-Z0-9_-]+))?(?=\\s|$|\\{)`);
@@ -274,7 +291,9 @@ export function serializeGl(project) {
     if (!docType) throw new Error('No document type is registered (types/index.js)');
     const headerParams = {
         type: docType.name,
-        glversion: GL_FORMAT_VERSION, // the Gluon format's edition (older files: version:)
+        // the Gluon format's edition (older files: version:): 5 only when the file needs it (flow), so a
+        // file using nothing new still opens in the version before
+        glversion: usesFlow(project) ? GL_FORMAT_VERSION : FLOW_EDITION - 1,
         width: project.slideWidth,
         height: project.slideHeight,
         grid: project.gridSize,
@@ -341,17 +360,38 @@ export function serializeGl(project) {
  * elements for their children.
  */
 export function serializeGlElements(elements) {
-    const lines = [];
-    (elements || []).forEach(el => {
-        lines.push(serializeElementDirective(el));
-        let body = serializeElementBody(el);
-        // its own text's lines that would read as a version block: \::…
-        if (body !== null) body = body.split('\n').map(l => (l.startsWith(BODY_INDENT) ? BODY_INDENT + escapeBlockLike(l.slice(BODY_INDENT.length)) : l)).join('\n');
-        if (body !== null) lines.push(body);
-        // what differs in each version (core/gl/versions.js), under its own text
-        const blocks = versionBlockLines(el.versions, encodeParamValue);
-        if (blocks.length) lines.push(blocks.map(l => (l === '' ? '' : BODY_INDENT + l)).join('\n'));
+    const list = elements || [];
+    // a container's children are written nested under it, without on: (docs/flow.md)
+    const glues = list.filter(el => el.type === 'glue');
+    const parent = new Map();
+    list.forEach(el => {
+        if (!el.on || el.on === FLOW_ROOT || !glues.length) return;
+        const g = findGlue(glues, el.on);
+        if (g && g !== el) parent.set(el, g);
     });
+    // hanging in a loop: written where they are, with their on:
+    const inLoop = (el) => { const seen = new Set([el]); for (let g = parent.get(el); g; g = parent.get(g)) { if (seen.has(g)) return true; seen.add(g); } return false; };
+    [...parent.keys()].filter(inLoop).forEach(el => parent.delete(el));
+    const kids = new Map();
+    parent.forEach((g, el) => { if (!kids.has(g)) kids.set(g, []); kids.get(g).push(el); });
+    const write = (el, nested) => {
+        const lines = elementLines(el, nested);
+        (kids.get(el) || []).forEach(k => lines.push(indentGlBlock(write(k, true))));
+        return lines;
+    };
+    return list.filter(el => !parent.has(el)).flatMap(el => write(el, false));
+}
+
+/** One element's lines: its directive, its body, what differs in each version. */
+function elementLines(el, nested) {
+    const lines = [serializeElementDirective(el, nested)];
+    let body = serializeElementBody(el);
+    // its own text's lines that would read as a version block: \::…
+    if (body !== null) body = body.split('\n').map(l => (l.startsWith(BODY_INDENT) ? BODY_INDENT + escapeBlockLike(l.slice(BODY_INDENT.length)) : l)).join('\n');
+    if (body !== null) lines.push(body);
+    // what differs in each version (core/gl/versions.js), under its own text
+    const blocks = versionBlockLines(el.versions, encodeParamValue);
+    if (blocks.length) lines.push(blocks.map(l => (l === '' ? '' : BODY_INDENT + l)).join('\n'));
     return lines;
 }
 
@@ -398,11 +438,11 @@ const findLayout = (name) => (layoutLookup && layoutLookup(name)) || projectLayo
 
 function withGlueSizes(slide, masters, write) {
     const before = sizedHere;
-    sizedHere = (el) => sizedByGlue(el, slide, masters || [], findLayout);
+    sizedHere = (el, key) => sizedByGlue(el, slide, masters || [], findLayout, key);
     try { return write(); } finally { sizedHere = before; }
 }
 
-function serializeElementDirective(el) {
+function serializeElementDirective(el, nested = false) {
     const spec = getElementGlSpec(el.type);
     // Elements inside macro definitions have a name but no project id.
     const head = [];
@@ -426,16 +466,18 @@ function serializeElementDirective(el) {
     if (formula('visible')) head.push(formula('visible'));
     // a link (core/links.js): another file, a place (#name), an address
     if (el.link) head.push(`link:${encodeParamValue(el.link)}`);
-    // hanging from a glue (core/layouts.js): which; its position is the glue's (not written)
-    if (el.on) head.push(`on:${encodeParamValue(el.on)}`);
-    // sized by its glue (fit:fill): a picture keeps its proportions; its width / height aren't written
-    const sized = Boolean(el.on) && sizedHere(el);
-    if (sized && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
-    const laidOut = (key) => el.on && !(el.formulas && el.formulas[key]) && (key === 'x' || key === 'y' || (sized && (key === 'width' || key === 'height')));
+    // hanging from a glue (core/layouts.js): which (not written nested in its container, nor
+    // for the slide's flow); its position is the glue's (not written)
+    if (el.on && !nested && el.on !== FLOW_ROOT) head.push(`on:${encodeParamValue(el.on)}`);
+    // sized by its glue: a picture keeps its proportions; its width / height aren't written
+    const sizedW = Boolean(el.on) && sizedHere(el, 'width');
+    const sizedH = Boolean(el.on) && sizedHere(el, 'height');
+    if ((sizedW || sizedH) && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
+    const laidOut = (key) => el.on && !(el.formulas && el.formulas[key]) && (key === 'x' || key === 'y' || (sizedW && key === 'width') || (sizedH && key === 'height'));
 
     if (!spec.registered) {
         const raw = Object.keys(el)
-            .filter(k => !['type', 'id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'formulas', 'on', 'ratio', 'link'].includes(k) && !laidOut(k) && !k.startsWith('_') && el[k] !== undefined && el[k] !== null)
+            .filter(k => !['type', 'id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'formulas', 'on', 'ratio', 'link', 'ownSize'].includes(k) && !laidOut(k) && !k.startsWith('_') && el[k] !== undefined && el[k] !== null)
             .filter(k => !(typeof el[k] === 'string' && el[k].startsWith('data:')))
             .map(k => `${k}:${encodeParamValue(typeof el[k] === 'object' ? JSON.stringify(el[k]) : el[k])}`);
         return `.element.${el.type} ${[...head, ...raw].join(' ')}`.trimEnd();
@@ -580,8 +622,40 @@ export function parseGl(text) {
     // a block naming a version (or a value) the project doesn't declare
     checkVersions(project, [...(project.slides || []), ...(project.masters || []), ...((project.site && project.site.items) || [])]);
 
+    // containers' children, nested in the file, hang from them (on:); objects with no position, from the flow
+    const containers = [...(project.masters || []), ...(project.slides || [])];
+    containers.forEach(s => { s.elements = flattenContainers(s.elements || [], true); });
     normalizeUniqueIds(project);
+    containers.forEach(s => (s.elements || []).forEach(el => { if (el._onGlue) { el.on = glueRef(el._onGlue); delete el._onGlue; } }));
     return project;
+}
+
+/** Element types that go into the slide's flow when written with no position. */
+const placedByFlow = (el) => {
+    const lang = elementLang(el.type);
+    if (!lang || el.type === 'animation' || (el.type === 'path' && (el.from || el.to))) return false;
+    const props = Object.keys(lang.params || {});
+    return props.includes('x') && props.includes('y') && el.x === undefined && el.y === undefined;
+};
+
+/**
+ * A slide's elements as the model keeps them: a container's children
+ * (read nested, _children) after it, hanging from it; at the top, an
+ * object with no position (and not hanging from a glue) hangs from the
+ * slide's flow (core/gl/glue.js FLOW_ROOT).
+ */
+function flattenContainers(list, top) {
+    const out = [];
+    list.forEach(el => {
+        if (top && !el.on && placedByFlow(el)) el.on = FLOW_ROOT;
+        out.push(el);
+        if (!Array.isArray(el._children)) return;
+        const kids = el._children;
+        delete el._children;
+        kids.forEach(k => { if (!k.on) k._onGlue = el; });
+        out.push(...flattenContainers(kids, false));
+    });
+    return out;
 }
 
 /**
@@ -657,6 +731,12 @@ function readThemeDirective(target, { kind, subtype, braceArg, params, lineNo })
         target.styles[subtype] = { ...(target.styles[subtype] || {}), [braceArg.value]: typedParams() };
         return true;
     }
+    if (kind === 'flow') {
+        // the slide's flow (docs/flow.md): kept with the defaults, as .defaults of "flow"
+        const typed = Object.fromEntries(Object.entries(params).map(([k, v]) => [k, k !== 'padding' && v !== '' && Number.isFinite(Number(v)) ? Number(v) : v]));
+        target.defaults = { ...(target.defaults || {}), flow: { ...((target.defaults || {}).flow || {}), ...typed } };
+        return true;
+    }
     if (kind === 'defaults') {
         if (!subtype) throw new Error(`Line ${lineNo}: .defaults needs an element type, e.g. .defaults.text`);
         target.defaults = { ...(target.defaults || {}), [subtype]: { ...((target.defaults || {})[subtype] || {}), ...typedParams() } };
@@ -692,7 +772,8 @@ function themeLines({ palette = null, styles = {}, defaults = {}, markdown = nul
     // Style defaults, e.g. .defaults.text fontFamily:"EB Garamond"
     Object.keys(defaults || {}).sort().forEach(type => {
         const params = formatGlParams(defaults[type] || {});
-        if (params) lines.push(`.defaults.${type} ${params}`);
+        // the slide's flow: its own line
+        if (params) lines.push(type === 'flow' ? `.flow ${params}` : `.defaults.${type} ${params}`);
     });
     // Named styles, e.g. .style.text {title} fontSize:64
     Object.keys(styles || {}).sort().forEach(type => {
@@ -906,6 +987,14 @@ function parseBlock(rawLines, lineOffset, onDirective) {
             const braceArg = extractBraceArg(rest);
             const params = parseParams(rest.slice(braceArg.rawLength));
             let [, kind, subtype] = dirMatch;
+            // .column / .row / .grid: a container (a glue as big as its content, docs/flow.md)
+            if (CONTAINER_WORDS.includes(kind)) {
+                if (subtype) throw new Error(`Line ${lineNo}: .${kind}.${subtype}: a container is .${kind}, with nothing after it`);
+                const preset = CONTAINER_DIRECTIVES[kind];
+                Object.assign(params, { size: params.size || 'content', ...preset, ...(kind === 'grid' ? { dir: params.dir || 'right' } : {}) });
+                kind = 'element';
+                subtype = 'glue';
+            }
             // .text …: an element written by its type alone, read as .element.text …
             if (!LANGUAGE_DIRECTIVES.includes(kind) && shortElementTypes().includes(kind)) {
                 if (subtype) throw new Error(`Line ${lineNo}: .${kind}.${subtype}: an element is .${kind} (or .element.${kind}), with nothing after it`);
@@ -1029,6 +1118,11 @@ function buildElement(type, params) {
     if (params.locked === 'yes') el.locked = 'yes';
     if (params.link) el.link = String(params.link); // core/links.js
     if (params.on) el.on = params.on; // hangs from a glue (core/layouts.js)
+    // laid out (no position, hanging from a glue, or a container): a width / height written is its own, kept
+    const laid = (params.x === undefined && params.y === undefined) || params.on !== undefined || (type === 'glue' && params.size === 'content');
+    const ownW = laid && params.width !== undefined && params.width !== '';
+    const ownH = laid && params.height !== undefined && params.height !== '';
+    if (ownW || ownH) el.ownSize = ownW && ownH ? 'both' : ownW ? 'width' : 'height';
     if (Number(params.ratio) > 0) el.ratio = Number(params.ratio); // its proportions, laid out
     // "=…": a formula of the variables (core/bindings.js); its value comes when drawing
     const isFormula = (v) => typeof v === 'string' && v.trim().startsWith('=');
@@ -1068,10 +1162,11 @@ function buildElement(type, params) {
     }
     // its other settings (a component's arguments: title:Results), kept as they are
     if (spec.args) {
-        const head = new Set(['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'visible', 'link', 'on', 'ratio', ...spec.props]);
+        const head = new Set(['id', 'name', 'style', 'step', 'until', 'locked', 'rotate', 'opacity', 'visible', 'link', 'on', 'ratio', 'ownSize', ...spec.props]);
         const rest = Object.fromEntries(Object.entries(params).filter(([k]) => !head.has(k)));
         if (Object.keys(rest).length) el[spec.args] = rest;
     }
+    if (type === 'glue' && !el.size) el.size = 'fixed'; // a .glue line (older files): a fixed box
     if (spec.afterParse) spec.afterParse(el);
     return el;
 }

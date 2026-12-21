@@ -8,6 +8,42 @@
 
 export const GLUE_DEFAULTS = { dir: 'down', align: 'center', pack: 'start', gap: 24, fit: 'fill', wrap: 'no' };
 
+// ---------- flow containers (docs/flow.md) ----------
+// A container (.column / .row / .grid) is a glue as big as its content
+// (size:content); an old .glue is a fixed box (size:fixed, or no size).
+
+/** What an object with no position (on the slide, outside any container) hangs from: the slide's flow. */
+export const FLOW_ROOT = '@flow';
+/** The containers' directives: what each presets. */
+export const CONTAINER_DIRECTIVES = { column: { dir: 'down' }, row: { dir: 'right' }, grid: { wrap: 'yes' } };
+/** The slide's flow when neither the theme (.flow …) nor the document type (its flow) says. */
+export const FLOW_DEFAULTS = { padding: '64 96', gap: 28, align: 'start' };
+
+/** Is glue `g` sized by its content (a .column / .row / .grid), not a fixed box? */
+export const isFlow = (g) => Boolean(g) && (g.size === 'content' || Boolean(g.flowRoot));
+
+/** The directive a glue is written with. */
+export const containerDirective = (g) => (g.wrap === 'yes' ? 'grid' : g.dir === 'right' ? 'row' : 'column');
+
+/** A padding (24, or "top right bottom left", "vertical horizontal", "top horizontal bottom") as { t, r, b, l }. */
+export function paddingOf(v, scale = 1) {
+    const n = String(v ?? '').trim().split(/[\s,]+/).filter(Boolean).map(Number).map(x => (Number.isFinite(x) ? Math.max(0, x) * scale : 0));
+    const [t = 0, r = t, b = t, l = r] = n;
+    return { t, r, b, l };
+}
+
+/** Did the file give `el` its own width / height (kept, not taken from its container)? */
+export const ownSize = (el, key) => Boolean(el && el.ownSize && (el.ownSize === 'both' || el.ownSize === key));
+/** Records that `el` keeps (or not) its own width / height. */
+export function setOwnSize(el, key, on = true) {
+    const w = key === 'width' ? on : ownSize(el, 'width');
+    const h = key === 'height' ? on : ownSize(el, 'height');
+    if (w && h) el.ownSize = 'both';
+    else if (w) el.ownSize = 'width';
+    else if (h) el.ownSize = 'height';
+    else delete el.ownSize;
+}
+
 /** Does glue `g` size what hangs from it (constrained: the default; fit:none keeps their own size)? */
 export const sizesMembers = (g) => Boolean(g) && g.fit !== 'none';
 
@@ -65,6 +101,8 @@ export function serializeLayout(layout, encode) {
 export function findGlue(glues, ref) {
     if (ref === undefined || ref === null || ref === '') return null;
     const r = String(ref);
+    // the slide's flow: a container named body (the slide's, its layout's, its master's), else the theme's
+    if (r === FLOW_ROOT) return glues.find(g => g.name === 'body') || glues.find(g => g.flowRoot) || null;
     return glues.find(g => g.name === r) || glues.find(g => g.id !== undefined && g.id !== null && String(g.id) === r) || null;
 }
 
@@ -72,18 +110,25 @@ export function findGlue(glues, ref) {
 export const glueRef = (g) => (g.name ? g.name : String(g.id));
 
 /**
- * For writing a slide (core/gl/glformat.js): does `el` take its size from
- * the glue it hangs from (fit:fill)? Then its width / height aren't
- * written; otherwise they are (only its x / y come from the glue).
- * Pure: works from the slide, its layout (`getLayout(name)`) and the
- * project's masters.
+ * For writing a slide (core/gl/glformat.js): does `el` take its width (or
+ * height: `key`) from the glue it hangs from? Then it isn't written;
+ * otherwise it is (only its x / y come from the glue). A fixed glue
+ * sizes its objects unless fit:none; a container (and the slide's flow)
+ * unless the object keeps its own (ownSize). Pure: works from the slide,
+ * its layout (`getLayout(name)`) and the project's masters.
  */
-export function sizedByGlue(el, slide, masters = [], getLayout = () => null) {
+export function sizedByGlue(el, slide, masters = [], getLayout = () => null, key = 'width') {
     if (!el || !el.on || !slide) return false;
+    const g = glueOfIn(el, slide, masters, getLayout);
+    if (!g ? el.on === FLOW_ROOT : isFlow(g)) return !ownSize(el, key);
+    return sizesMembers(g);
+}
+
+function glueOfIn(el, slide, masters, getLayout) {
     const own = (slide.elements || []).filter(x => x.type === 'glue');
     const layout = slide.layout ? getLayout(slide.layout) : null;
     const isMaster = masters.includes(slide);
     const master = isMaster || slide.master === 'none' ? null : (slide.master && masters.find(m => m.name === slide.master)) || masters[0];
     const glues = [...own, ...(layout ? layout.glues : []), ...(master ? (master.elements || []).filter(x => x.type === 'glue') : [])];
-    return sizesMembers(findGlue(glues, el.on));
+    return findGlue(glues, el.on);
 }

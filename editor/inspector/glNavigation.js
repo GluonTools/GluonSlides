@@ -6,7 +6,7 @@
 // ============================================================
 
 import { docTypes, docTypeContainers } from '../../core/gl/doctypes.js';
-import { shortElementTypes, isDirectiveWord } from '../../core/gl/glformat.js';
+import { elementDirectiveWords, isDirectiveWord } from '../../core/gl/glformat.js';
 
 /** A page's directive line (.slide, .page: each type's `container`)? */
 function isPageLine(trimmed) {
@@ -31,7 +31,7 @@ export function instanceNameOf(trimmed) {
 function isElementLine(trimmed) {
     if (trimmed.startsWith('.element.') || instanceNameOf(trimmed)) return true;
     const m = /^\.([\w-]+)(?=\s|$)/.exec(trimmed);
-    return Boolean(m) && shortElementTypes().includes(m[1]);
+    return Boolean(m) && elementDirectiveWords().includes(m[1]);
 }
 
 export function parseIdValue(raw) {

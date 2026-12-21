@@ -110,7 +110,7 @@ await page.selectOption('#properties-body [data-page-reflow]', 'yes');
 await page.waitForTimeout(200);
 const back = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().match(/^\.page .*$/m)[0]);
 check('back to "Laid out again": nothing written (the default)', back === '.page {Reflow} id:1', back);
-const glueLines = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().split('\n').filter(l => /^\.glue/.test(l)));
+const glueLines = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject().split('\n').filter(l => /^\.(column|row|grid)\b/.test(l)));
 check('a glue: narrow:row written, the default (a column) not', /narrow:row/.test(glueLines[1] || '') && !/narrow:/.test(glueLines[0] || ''), JSON.stringify(glueLines));
 const bad = await app(async () => { try { (await import('/tests/e2e/page-api.js')).parseProjectContent('.project {X} type:page\n.page {X} id:1 reflow:maybe\n'); return 'parsed'; } catch (e) { return e.message; } });
 check('reflow: other than yes / no: an error that says so', /reflow: is yes or no/.test(bad), bad);

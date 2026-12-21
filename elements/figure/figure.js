@@ -22,6 +22,7 @@ import { busy, placeholder } from '../host.js';
 import { canReadEquation, convertFigureToLatex } from './toLatex.js';
 import { commit } from '../../editor-core/edits.js';
 import { activeElements } from '../../editor-core/session.js';
+import { setNaturalRatio } from '../../core/layouts.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
 const fileName = (p) => String(p || '').split(/[/\\]/).pop();
@@ -126,7 +127,10 @@ function loadFigure(key, projectFolder) {
                 ? await api.load_figure_data_uri(projectFolder || '', key)
                 : null;
             // Fall back to the raw path (works for URLs / browser preview).
-            if (gen === generation) figureSources.set(key, res && res.success && res.data_uri ? res.data_uri : key);
+            if (gen === generation) {
+                figureSources.set(key, res && res.success && res.data_uri ? res.data_uri : key);
+                readRatio(key, figureSources.get(key), gen);
+            }
         } catch (err) {
             console.warn('Could not load figure:', key, err);
         } finally {
@@ -135,6 +139,31 @@ function loadFigure(key, projectFolder) {
     })();
     inFlight.set(key, reading);
     return reading;
+}
+
+// Each picture's own proportions (width ÷ height), once decoded: a picture laid out
+// by a container (core/layouts.js) keeps them.
+const naturalRatios = new Map();
+setNaturalRatio((el) => (el.type === 'figure' ? naturalRatios.get(figureKey(el)) || 0 : 0));
+
+function readRatio(key, src, gen) {
+    if (typeof Image === 'undefined' || !src || naturalRatios.has(key)) return;
+    const img = new Image();
+    img.onload = () => {
+        if (gen !== generation || !(img.naturalWidth > 0 && img.naturalHeight > 0)) return;
+        naturalRatios.set(key, img.naturalWidth / img.naturalHeight);
+        // drawn already with a guess: drawn again if it hangs from a container
+        const hangs = [...(state.slides || []), ...(state.masters || [])].some(s => (s.elements || []).some(el => el.type === 'figure' && el.on && figureKey(el) === key));
+        if (hangs) notifyFullRender();
+    };
+    img.src = src;
+}
+
+/** A picture's data, read again (its proportions too). */
+function keepSource(key, src) {
+    figureSources.set(key, src);
+    naturalRatios.delete(key);
+    readRatio(key, src, generation);
 }
 
 /** The pictures `slides` use that are not read yet (legacy in-object `el.src` moved into the cache). */
@@ -215,7 +244,7 @@ export async function syncLinkedFigures({ force = false } = {}) {
     syncBusy = true;
     try {
         const updated = await refreshLinkedFigures(state, pyApi(), { force }); // core/linkedFiles.js
-        updated.forEach(u => figureSources.set(u.filePath, u.data_uri));
+        updated.forEach(u => keepSource(u.filePath, u.data_uri));
         if (updated.length) notifyFullRender();
         return updated.length;
     } finally {
@@ -304,7 +333,7 @@ export async function addImageFile(file, insert, at = null) {
 /** Image data (a data URI, e.g. the clipboard's screenshot): saved into figures/ and added. */
 export async function addImageData(dataUri, insert, at = null, name = '') {
     const stored = await placeholder(at, 'Saving the image…', storeImageData(dataUri, pastedName(name)));
-    figureSources.set(stored, dataUri);
+    keepSource(stored, dataUri);
     await placeFigure(dataUri, { filePath: stored }, insert, at);
     return stored;
 }
@@ -321,7 +350,7 @@ export async function addImagePath(path, insert, at = null) {
     // A box on the slide while it is copied (and converted: PDF, EPS...).
     const res = await placeholder(at, `Importing ${fileName(path)}…`, api.import_figure(state.projectFolder, path, linkedCopies()));
     if (!res || !res.success) throw new Error((res && res.error) || `Could not import ${path}`);
-    figureSources.set(res.relative_path, res.data_uri);
+    keepSource(res.relative_path, res.data_uri);
     const linked = res.relative_path !== path && res.path !== path;
     await placeFigure(res.data_uri, { filePath: res.relative_path, originalPath: path, ...(linked ? { sync: 'yes' } : {}) }, insert, at);
     return res.relative_path;
@@ -351,7 +380,7 @@ function markdownImage(path) {
     loadingImages.add(path);
     Promise.resolve(api.load_figure_data_uri(state.projectFolder || '', path)).then(res => {
         if (res && res.success && res.data_uri) {
-            figureSources.set(path, res.data_uri);
+            keepSource(path, res.data_uri);
             notifyFullRender();
         }
     }).finally(() => loadingImages.delete(path));
@@ -364,6 +393,7 @@ setImageSource((path) => figureSources.get(path) || figureOnDemand(path)); // wh
 export function clearFigureCache() {
     generation += 1;
     figureSources.clear();
+    naturalRatios.clear();
 }
 
 /** The figure images of the project being left for another tab (ui/tabs.js). */
@@ -371,6 +401,7 @@ export function takeFigureCache() {
     generation += 1;
     const kept = new Map(figureSources);
     figureSources.clear();
+    naturalRatios.clear();
     return kept;
 }
 
@@ -378,12 +409,13 @@ export function takeFigureCache() {
 export function putFigureCache(kept) {
     generation += 1;
     figureSources.clear();
-    (kept || new Map()).forEach((v, k) => figureSources.set(k, v));
+    naturalRatios.clear();
+    (kept || new Map()).forEach((v, k) => { figureSources.set(k, v); readRatio(k, v, generation); });
 }
 
 /** An image already read (a figure brought from another project). */
 export function rememberFigureSource(relPath, dataUri) {
-    if (relPath && dataUri) figureSources.set(relPath, dataUri);
+    if (relPath && dataUri) keepSource(relPath, dataUri);
 }
 
 

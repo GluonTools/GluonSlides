@@ -6,7 +6,7 @@ a personal web page and a CV written as a list of entries (`.talk title:… date
 the same entries laid out by two themes; and slides that need no positions,
 as in Slidev.
 
-Status: **step 1 in progress** (branch `flow`).
+Status: **step 1 done** (branch `flow`); steps 2–4 to come.
 
 ## Step 1: flow containers
 
@@ -77,7 +77,7 @@ Status: **step 1 in progress** (branch `flow`).
   - `on:name` still hangs an object from a container by its name (a master's `body`, a layout's glues).
   - When the file is saved, a container on the slide is written as `.column` / `.row` / `.grid`, with what hangs from it nested under it.
   - Layouts (`.layout` with `.glue` lines) stay as they are for now.
-- Format edition 5: 0.6.5 and earlier can't open a file using these.
+- Format edition 5, written only in a file using flow (a container or glue, an object in the slide's flow, `.flow`): 0.6.5 can't open those; a file using none is still written 4.
 
 ### In the model and the code
 
@@ -96,6 +96,16 @@ Status: **step 1 in progress** (branch `flow`).
   - Add → Row / Column / Grid;
   - a slide with no positions edits like any other.
 - Phone reflow: a row becomes a column (as a glue going across does now).
+
+### As built (step 1)
+
+- `core/gl/glue.js`: `FLOW_ROOT` (`@flow`, the `on:` of an object in the slide's flow; never written), `CONTAINER_DIRECTIVES`, `isFlow`, `paddingOf`, `ownSize` / `setOwnSize` (`el.ownSize`: `width`, `height` or `both`, the sizes the file gave; the writer writes only those), `findGlue` resolving `@flow` (a container named `body`, else the virtual flow).
+- `core/gl/glformat.js`: `.column` / `.row` / `.grid` read as `glue` (`size:content`); a container's body parsed by its language (`_children`), flattened after reading (`flattenContainers`, the children's `on:` its id or name); writing nests what hangs from a container of the same list (`serializeGlElements`), loops written flat with their `on:`. `.flow` is kept as `defaults.flow` (so libraries' themes merge it) and written as `.flow`.
+- `core/layouts.js`: `flowRootOf(slide)` (virtual, in `gluesOf` unless a `body` exists), `flowSettings` (`.flow`, else the document type's `flow`: `types/slides/lang.js` scaled to the slide, `types/page/lang.js` growing), `contentHeight` / `measure` (cached per layout pass) and `placeFlow`; a container in a fixed glue is measured like a text.
+- A picture's own proportions: `elements/figure/figure.js` decodes it and tells `core/layouts.js` (`setNaturalRatio`).
+- The editor: the slide's flow is offered (menus, outlines while dragging) only when the slide uses it; an object in it moves about in it when dragged (it can't be dragged out of it, as it covers the slide: *Free it* does that); resizing an object in a container gives it its own width (`ownSize`), in a fixed glue it frees it as before. Add → **Flow**: Column, Row, Grid (content), and the fixed boxes. The panel: Size, Padding, Columns.
+- Tests: `tests/unit/gl-format.test.mjs` (flow), `tests/e2e/suites/flow.mjs`.
+- Not yet: a container drawing a box of its own (`bg`, `radius`: step 2), containers inside groups and components, reordering by dragging inside a nested container (dropping on it puts it at the place dropped, as glue does).
 
 ## Step 2: components that flow
 

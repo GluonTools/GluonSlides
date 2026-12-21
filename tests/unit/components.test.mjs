@@ -40,10 +40,10 @@ test('placed as .card …: its arguments, its words, overrides and extra element
     assert.deepEqual(b.extras.map(e => [e.type, e.content]), [['text', 'Only here']]);
 });
 
-test('written back in the same form (edition 4), and read again the same', () => {
+test('written back in the same form (edition 4: no flow used), and read again the same', () => {
     const p = parseGl(GL);
     const out = serializeGl(p);
-    assert.equal(GL_FORMAT_VERSION, 4);
+    assert.equal(GL_FORMAT_VERSION, 5);
     assert.match(out, /glversion:4/);
     assert.match(out, /\.function \{card\} width:600 height:400\n\ttitle color=#e0f2fe note\?:\n\t\.shape name:frame x:0 y:0 width:600 height:400 bg:\.color\n/);
     assert.match(out, /\n\.card id:20 x:100 y:100 width:600 height:400 title:Results\n/);

@@ -1,5 +1,7 @@
 # Glue and layouts
 
+> Since format edition 5, a glue is a **fixed container**: `.column` / `.row` / `.grid` … `size:fixed` (`.glue` lines are still read), with what hangs from it nested under it in the file. Containers as big as their content, and the slide's flow (objects with no position), are in [flow.md](flow.md).
+
 A **glue** is a box that arranges the objects hanging from it: one after the other in its direction, aligned across it. By default it sizes them (*constrained to the glue*); set to *their own size*, it only places them. A **layout** is a named set of glues that slides use, so their objects need no positions of their own.
 
 An object either **hangs** from a glue (its position is the glue's, and its `x` / `y` aren't written in the file) or is **free** (placed by hand, its `x` / `y` written). One drag, or one right-click, goes from one to the other.
@@ -161,7 +163,7 @@ Except `title` and `section`, they leave the top 21% of the slide to the master'
 | `.master` | `layouts:a,b,c` | the layouts its slides are offered first |
 | `.element.*` | `on:name` | the glue it hangs from (by name, or id); no `x`, `y` written (nor `width`, `height` when the glue constrains it) |
 | `.element.*` | `ratio:1.5` | a figure's proportions (width ÷ height), when its glue sizes it |
-| `.glue` | `dir`, `align`, `pack`, `gap`, `fit`, `wrap`, `accepts` | the glue's settings |
+| `.column` / `.row` / `.grid` | `size:fixed`, `align`, `pack`, `gap`, `fit`, `padding`, `cols`, `accepts` | a glue's settings (`.glue` with `dir`, `wrap`: older files, still read); what hangs from it nested under it (no `on:`) |
 | layouts | `.layout {name}` with `.glue {name}` lines | a layout |
 
 An object whose glue no longer exists becomes free, where it is. A formula on `x` (`x:"=100 + 10*mu"`) is applied after the glue, so it still wins.

@@ -27,6 +27,7 @@ What the editor can do and how. The [Gluon format reference](gluon-format.md) ha
   - [Connectors and rotation](#connectors-and-rotation)
 - [Structure: masters and components](#structure-masters-and-components)
   - [Master slides](#master-slides)
+  - [Rows, columns and the slide's flow](#rows-columns-and-the-slides-flow)
   - [Layouts and glue](#layouts-and-glue)
   - [Components (reusable pieces)](#components-reusable-pieces)
 - [Presenting and exporting](#presenting-and-exporting)
@@ -386,11 +387,24 @@ A **master slide** holds what every slide shows: a background, a logo, a footer 
 
 Slides use the first master unless they say `master:none` or `master:Name`.
 
+### Rows, columns and the slide's flow
+
+An object written with no position goes into the **slide's flow**: one under the other, from below the master's title, as wide as the slide less its margins. A text is as tall as its words, a picture keeps its proportions, and when a text grows, what follows it moves down. So a slide can be just what it says:
+
+```gl
+.slide {Results} id:10
+.text
+	Adam converges faster than SGD on every run.
+.figure filePath:figures/loss.png
+```
+
+Inside it, **.column**, **.row** and **.grid** arrange what is nested under them, and are as big as their content: in a row, objects share its width; a grid has `cols` columns. `gap` and `padding` set the spacing, `align` where each object sits across. Add them from the toolbar's **Flow** menu (drawn: as wide as you draw them), and change them in their panel. An object that writes a `width` keeps it; resizing one in a row or column gives it its own width (it stays in it). Right-click a free object for *Hang from the slide's flow*, and *Free it* to place it by hand again. The theme sets the flow's margins with a `.flow padding:"200 96 64 96" gap:28` line (in the project or a library it imports); a master's container named `body` is the flow instead. A page's flow makes the page as long as its content. The details: [flow.md](flow.md).
+
 ### Layouts and glue
 
 A **glue** is a box that arranges the objects hanging from it: one under the other (or side by side), aligned; it sizes them to fit (*constrained to the glue*, the default), or keeps each one's own size. A **layout** is a set of glues: with no object selected, the slide panel shows a picture of each layout (the master's first) and its settings for this slide, such as the column split. The slide's title comes from the master (a text showing `\slidetitle`; the panel offers to add it), so layouts never add a second title. New slides keep the layout of the slide before; the layout's empty glues show **＋ Text** / **＋ Figure** buttons.
 
-Drag an object onto another glue to hang it there (the glues show while you drag), or right-click it: *Hang from …* / *Free it*. Drop it outside them — or resize it, or nudge it with the arrow keys — and it becomes **free**, placed by hand; the note that appears, or its panel, hangs it again. Hold **Alt** while dragging to keep it as it is. Draw your own glues with the toolbar's **Glue** menu (a column or a row), and set how they arrange in their panel.
+Drag an object onto another glue to hang it there (the glues show while you drag), or right-click it: *Hang from …* / *Free it*. Drop it outside them — or resize it, or nudge it with the arrow keys — and it becomes **free**, placed by hand; the note that appears, or its panel, hangs it again. Hold **Alt** while dragging to keep it as it is. Draw your own fixed glues with the toolbar's **Flow** menu (*Fixed box: a column / a row*), and set how they arrange in their panel.
 
 Eleven layouts come with the app (`layouts/default.gl`). **✎ Edit this layout** puts a layout's glues on the slide to change, then **Save the layout** (every slide using it) or **Save as new**; a slide's own glues can be saved as a layout too — **to this project** (its `layouts.gl`) or **for all my projects** (*My layouts*, in your settings folder; one named like an app layout replaces it everywhere). **✎ This project's layouts** / **✎ My layouts** (or *Project files › Libraries*, also for `drawings.gl` and `macros.gl`) open them as text in the source editor. A slide can **make its layout its own** to change it there only, and a master can say which layouts it offers (**Layouts it offers**, while editing it). The details: [layouts.md](layouts.md).
 

@@ -1,9 +1,12 @@
 // ============================================================
-// elements/glue/glue.js — Glue: a box that arranges the objects
-// hanging from it (core/layouts.js, docs/layouts.md).
+// elements/glue/glue.js — Flow containers and glue: a column, a row or
+// a grid arranging the objects hanging from it (core/layouts.js,
+// docs/flow.md, docs/layouts.md). As big as its content (.column / .row
+// / .grid), or a fixed box (size:fixed; .glue in older files).
 //
-//   .glue id:20 name:body x:96 y:220 width:1728 height:780 dir:right gap:40
-//   .text id:21 on:body
+//   .column x:96 y:220 width:1728 padding:24
+//   	.text
+//   		# Results
 //
 // Seen only while editing (a dashed outline, its direction's arrow):
 // never on the slides, in thumbnails or in the export. Unset settings
@@ -14,7 +17,8 @@ import { state } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { GlueLang } from './glue.lang.js';
 import { GlueRender } from './glue.render.js';
-import { GLUE_DEFAULTS, membersOf, sizesMembers } from '../../core/layouts.js';
+import { GLUE_DEFAULTS, membersOf, sizesMembers, isFlow } from '../../core/layouts.js';
+import { setOwnSize } from '../../core/gl/glue.js';
 import { escapeHtml } from '../../core/render.js';
 import { NARROW } from '../../core/reflow.js';
 import { docCan } from '../../core/gl/doctypes.js';
@@ -24,23 +28,31 @@ const get = (el, k) => (el[k] !== undefined && el[k] !== '' ? el[k] : GLUE_DEFAU
 
 const GlueElement = {
     lang: GlueLang, // what it is in a .gl file: glue.lang.js
-    label: 'Add Glue',
+    label: 'Add a column',
     icon: '⫶',
     className: GlueRender.className,
     category: 'glue',
     boxStyle: false,
-    typeLabel: () => 'Glue',
+    typeLabel: (el) => (el && isFlow(el) ? (el.wrap === 'yes' ? 'Grid' : el.dir === 'right' ? 'Row' : 'Column') : 'Glue'),
 
     variants: [
-        { id: 'column', label: 'Glue box: a column (objects one under the other)', icon: '⇣', create: 'box', preset: () => ({ dir: 'down' }) },
-        { id: 'row', label: 'Glue box: a row (objects side by side)', icon: '⇢', create: 'box', preset: () => ({ dir: 'right' }) },
+        { id: 'flow-column', label: 'Column: objects one under the other, as tall as they are', icon: '⇣', create: 'box', preset: () => ({ dir: 'down', size: 'content' }) },
+        { id: 'flow-row', label: 'Row: objects side by side, as tall as the tallest', icon: '⇢', create: 'box', preset: () => ({ dir: 'right', size: 'content' }) },
+        { id: 'flow-grid', label: 'Grid: objects in columns, row after row', icon: '⊞', create: 'box', preset: () => ({ dir: 'right', wrap: 'yes', size: 'content' }) },
+        { id: 'column', label: 'Fixed box: a column (objects one under the other)', icon: '⇣', create: 'box', preset: () => ({ dir: 'down' }) },
+        { id: 'row', label: 'Fixed box: a row (objects side by side)', icon: '⇢', create: 'box', preset: () => ({ dir: 'right' }) },
     ],
 
     fromPoints([a, b], variantId) {
         const id = typeof variantId === 'object' && variantId ? variantId.id : variantId;
         const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
         const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
-        return { x: Math.round(x), y: Math.round(y), width: Math.round(Math.max(w, 40)), height: Math.round(Math.max(h, 40)), dir: id === 'row' ? 'right' : 'down' };
+        const box = { x: Math.round(x), y: Math.round(y), width: Math.round(Math.max(w, 40)), height: Math.round(Math.max(h, 40)) };
+        if (!/^flow-/.test(id || '')) return { ...box, dir: id === 'row' ? 'right' : 'down', size: 'fixed' };
+        // a container: as wide as drawn (kept), as tall as its content
+        const el = { ...box, size: 'content', dir: id === 'flow-column' ? 'down' : 'right', ...(id === 'flow-grid' ? { wrap: 'yes' } : {}) };
+        setOwnSize(el, 'width');
+        return el;
     },
 
     // Drawing: glue.render.js.
@@ -58,7 +70,25 @@ const GlueElement = {
         const across = down ? [['start', 'Left'], ['center', 'Centre'], ['end', 'Right']] : [['start', 'Top'], ['center', 'Middle'], ['end', 'Bottom']];
         const slide = state.slides[session.currentSlideIndex];
         const n = slide ? membersOf(slide, el).length : 0;
+        const flow = isFlow(el);
+        const kind = el.wrap === 'yes' ? 'grid' : down ? 'column' : 'row';
+        const field = (key, label, title, attrs = '') => `
+                <div class="prop-group">
+                    <label title="${escapeHtml(title)}">${label}</label>
+                    <input ${attrs} class="prop-control" value="${escapeHtml(el[key] ?? '')}" data-prop="${key}" spellcheck="false">
+                </div>`;
         return `
+            <div class="prop-row">
+                <div class="prop-group">
+                    <label title="Its content: as tall as what is in it (a .${kind}); fixed: the box drawn, kept as it is">Size</label>
+                    <select class="prop-control" data-prop="size">
+                        <option value="content" ${flow ? 'selected' : ''}>Its content</option>
+                        <option value="fixed" ${flow ? '' : 'selected'}>Fixed</option>
+                    </select>
+                </div>
+                ${field('padding', 'Padding', 'Inside it, around its objects: pixels, or "top right bottom left"', 'type="text" placeholder="0"')}
+                ${el.wrap === 'yes' ? field('cols', 'Columns', 'The grid\'s columns (empty: the square root of the number of objects)', 'type="number" min="1" step="1"') : ''}
+            </div>
             <div class="prop-divider"></div>
             <p class="prop-hint">${n ? `<strong>${n}</strong> object${n === 1 ? ' hangs' : 's hang'} from it, in order.` : 'Nothing hangs from it yet: drop objects on it.'} Seen only while editing.</p>
             <div class="prop-row">
@@ -72,14 +102,14 @@ const GlueElement = {
                     <input type="number" class="prop-control" min="0" step="1" value="${Number(get(el, 'gap'))}" data-prop="gap">
                 </div>
             </div>
-            <div class="prop-row">
+            <div class="prop-row">${flow ? '' : `
                 <div class="prop-group">
                     <label title="Their own: each keeps the size it has (written in the file); the glue only places them. Constrained: they take the glue's ${down ? 'width' : 'height'} (figures keep their proportions) and shrink together when too many">Objects' size</label>
                     <select class="prop-control" data-prop="fit">
                         <option value="none" ${sizesMembers(el) ? '' : 'selected'}>Their own</option>
                         <option value="fill" ${sizesMembers(el) ? 'selected' : ''}>Constrained to the glue</option>
                     </select>
-                </div>
+                </div>`}
                 ${sel('wrap', [['no', 'One line'], ['yes', 'A grid']], 'Wrap')}
             </div>
             <div class="prop-group">

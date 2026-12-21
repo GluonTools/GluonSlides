@@ -8,14 +8,14 @@
 
 // The language's own directives; a document type adds its own (slides: .master, .section,
 // .slide, .notes), given by setDocumentDirectives (the app passes core/gl/doctypes.js's).
-const LANGUAGE_STRUCTURAL = ['project', 'function', 'var', 'vars', 'import', 'define', 'defaults', 'palette', 'markdown', 'version', 'style', 'layout'];
+const LANGUAGE_STRUCTURAL = ['project', 'function', 'var', 'vars', 'import', 'define', 'defaults', 'palette', 'markdown', 'version', 'style', 'layout', 'flow'];
 let STRUCTURAL_DIRECTIVES;
 let DIRECTIVE_HEAD_RE;
 let BODY_DIRECTIVE_RE; // lines after these directives are an element body (text, points, children)
 let DOC_WORDS = [];
 let DOC_BODY_WORDS = [];
 // elements written by their type alone (.text … as .text …), given by setElementDirectives
-let ELEMENT_WORDS = new Set(['text', 'shape', 'figure', 'plot', 'table', 'columns', 'path', 'group', 'slider', 'choice', 'checkbox', 'numberbox', 'textbox', 'animation', 'button', 'stepper', 'colorkey', 'glue']);
+let ELEMENT_WORDS = new Set(['text', 'shape', 'figure', 'plot', 'table', 'columns', 'path', 'group', 'slider', 'choice', 'checkbox', 'numberbox', 'textbox', 'animation', 'button', 'stepper', 'colorkey', 'glue', 'column', 'row', 'grid']);
 
 /**
  * The directives the document types add (words), and those of them whose

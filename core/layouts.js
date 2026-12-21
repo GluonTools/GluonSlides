@@ -37,11 +37,12 @@ import { ElementRegistry } from './registry.js';
 import { renderMarkdownAndKatex } from './render.js';
 import { inheritedValue } from './defaults.js';
 import { fontStack } from './fonts.js';
-import { GLUE_DEFAULTS, sizesMembers, parseLayouts, serializeLayout, findGlue, glueRef, sizedByGlue as sizedByGlueIn } from './gl/glue.js';
+import { GLUE_DEFAULTS, sizesMembers, parseLayouts, serializeLayout, findGlue, glueRef, sizedByGlue as sizedByGlueIn, FLOW_ROOT, FLOW_DEFAULTS, isFlow, paddingOf, ownSize } from './gl/glue.js';
 import { parseGlParamLine, setLayoutLookup } from './gl/glformat.js';
+import { getDocType } from './gl/doctypes.js';
 
 // reading and writing layouts and glue (pure): core/gl/glue.js
-export { GLUE_DEFAULTS, sizesMembers, parseLayouts, serializeLayout, findGlue, glueRef };
+export { GLUE_DEFAULTS, sizesMembers, parseLayouts, serializeLayout, findGlue, glueRef, FLOW_ROOT, isFlow };
 
 // what a glue's `accepts` names: element types, or groups of them
 const KIND_GROUPS = {
@@ -178,10 +179,43 @@ export function masterGlues(slide, p = state) {
     return m ? (m.elements || []).filter(el => el.type === 'glue') : [];
 }
 
-/** The glues a slide's objects can hang from: its own glue elements, its layout's, its master's. */
+const flowCache = new WeakMap(); // slide → its flow (the same object from draw to draw)
+
+/** The slide's flow settings: the project's .flow, else its theme's, else the document type's (scaled to the slide). */
+export function flowSettings(p = state) {
+    const own = (p.defaults && p.defaults.flow) || (p.theme && p.theme.defaults && p.theme.defaults.flow) || null;
+    if (own) return { ...own };
+    // the document type's (a slide's leaves room for the master's title), in 1920-wide slide pixels
+    const type = getDocType(p.docType);
+    const d = (type && type.flow) || FLOW_DEFAULTS;
+    const k = d.scaled ? (p.slideWidth || 1920) / 1920 : 1;
+    const pad = paddingOf(d.padding, k);
+    return { align: d.align || 'start', padding: `${pad.t} ${pad.r} ${pad.b} ${pad.l}`, gap: (Number(d.gap) || 0) * k };
+}
+
+/**
+ * The slide's flow (docs/flow.md): what objects with no position hang
+ * from (on:@flow), a column filling the slide less the theme's padding.
+ * Virtual (not one of the slide's objects); a container named body
+ * takes its place (findGlue).
+ */
+export function flowRootOf(slide, p = state) {
+    const g = flowCache.get(slide) || { type: 'glue', name: FLOW_ROOT, flowRoot: true, size: 'content', dir: 'down' };
+    flowCache.set(slide, g);
+    const set = flowSettings(p);
+    Object.keys(g).forEach(k => { if (!['type', 'name', 'flowRoot', 'size', 'dir'].includes(k)) delete g[k]; });
+    Object.assign(g, { align: 'start', ...set, dir: 'down', x: 0, y: 0, width: p.slideWidth || 1920, height: p.slideHeight || 1080 });
+    const type = getDocType(p.docType);
+    if (type && type.flow && type.flow.grows) g.grows = true; // a page: as tall as its content
+    return g;
+}
+
+/** The glues a slide's objects can hang from: its own glue elements, its layout's, its master's (and its flow). */
 export function gluesOf(slide, p = state) {
     if (!slide) return [];
-    return [...(slide.elements || []).filter(el => el.type === 'glue'), ...layoutGlues(slide, p), ...masterGlues(slide, p)];
+    const list = [...(slide.elements || []).filter(el => el.type === 'glue'), ...layoutGlues(slide, p), ...masterGlues(slide, p)];
+    if (!list.some(g => g.name === 'body')) list.push(flowRootOf(slide, p));
+    return list;
 }
 
 // ---------- arranging ----------
@@ -247,8 +281,18 @@ function measuredHeight(el, width, fs, p) {
     }
 }
 
-/** Its proportions (width ÷ height), as it was last drawn. */
-const aspect = (el) => (Number(el.ratio) > 0 ? Number(el.ratio) : Number(el.width) > 0 && Number(el.height) > 0 ? el.width / el.height : 4 / 3);
+// a picture's own proportions, once read (elements/figure/figure.js sets it)
+let naturalRatio = () => 0;
+export function setNaturalRatio(fn) {
+    naturalRatio = fn;
+}
+
+/** Its proportions (width ÷ height): a picture's own, else as written (ratio:), else as it was last drawn. */
+const aspect = (el) => {
+    const n = Number(naturalRatio(el)) || 0;
+    if (n > 0) return n;
+    return Number(el.ratio) > 0 ? Number(el.ratio) : Number(el.width) > 0 && Number(el.height) > 0 ? el.width / el.height : 4 / 3;
+};
 
 const setBox = (el, b) => {
     el.x = Math.round(b.x);
@@ -292,6 +336,10 @@ export function arrange(g, members, p = state) {
         const own = [Number(el[A.size]) || 100, Number(el[C.size]) || 100];
         // its own size: the glue only places it (one with no size of its own takes the glue's)
         if (!fill && Number(el.width) > 0 && Number(el.height) > 0) return [own[0], own[1], 'own'];
+        if (isFlow(el) && flowCtx) {
+            if (down) return [contentHeight(flowCtx, el, cross), cross, 'flow'];
+            return [null, null, 'flow'];
+        }
         if (FLOW.has(el.type)) {
             if (down) return [textHeight(el, cross, p), cross, 'flow'];
             return [null, null, 'flow']; // a text in a row: a share of what the others leave (below)
@@ -312,7 +360,7 @@ export function arrange(g, members, p = state) {
         const share = Math.max(40, (length - fixed - gap * (members.length - 1)) / flowN);
         sizes.forEach((s, i) => {
             if (s[0] !== null) return;
-            s[0] = share; s[1] = Math.min(cross, textHeight(members[i], share, p));
+            s[0] = share; s[1] = Math.min(cross, isFlow(members[i]) && flowCtx ? contentHeight(flowCtx, members[i], share) : textHeight(members[i], share, p));
         });
     }
     // filled and too long: shrink them together
@@ -352,6 +400,151 @@ function placeIn(el, cell, fill) {
     } else setBox(el, cell);
 }
 
+// ---------- flow containers (docs/flow.md) ----------
+// A container is as big as its content: its height for a width is worked
+// out first (contentHeight, recursively, texts measured), then each
+// container places its children in its box (placeFlow), from the top down.
+
+let flowCtx = null; // while a slide is laid out: { members, p, sizes }
+
+const gapOf = (g) => (Number.isFinite(Number(g.gap)) && g.gap !== '' ? Number(g.gap) : GLUE_DEFAULTS.gap);
+const modeOf = (g) => (g.wrap === 'yes' ? 'grid' : g.dir === 'right' ? 'row' : 'column');
+const alignOf = (g) => g.align || (modeOf(g) === 'column' ? 'start' : 'center');
+const offset = (align, free) => (align === 'end' ? free : align === 'center' ? free / 2 : 0);
+const colsOf = (g, n) => Math.max(1, Math.round(Number(g.cols)) || Math.ceil(Math.sqrt(Math.max(1, n))));
+
+/** Does `el` bring its own width into a row (rather than sharing what is left)? */
+function hasWidth(el) {
+    if (ownSize(el, 'width')) return true;
+    if (el.type === 'glue') return !isFlow(el);
+    if (FLOW.has(el.type)) return false;
+    if (KEEPS_RATIO.has(el.type)) return ownSize(el, 'height');
+    return true; // an input, a button…: its own size
+}
+
+/** How big `el` is in a container giving it width `avail`: { w, h }. */
+function measure(ctx, el, avail) {
+    let byW = ctx.sizes.get(el);
+    if (!byW) ctx.sizes.set(el, byW = new Map());
+    const key = Math.round(avail);
+    if (byW.has(key)) return byW.get(key);
+    const ownW = ownSize(el, 'width') && Number(el.width) > 0;
+    const ownH = ownSize(el, 'height') && Number(el.height) > 0;
+    let w, h;
+    if (el.type === 'glue' && isFlow(el)) {
+        w = ownW ? Number(el.width) : avail;
+        h = ownH ? Number(el.height) : contentHeight(ctx, el, w);
+    } else if (FLOW.has(el.type)) {
+        w = ownW ? Number(el.width) : avail;
+        h = ownH ? Number(el.height) : textHeight(el, w, ctx.p);
+    } else if (KEEPS_RATIO.has(el.type) && !(ownW && ownH)) {
+        const r = aspect(el);
+        if (ownH) { h = Number(el.height); w = h * r; } else { w = ownW ? Number(el.width) : avail; h = w / r; }
+    } else {
+        w = Number(el.width) || 100;
+        h = Number(el.height) || 100;
+    }
+    const out = { w: Math.max(4, w), h: Math.max(4, h) };
+    byW.set(key, out);
+    return out;
+}
+
+/** The widths of a row's children: their own, the others sharing what is left. */
+function rowWidths(ctx, kids, inner, gap) {
+    const fixed = kids.map(k => (hasWidth(k) ? measure(ctx, k, inner).w : null));
+    const n = fixed.filter(w => w === null).length;
+    const left = inner - fixed.reduce((t, w) => t + (w || 0), 0) - gap * Math.max(0, kids.length - 1);
+    const share = n ? Math.max(40, left / n) : 0;
+    return fixed.map(w => (w === null ? share : w));
+}
+
+/** The grid's rows: [[child, …], …], `cols` a row. */
+const gridRows = (kids, cols) => Array.from({ length: Math.ceil(kids.length / cols) }, (_, r) => kids.slice(r * cols, r * cols + cols));
+
+/** How tall container `g` is, `width` wide: its children's heights, gaps and padding. */
+export function contentHeight(ctx, g, width) {
+    const pad = paddingOf(g.padding);
+    const inner = Math.max(0, width - pad.l - pad.r);
+    const kids = ctx.members.get(g) || [];
+    const gap = gapOf(g);
+    if (!kids.length) return Math.max(20, pad.t + pad.b);
+    let body;
+    const mode = modeOf(g);
+    if (mode === 'row') {
+        const ws = rowWidths(ctx, kids, inner, gap);
+        body = Math.max(...kids.map((k, i) => measure(ctx, k, ws[i]).h));
+    } else if (mode === 'grid') {
+        const cols = colsOf(g, kids.length);
+        const cellW = Math.max(4, (inner - gap * (cols - 1)) / cols);
+        const rows = gridRows(kids, cols);
+        body = rows.reduce((t, row) => t + Math.max(...row.map(k => measure(ctx, k, cellW).h)), 0) + gap * (rows.length - 1);
+    } else {
+        body = kids.reduce((t, k) => t + measure(ctx, k, inner).h, 0) + gap * (kids.length - 1);
+    }
+    return pad.t + body + pad.b;
+}
+
+/** Puts container `g`'s children in its box (already set), in order. */
+function placeFlow(ctx, g, kids) {
+    if (!kids.length) return;
+    const pad = paddingOf(g.padding);
+    const ix = Number(g.x) + pad.l;
+    const iy = Number(g.y) + pad.t;
+    const iw = Math.max(0, Number(g.width) - pad.l - pad.r);
+    const ih = Math.max(0, Number(g.height) - pad.t - pad.b);
+    const gap = gapOf(g);
+    const align = alignOf(g);
+    const pack = g.pack || 'start';
+    const put = (el, x, y, m) => {
+        if (KEEPS_RATIO.has(el.type) && Number(naturalRatio(el)) > 0) el.ratio = Math.round(Number(naturalRatio(el)) * 1000) / 1000;
+        setBox(el, { x, y, width: m.w, height: m.h });
+    };
+    // along: where the first starts and the step after each (pack, when there is room left)
+    const along = (used, room) => {
+        const free = Math.max(0, room - used);
+        const start = pack === 'center' || (pack === 'spread' && kids.length === 1) ? free / 2 : pack === 'end' ? free : 0;
+        return { start, step: pack === 'spread' && kids.length > 1 ? gap + free / (kids.length - 1) : gap };
+    };
+    const mode = modeOf(g);
+    if (mode === 'row') {
+        const ws = rowWidths(ctx, kids, iw, gap);
+        const ms = kids.map((k, i) => measure(ctx, k, ws[i]));
+        const rowH = Math.max(ih, ...ms.map(m => m.h));
+        const { start, step } = along(ms.reduce((t, m) => t + m.w, 0) + gap * (kids.length - 1), iw);
+        let x = ix + start;
+        kids.forEach((k, i) => { put(k, x, iy + offset(align, rowH - ms[i].h), ms[i]); x += ms[i].w + step; });
+    } else if (mode === 'grid') {
+        const cols = colsOf(g, kids.length);
+        const cellW = Math.max(4, (iw - gap * (cols - 1)) / cols);
+        let y = iy;
+        gridRows(kids, cols).forEach(row => {
+            const ms = row.map(k => measure(ctx, k, cellW));
+            const rowH = Math.max(...ms.map(m => m.h));
+            row.forEach((k, c) => put(k, ix + c * (cellW + gap) + offset(align, cellW - ms[c].w), y, ms[c]));
+            y += rowH + gap;
+        });
+    } else {
+        const ms = kids.map(k => measure(ctx, k, iw));
+        const { start, step } = along(ms.reduce((t, m) => t + m.h, 0) + gap * (kids.length - 1), ih);
+        let y = iy + start;
+        kids.forEach((k, i) => { put(k, ix + offset(align, iw - ms[i].w), y, ms[i]); y += ms[i].h + step; });
+    }
+}
+
+/** A container hanging from nothing: placed by hand (its x / y), as wide as written (else to the slide's edge), as tall as its content. */
+function sizeTopFlow(ctx, g) {
+    if (g.flowRoot) {
+        if (g.grows) g.height = Math.max(Number(g.height) || 0, contentHeight(ctx, g, g.width));
+        return;
+    }
+    const W = ctx.p.slideWidth || 1920;
+    if (!(ownSize(g, 'width') && Number(g.width) > 0)) g.width = Math.max(40, W - (Number(g.x) || 0) - paddingOf(flowSettings(ctx.p).padding).r);
+    if (!(ownSize(g, 'height') && Number(g.height) > 0)) g.height = Math.round(contentHeight(ctx, g, g.width));
+    g.x = Math.round(Number(g.x) || 0);
+    g.y = Math.round(Number(g.y) || 0);
+    g.width = Math.round(g.width);
+}
+
 /**
  * Places what hangs from glues on one slide (or master): each glue's
  * members in order, glues hanging from glues after their own glue.
@@ -385,13 +578,20 @@ export function layoutSlide(slide, p = state) {
     const hanging = new Set([...members.values()].flat());
     const done = new Set();
     const queue = glues.filter(g => !hanging.has(g));
-    while (queue.length) {
-        const g = queue.shift();
-        if (done.has(g)) continue;
-        done.add(g);
-        const list = members.get(g) || [];
-        arrange(g, list, p);
-        list.forEach(m => { if (members.has(m)) queue.push(m); });
+    const before = flowCtx;
+    flowCtx = { members, p, sizes: new Map() };
+    try {
+        queue.forEach(g => { if (isFlow(g)) sizeTopFlow(flowCtx, g); });
+        while (queue.length) {
+            const g = queue.shift();
+            if (done.has(g)) continue;
+            done.add(g);
+            const list = members.get(g) || [];
+            if (isFlow(g)) placeFlow(flowCtx, g, list); else arrange(g, list, p);
+            list.forEach(m => { if (members.has(m)) queue.push(m); });
+        }
+    } finally {
+        flowCtx = before;
     }
     // glues hanging in a loop: freed
     els.forEach(el => { if (el.type === 'glue' && el.on && !done.has(el)) delete el.on; });
@@ -399,7 +599,7 @@ export function layoutSlide(slide, p = state) {
 
 /** Places the hanging objects of every master, then every slide (before formulas: a formula on x still wins). */
 export function applyLayouts(p = state) {
-    const uses = (s) => s.layout || (s.elements || []).some(el => el.type === 'glue' || el.on);
+    const uses = (s) => s.layout || (s.elements || []).some(el => el.type === 'glue' || el.on); // on:@flow too
     (p.masters || []).forEach(m => { if (uses(m)) layoutSlide(m, p); });
     (p.slides || []).forEach(s => { if (uses(s) || masterGlues(s, p).length) layoutSlide(s, p); });
 }
@@ -428,6 +628,8 @@ export function glueAt(slide, x, y, el = null) {
     let best = null;
     let bestArea = Infinity;
     gluesOf(slide).forEach(g => {
+        // the slide's flow: joined by having no position, not by dropping (what is in it moves about in it)
+        if (g.flowRoot && !(el && el.on === FLOW_ROOT)) return;
         if (el && (g === el || hangsFrom(slide, g, el))) return;
         const w = Number(g.width) || 0;
         const h = Number(g.height) || 0;
@@ -440,7 +642,7 @@ export function glueAt(slide, x, y, el = null) {
 
 /** The glue a new object goes to: the first of the slide's (own, then layout's, then master's) that takes it. */
 export function glueFor(slide, el) {
-    return gluesOf(slide).filter(g => g !== el).find(g => accepts(g, el)) || null;
+    return gluesOf(slide).filter(g => g !== el && !g.flowRoot).find(g => accepts(g, el)) || null;
 }
 
 /** Element types that can hang from a glue (not connectors, not animations…). */

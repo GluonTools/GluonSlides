@@ -19,8 +19,9 @@
 import { state } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
 import {
-    gluesOf, layoutGlues, masterGlues, findGlue, glueRef, glueAt, membersOf, glueFor, canHang, accepts,
+    gluesOf, layoutGlues, masterGlues, findGlue, glueRef, glueAt, membersOf, glueFor, canHang, accepts, isFlow, FLOW_ROOT,
 } from '../core/layouts.js';
+import { setOwnSize } from '../core/gl/glue.js';
 import { isEditingGroup } from './groupOps.js';
 import { session, currentSlide, activeElements, getSelectedElementIndices, setSelectedElementIndices } from '../editor-core/session.js';
 import { commit } from '../editor-core/edits.js';
@@ -43,8 +44,15 @@ function hangSlide() {
 /** The slide being edited (not a master), for the slide's own panel. */
 const editedSlide = () => (session.editingMasterIndex === null ? currentSlide() : null);
 
+/** Does the slide put objects in its flow (objects with no position, docs/flow.md)? */
+const usesFlow = (slide) => (slide.elements || []).some(el => el.on === FLOW_ROOT);
+
+/** The glues offered (lists, outlines): the slide's flow only when the slide uses it. */
+const offeredGlues = (slide) => gluesOf(slide).filter(g => !g.flowRoot || usesFlow(slide));
+
 /** How a glue is called in lists: its name, (layout) / (master), or "glue 12". */
 function glueLabel(g) {
+    if (g.flowRoot) return "the slide's flow";
     const name = g.name || `glue ${g.id}`;
     if (g.layout) return `${name} (layout)`;
     if ((state.masters || []).some(m => (m.elements || []).includes(g)) && session.editingMasterIndex === null) return `${name} (master)`;
@@ -72,7 +80,7 @@ export function showGlues(el) {
     const slide = hangSlide();
     const canvas = document.getElementById('slide-canvas');
     if (!slide || !el || !canHang(el) || !canvas) return;
-    const glues = gluesOf(slide);
+    const glues = offeredGlues(slide);
     if (!glues.length) return;
     const c = centre(el);
     const under = glueAt(slide, c.x, c.y, el);
@@ -88,7 +96,7 @@ export function showGlues(el) {
     layer.innerHTML = glues.map(g => {
         const line = Number(g.width) < 2 || Number(g.height) < 2;
         const on = under === g && !altHeld;
-        return `<div class="layout-slot${on ? ' on' : ''}${line ? ' line' : ''}" style="left:${g.x}px; top:${g.y}px; width:${Math.max(2, g.width)}px; height:${Math.max(2, g.height)}px;"><span>${(g.dir || 'down') === 'right' ? '→' : '↓'} ${escapeHtml(g.name || `glue ${g.id}`)}</span></div>`;
+        return `<div class="layout-slot${on ? ' on' : ''}${line ? ' line' : ''}" style="left:${g.x}px; top:${g.y}px; width:${Math.max(2, g.width)}px; height:${Math.max(2, g.height)}px;"><span>${(g.dir || 'down') === 'right' ? '→' : '↓'} ${escapeHtml(g.flowRoot ? glueLabel(g) : g.name || `glue ${g.id}`)}</span></div>`;
     }).join('') + (hint ? `<div class="layout-free-hint">${escapeHtml(hint)}</div>` : '');
 }
 
@@ -147,7 +155,9 @@ function finishDrag(els, { resized = false } = {}) {
     let changed = false;
     (els || []).filter(el => el && canHang(el)).forEach(el => {
         if (resized) {
-            if (el.on) { freeElement(el); freed.push(el); changed = true; }
+            // in a container (or the slide's flow): it keeps the width given it; in a fixed glue: freed
+            if (el.on && isFlow(findGlue(glues, el.on))) { setOwnSize(el, 'width'); if (!keepsShape(el)) setOwnSize(el, 'height'); changed = true; }
+            else if (el.on) { freeElement(el); freed.push(el); changed = true; }
             return;
         }
         if (altHeld) return;
@@ -167,6 +177,9 @@ function finishDrag(els, { resized = false } = {}) {
     if (changed) commit();
     return changed;
 }
+
+// a text's height follows its words, a picture's its proportions, a container's its content
+const keepsShape = (el) => ['text', 'columns', 'table', 'figure', 'plot', 'shape', 'path', 'macro', 'group'].includes(el.type) || (el.type === 'glue' && isFlow(el));
 
 const lastGlue = new WeakMap(); // a freed object → the glue it hung from (to hang it again)
 
@@ -278,7 +291,7 @@ export function showLayoutGlues(canvas) {
 export function elementLayoutField(el) {
     const slide = hangSlide();
     if (!slide || !canHang(el)) return '';
-    const glues = gluesOf(slide).filter(g => g !== el && !(el.type === 'glue' && hangsUnder(slide, g, el)));
+    const glues = offeredGlues(slide).filter(g => g !== el && !(el.type === 'glue' && hangsUnder(slide, g, el)));
     if (!glues.length) return '';
     const current = el.on ? findGlue(glues, el.on) : null;
     const options = (withNone) => (withNone ? `<option value="" selected>Hang it from…</option>` : '')
@@ -336,7 +349,7 @@ export function glueMenuItems(el) {
     if (!slide || !el || !canHang(el)) return [];
     const list = activeElements();
     if (!list.includes(el)) return []; // inside a group being looked at, not edited
-    const glues = gluesOf(slide).filter(g => g !== el && !(el.type === 'glue' && hangsUnder(slide, g, el)));
+    const glues = offeredGlues(slide).filter(g => g !== el && !(el.type === 'glue' && hangsUnder(slide, g, el)));
     const current = el.on ? findGlue(glues, el.on) : null;
     const done = () => { commit(); rerender(); };
     const items = glues.filter(g => g !== current).map(g => ({
