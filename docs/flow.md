@@ -54,7 +54,8 @@ Status: **step 1 done** (branch `flow`); steps 2–4 to come.
   | `cols` | number (grid) | its columns; the default is the square root of the number of children |
   | `size` | `content` (default) · `fixed` | fixed: the container's `x`, `y`, `width` and `height` are kept as written, and it does not grow |
 
-  The usual box settings (`bg`, `borderCol`, `radius`…) are not part of step 1: a container draws nothing yet. Put a shape behind it, or wait for step 2's components.
+  More settings: `rows` (a grid's rows; `dir:down` fills it column after column), `minHeight` (at least this tall; drawn containers write the height drawn), `share` (a container's part of a row: columns of text are a `.row` of `.column share:60` containers), and a look: `bg`, `borderCol`, `borderWidth`, `borderStyle`, `radius` (a box behind its objects). Containers in a row are as tall as the row.
+- **Hung by hand, an object keeps its size** (added into a container, drawn in it, dropped on it, from the menu: its size is written as its own); a text takes the container's width, a picture keeps its proportions.
 - **The slide's own flow.** An element written with no `x`/`y` (and outside any container) goes into the slide's flow: a column filling the slide less the theme's padding. The theme sets this flow with a line of its own, in the project or a library it imports:
 
   ```gl
@@ -105,7 +106,7 @@ Status: **step 1 done** (branch `flow`); steps 2–4 to come.
 - A picture's own proportions: `elements/figure/figure.js` decodes it and tells `core/layouts.js` (`setNaturalRatio`).
 - The editor: the slide's flow is offered (menus, outlines while dragging) only when the slide uses it; an object in it moves about in it when dragged (it can't be dragged out of it, as it covers the slide: *Free it* does that); resizing an object in a container gives it its own width (`ownSize`), in a fixed glue it frees it as before. Add → **Flow**: Column, Row, Grid (content), and the fixed boxes. Adding (`hangAdded`): after the selected object when it hangs from a container or glue, at the end of the selected container, at the end of the slide's flow when nothing is selected and the slide uses it, else free; drawing (`hangDrawn`): into the container drawn in, at the size drawn. An empty container keeps its height and shows a hint (`_empty`, set by the layout). The panel: Size, Padding, Columns.
 - Tests: `tests/unit/gl-format.test.mjs` (flow), `tests/e2e/suites/flow.mjs`.
-- Not yet: a container drawing a box of its own (`bg`, `radius`: step 2), containers inside groups and components, reordering by dragging inside a nested container (dropping on it puts it at the place dropped, as glue does).
+- Not yet: containers inside groups, reordering by dragging inside a nested container (dropping on it puts it at the place dropped, as glue does).
 
 ## Step 2: components that flow
 

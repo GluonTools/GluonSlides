@@ -17,7 +17,7 @@
 // (core/gl/glformat.js nests them when writing, flattens them when reading).
 // ============================================================
 
-import { registerElementLang, BOX } from '../../core/gl/elements.js';
+import { registerElementLang, BOX, BOX_STYLE } from '../../core/gl/elements.js';
 import { GLUE_DEFAULTS, containerDirective, ownSize, setOwnSize } from '../../core/gl/glue.js';
 import { parseGlElements } from '../../core/gl/glformat.js';
 
@@ -33,10 +33,15 @@ export const GlueLang = registerElementLang({
         pack: { kind: 'choice', label: 'Along it', values: [...SIDES, 'spread'], default: GLUE_DEFAULTS.pack },
         gap: { kind: 'number', label: 'Gap', min: 0, default: GLUE_DEFAULTS.gap },
         padding: { kind: 'text', label: 'Padding', doc: 'pixels, or "top right bottom left"' },
-        cols: { kind: 'number', label: 'Columns', min: 1, doc: 'a grid: its columns (default: the square root of the number of objects)' },
+        cols: { kind: 'number', label: 'Columns', min: 1, doc: 'a grid: its columns (default: the square root of the number of objects, or what its rows leave)' },
+        rows: { kind: 'number', label: 'Rows', min: 1, doc: 'a grid: its rows (default: what its columns leave)' },
+        minHeight: { kind: 'number', label: 'Min height', min: 0, doc: 'a container: at least this tall (as drawn), taller when its content needs it' },
+        share: { kind: 'number', label: 'Share', min: 0, doc: 'a container in a row: its part of the row (shares of 60 and 40: 60% and 40%)' },
         fit: { kind: 'choice', label: "Objects' size", values: ['fill', 'none'], labels: ['Constrained to the glue', 'Their own'], default: GLUE_DEFAULTS.fit },
         wrap: { kind: 'yesno', label: 'Wrap', default: GLUE_DEFAULTS.wrap },
         accepts: { kind: 'text', label: 'Takes first', doc: 'text, media, input, any, or element types' },
+        ...BOX_STYLE,
+        radius: { kind: 'number', label: 'Corner radius', min: 0 },
         narrow: { kind: 'choice', label: 'On a phone', values: ['column', 'row'], labels: ['A column', 'As it is'], default: 'column', doc: 'a page on a phone (core/reflow.js): its objects one under the other, or the glue as it is, scaled down' },
     },
     body: null,

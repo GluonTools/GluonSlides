@@ -15,7 +15,8 @@
 // dividers to change the widths.
 // ============================================================
 
-import { state } from '../../core/state.js';
+import { state, allocateElementId } from '../../core/state.js';
+import { activeElements } from '../../editor-core/session.js';
 import { clickedWord, selectWord } from '../clickedWord.js';
 import { liveEdit, liveSource, liveStop } from '../../editor-core/liveText.js';
 import { colorField } from '../host.js';
@@ -27,6 +28,39 @@ import { escapeHtml } from '../../core/render.js';
 import { fontOptions } from '../text/text.js';
 import { commit } from '../../editor-core/edits.js';
 import { EVENT, emit, on } from '../../core/events.js';
+
+const PACK = { top: 'start', center: 'center', bottom: 'end' };
+
+/**
+ * Columns of text made a row of columns (docs/flow.md): the row where they
+ * were, as wide; each column a container (its width its share), its text in
+ * it with its alignment; the font and the look kept.
+ */
+export function flowColumnsOf(el, newId = allocateElementId) {
+    const row = {
+        type: 'glue', id: newId(), size: 'content', dir: 'right', gap: Number(el.gap) || 40,
+        x: el.x, y: el.y, width: el.width, height: el.height, minHeight: el.height, ownSize: 'width',
+        ...(el.on ? { on: el.on } : {}),
+    };
+    ['bg', 'borderCol', 'borderWidth', 'borderStyle'].forEach(k => { if (el[k] !== undefined) row[k] = el[k]; });
+    const out = [row];
+    columnsOf(el).forEach(c => {
+        const col = { type: 'glue', id: newId(), size: 'content', dir: 'down', share: Number(c.width) || 1, on: String(row.id) };
+        if (c.valign && c.valign !== 'top') col.pack = PACK[c.valign];
+        const text = { type: 'text', id: newId(), on: String(col.id), content: c.content || '', textAlign: c.align || 'left' };
+        ['fontSize', 'fontFamily', 'fontColor'].forEach(k => { if (el[k] !== undefined) text[k] = el[k]; });
+        out.push(col, text);
+    });
+    return out;
+}
+
+function toFlowColumns(el) {
+    const list = activeElements();
+    const i = list.indexOf(el);
+    if (i < 0) return;
+    list.splice(i, 1, ...flowColumnsOf(el));
+    commit({ redraw: 'all' });
+}
 
 const MIN_SHARE = 0.08;             // a column keeps at least 8% of the width
 
@@ -109,10 +143,10 @@ const ColumnsElement = {
     className: ColumnsRender.className,
     category: 'text', // the Text ▾ menu
 
-    variants: [
-        { id: 'two', label: 'Two columns', icon: '◫', preset: () => ({ columns: [{ width: 50, content: 'Left column' }, { width: 50, content: 'Right column' }] }) },
-        { id: 'wide-left', label: 'Two columns, wide left (60/40)', icon: '◧', preset: () => ({ columns: [{ width: 60, content: 'Left column' }, { width: 40, content: 'Right column' }] }) },
-        { id: 'three', label: 'Three columns', icon: '▥', preset: () => ({ columns: [{ width: 33, content: 'One' }, { width: 34, content: 'Two' }, { width: 33, content: 'Three' }] }) },
+    // added as a row of columns now (elements/glue/glue.js, docs/flow.md); this one is read and can become one
+    variants: [],
+    contextMenu: [
+        { icon: '⫶', label: 'Make it a row of columns', run: (el) => toFlowColumns(el) },
     ],
 
     // Drawing: columns.render.js; on the canvas, a column edited in place.

@@ -14,7 +14,7 @@ import { DEFAULT_DOC_TYPE } from '../core/gl/doctypes.js';
 const CATEGORIES = [
     // Text box, columns and tables. A split button: one click adds a text
     // box, its ▾ lists the rest.
-    { id: 'text', label: 'Text', icon: '📝', split: true, order: ['text', 'columns', 'table'] },
+    { id: 'text', label: 'Text', icon: '📝', split: true, order: ['text', 'glue', 'table'] }, // columns: a row of columns (glue's variants)
     { id: 'fields', label: 'Fields', icon: '#', menu: true }, // slide number, footer, date...
     { id: 'shapes', label: 'Shapes', icon: '⬛' },
     { id: 'lines', label: 'Lines & curves', icon: '〰️' },

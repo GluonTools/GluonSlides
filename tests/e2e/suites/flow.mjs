@@ -181,6 +181,81 @@ const empty = await app(async () => {
 });
 check('an empty container keeps the height drawn, with a hint saying what to do', empty.h === 300 && empty.empty && empty.hint, empty);
 
+// ---------- hung by hand: its size kept; a drawn container at least as tall as drawn ----------
+const kept = await app(async () => {
+    const { parseProjectContent, applyProjectData, state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
+    applyProjectData(parseProjectContent('.project {K}\n.slide {A} id:1\n.column id:5 x:100 y:100 width:1200 minHeight:500\n'));
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
+    const list = () => state.slides[0].elements;
+    setSelectedElementIndices([0], 0);
+    const ed = await import('/editor/editor.js');
+    const ids = new Set(list().map(x => x.id));
+    await ed.addElement('shape');
+    const sh = list().find(x => !ids.has(x.id));
+    const size = { w: sh.width, h: sh.height };
+    await new Promise(r => setTimeout(r, 150));
+    // the shape added is selected: the next one goes after it, in the column
+    const ids2 = new Set(list().map(x => x.id));
+    await ed.addElement('text');
+    const tx = list().find(x => !ids2.has(x.id));
+    await new Promise(r => setTimeout(r, 150));
+    return { size, now: { w: sh.width, h: sh.height }, own: sh.ownSize, on: sh.on, col: list()[0].height, txOn: tx.on, txW: tx.width };
+});
+check('a shape added in a column keeps its size (its own, written)', kept.on === '5' && kept.own === 'both' && kept.now.w === kept.size.w && kept.now.h === kept.size.h, kept);
+check('the column stays as tall as drawn (minHeight) and the next one added goes in it too; a text takes its width', kept.col === 500 && kept.txOn === '5' && kept.txW === 1200, kept);
+
+// ---------- a grid: rows, columns, order ----------
+await load(`.project {G} type:slides glversion:5 width:1920 height:1080
+.slide {A} id:1
+.grid id:5 x:100 y:100 width:900 rows:2 dir:down gap:0
+	.shape id:6 width:100 height:100
+	.shape id:7 width:100 height:100
+	.shape id:8 width:100 height:100
+	.shape id:9 width:100 height:100
+.grid id:20 x:100 y:500 width:900 cols:2 rows:3 gap:0
+	.shape id:21 width:100 height:100
+`);
+e = await els();
+check('a grid with rows:2, column after column (dir:down): 1 2 down the first column, 3 4 the second', e[6].y === 100 && e[7].y === 200 && e[7].x === e[6].x && e[8].y === 100 && e[8].x > e[6].x && e[9].y === 200, { a: e[6], b: e[7], c: e[8], d: e[9] });
+gl = await text();
+check('…written .grid … rows:2 dir:down; a grid with cols and rows keeps both', /\.grid id:5 x:100 y:100 width:900 dir:down gap:0 rows:2\n/.test(gl) && /\.grid id:20 x:100 y:500 width:900 gap:0 cols:2 rows:3\n/.test(gl), gl.split('\n').filter(l => /\.grid/.test(l)));
+
+// ---------- columns of text: a row of columns ----------
+const cols = await app(async () => {
+    const { parseProjectContent, applyProjectData, state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');
+    applyProjectData(parseProjectContent('.project {C}\n.slide {A} id:1\n'));
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
+    setSelectedElementIndices([], null);
+    await (await import('/editor/editor.js')).addElement('glue', 'columns-60-40');
+    await new Promise(r => setTimeout(r, 200));
+    const list = state.slides[0].elements;
+    const [row, c1, t1, c2, t2] = list;
+    return { types: list.map(x => x.type), shares: [c1.share, c2.share], ons: [c1.on, t1.on, c2.on, t2.on].join(','), ids: [row.id, c1.id, c2.id].join(','), ratio: c1.width / c2.width, heights: [c1.height, c2.height], texts: [t1.content, t2.content] };
+});
+check('Text → Two columns, wide left: a row of two columns (shares 60 / 40), each with its text', cols.types.join(',') === 'glue,glue,text,glue,text' && cols.shares.join(',') === '60,40' && Math.abs(cols.ratio - 1.5) < 0.02 && cols.texts.join('|') === 'Left column|Right column', cols);
+check('…the columns as tall as the row', cols.heights[0] === cols.heights[1], cols.heights);
+const conv = await app(async () => {
+    const { flowColumnsOf } = await import('/elements/columns/columns.js');
+    let n = 100;
+    const out = flowColumnsOf({ type: 'columns', id: 1, x: 10, y: 20, width: 1000, height: 300, gap: 30, fontSize: 28, columns: [{ width: 60, content: 'A', valign: 'center' }, { width: 40, content: 'B', align: 'right' }] }, () => n++);
+    return out.map(x => [x.type, x.on || '', x.share || '', x.pack || '', x.textAlign || '', x.fontSize || ''].join(':'));
+});
+check('columns of an older file made a row of columns (right-click): shares, vertical alignment, text alignment and size kept', JSON.stringify(conv) === JSON.stringify(['glue:::::', 'glue:100:60:center::', 'text:101:::left:28', 'glue:100:40:::', 'text:103:::right:28']), conv);
+
+// ---------- a container's look ----------
+await load(`.project {L} type:slides glversion:5 width:1920 height:1080
+.slide {A} id:1
+.column id:5 x:100 y:100 width:800 padding:24 bg:#fef3c7 borderCol:#f59e0b borderWidth:2 radius:12
+	.text id:6
+		In a box
+`);
+const look = await app(async () => {
+    const html = await (await import('/export/html.js')).getExportHtmlString();
+    const m = await import('/tests/e2e/page-api.js');
+    return { canvas: !!document.querySelector('#slide-canvas .element-glue .glue-look'), exported: /glue-look[^>]*background-color:#fef3c7/.test(html) && /border-radius:12px/.test(html), line: m.serializeProject().split('\n').find(l => /id:5\b/.test(l)) };
+});
+check('a container with a background and a border: drawn behind its objects, in the editor and the export; written', look.canvas && look.exported && /bg:#fef3c7 borderCol:#f59e0b borderWidth:2 radius:12/.test(look.line), look);
+
 // ---------- Add → Flow; the panel ----------
 const added = await app(async () => {
     const { ElementRegistry } = await import('/core/registry.js');
@@ -189,7 +264,7 @@ const added = await app(async () => {
     const f = def.fromPoints([[100, 100], [900, 300]], 'row');
     return { g, f, variants: def.variants.map(v => v.id), label: def.typeLabel(g) };
 });
-check('Add → Flow: Column, Row, Grid (as big as their content: the width drawn kept), and the fixed boxes', JSON.stringify(added.variants) === '["flow-column","flow-row","flow-grid","column","row"]' && added.g.size === 'content' && added.g.wrap === 'yes' && added.g.ownSize === 'width' && added.g.width === 800 && added.f.size === 'fixed' && added.label === 'Grid', added);
+check('Add → Flow: Column, Row, Grid (as big as their content: the width drawn kept), and the fixed boxes', JSON.stringify(added.variants) === '["flow-column","flow-row","flow-grid","columns-2","columns-60-40","columns-3","column","row"]' && added.g.size === 'content' && added.g.minHeight === 200 && added.g.wrap === 'yes' && added.g.ownSize === 'width' && added.g.width === 800 && added.f.size === 'fixed' && added.label === 'Grid', added);
 await load(GL);
 const panel = await app(async () => {
     const { state, setSelectedElementIndices } = await import('/tests/e2e/page-api.js');

@@ -12,7 +12,8 @@ import { updateAllConnectors } from '../core/connectors.js';
 import { state, allocateElementId, applyDocumentSize } from '../core/state.js';
 import { ElementRegistry } from '../core/registry.js';
 import { applyFormulas } from '../core/bindings.js';
-import { freeByHand, showLayoutGlues, hangNew, hangAdded, hangDrawn } from './layoutEditing.js';
+import { freeByHand, showLayoutGlues, hangNew, hangAdded, hangDrawn, keepSizeOnHang } from './layoutEditing.js';
+import { glueRef } from '../core/gl/glue.js';
 import { isFlow, setOwnSize } from '../core/gl/glue.js';
 import { applyCommonBoxStyles, buildStaticElement } from '../core/render.js';
 import { gridSteps, snapToGridPoint } from '../core/geometry.js';
@@ -220,15 +221,29 @@ function insertNewElement(def, variantId, props, { layout = false, centre = null
         if (hang) {
             el.on = hang.on;
             if (drawn && el.type === 'glue') { delete el.ownSize; if (isFlow(el)) setOwnSize(el, 'width'); }
+            else if (!drawn) keepSizeOnHang(el);
             if (hang.after && elements.includes(hang.after)) at = elements.indexOf(hang.after) + 1;
         }
     }
     delete el._dropped;
     elements.splice(at, 0, el);
+    // what a variant brings with it (a row's columns and their texts): hanging from it, after it
+    if (variant && typeof variant.children === 'function') elements.splice(at + 1, 0, ...childElements(variant.children(), el));
     setSelectedElementIndices([at], at);
     setSelectedSlideIndices([session.currentSlideIndex]);
     commit({ redraw: 'all' });
     return el;
+}
+
+/** Elements from specs ({ type, …settings, children }), each hanging from `parent`, depth first. */
+function childElements(specs, parent) {
+    return (specs || []).flatMap(({ children, ...spec }) => {
+        const def = ElementRegistry.get(spec.type);
+        if (!def) return [];
+        const node = { ...withoutStyle(spec.type, def.defaults({})), ...spec, id: allocateElementId(), on: glueRef(parent) };
+        if (node.type === 'text' && node.textAlign === undefined) node.textAlign = lastTextAlign || 'left';
+        return [node, ...childElements(children, node)];
+    });
 }
 
 export function moveSelectedElementsByArrow(key, altKey = false) {

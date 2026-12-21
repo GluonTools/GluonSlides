@@ -98,7 +98,7 @@ check('Enter on a slide: goes there', w.slide === 'Builds', JSON.stringify(w));
 const before = w.count;
 await pick('two col', 'Two columns');
 w = await where();
-check('Enter on an object to add: added and selected, as from the toolbar', w.type === 'columns' && w.count === before + 1, JSON.stringify(w));
+check('Enter on an object to add: added and selected, as from the toolbar (two columns: a row, its two columns and their texts)', w.type === 'glue' && w.count === before + 5, JSON.stringify(w));
 await app(async () => (await import('/editor-core/history.js')).undo && (await import('/editor-core/history.js')).undo());
 await pick('Model', 'Model');
 w = await where();

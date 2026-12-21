@@ -706,7 +706,7 @@ A curved route stores its points as `curve:bezier`.
 
 ### columns
 
-Text in 2–4 columns. The body has one `.column` line per column, each followed by the column's text (Markdown, math and images, like a text box).
+Text in 2–4 columns (files of earlier versions: the toolbar now adds a `.row` of `.column` containers with a text each, `share:` their widths; right-click → *Make it a row of columns* converts one). The body has one `.column` line per column, each followed by the column's text (Markdown, math and images, like a text box).
 
 ```gl
 .project {Deck}
@@ -1033,9 +1033,12 @@ An object in a container with no size is sized by it: a text as wide as the colu
 | `padding` | pixels (0), or `"top right bottom left"` (`"vertical horizontal"`) | inside it, around its objects |
 | `align` | `start` / `center` / `end` (`start` for a column, `center` for a row or a grid) | across it |
 | `pack` | `start` (default) / `center` / `end` / `spread` | along it, when it is bigger than its content |
-| `cols` | a number | a grid's columns (default: the square root of the number of objects) |
+| `cols`, `rows` | numbers | a grid's columns and rows (default: the square root of the number of objects; one given, the other what it leaves) |
+| `minHeight` | pixels | at least this tall (a container drawn in the editor writes the height drawn); taller when its content needs it |
+| `share` | a number | a container in a row: its part of the width left (shares 60 and 40: 60% and 40%; default 1); containers in a row are as tall as the row |
+| `bg`, `borderCol`, `borderWidth`, `borderStyle`, `radius` | as a shape's | the container's look: a box behind its objects (in the slides and the export; none by default) |
 | `size` | `content` (default) / `fixed` | fixed: a box of its own size, as written |
-| `dir` | `down` / `right` | a grid's order: `right` (default) row after row, `down` column after column |
+| `dir` | `down` / `right` | a grid's order: `right` (default) row after row, `down` column after column (`.grid rows:2 dir:down`) |
 | `fit` | `fill` (default) / `none` | a fixed box: fill: constrained to it — its width (height), shrunk together when too many; their size not written. none: objects keep their own size (written) |
 | `accepts` | `text`, `media`, `input`, `any`, element types | what new objects go to it first |
 | `narrow` | `column`, `row` | a page on a phone: its objects one under the other (`column`, the default), or the container as it is, scaled down (`row`) |

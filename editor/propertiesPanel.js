@@ -626,7 +626,7 @@ export function renderPropertiesPanel() {
         html += def.properties(el, activeIdx);
     }
 
-    if (!def || def.boxStyle !== false) html += `
+    if (!def || (typeof def.boxStyle === 'function' ? def.boxStyle(el) : def.boxStyle !== false)) html += `
         <div class="prop-divider"></div>
         <div class="prop-group">
             <label>Background Color</label>

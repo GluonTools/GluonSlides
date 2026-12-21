@@ -244,7 +244,19 @@ A figure imported from a file elsewhere (**📁 Browse**, dropping or pasting a 
 
 ### Columns
 
-**Text ▾** in the toolbar (its ▾; the button itself adds a text box) has columns: text in 2–4 columns: one box, each column edited like a text box (Markdown, math, lists, citations, and images with `![](figures/plot.png)`). Double-click a column to edit it (**Tab** / **Shift+Tab**: next / previous column; **Esc** or a click outside: done); drag the handles on the dividers to change the widths, or pick a preset (50/50, 60/40, 30/70...) in the panel, with the gap, a divider line, and each column's horizontal and vertical alignment. Without a font of their own, columns use the project's text font.
+**Text ▾** in the toolbar (its ▾; the button itself adds a text box) has columns: a **row of columns**, each a column container holding a text (see [Rows, columns and the slide's flow](#rows-columns-and-the-slides-flow)). Each column's width is its *Share* (60 and 40: 60% and 40%); it can hold anything (texts, figures, plots, another row), have a background and border, and align what it holds; the columns are as tall as the row.
+
+```
+.row width:1600 gap:40
+	.column share:60
+		.text
+			Left column, **Markdown** and $math$
+	.column share:40 pack:center
+		.text textAlign:center
+			Right column
+```
+
+Files of earlier versions have a columns element, text only (below): it is read and edited as before, and right-click → **Make it a row of columns** turns it into one. Text in 2–4 columns: one box, each column edited like a text box (Markdown, math, lists, citations, and images with `![](figures/plot.png)`). Double-click a column to edit it (**Tab** / **Shift+Tab**: next / previous column; **Esc** or a click outside: done); drag the handles on the dividers to change the widths, or pick a preset (50/50, 60/40, 30/70...) in the panel, with the gap, a divider line, and each column's horizontal and vertical alignment. Without a font of their own, columns use the project's text font.
 
 ```
 .columns id:12 x:100 y:200 width:1700 height:600 gap:40 divider:line

@@ -44,6 +44,22 @@ function hangSlide() {
 /** The slide being edited (not a master), for the slide's own panel. */
 const editedSlide = () => (session.editingMasterIndex === null ? currentSlide() : null);
 
+// sized by a container: a text (as wide as it, as tall as its words), a table, columns of text
+const TAKES_WIDTH = new Set(['text', 'columns', 'table']);
+
+/**
+ * Hung by hand (added, drawn, dropped, from the menu) in a container: it keeps
+ * the size it has (a text takes the container's width; a container its width, drawn).
+ */
+export function keepSizeOnHang(el, slide = hangSlide()) {
+    if (!el || !el.on || !slide) return;
+    const g = findGlue(gluesOf(slide), el.on);
+    if (!isFlow(g) || TAKES_WIDTH.has(el.type)) return;
+    if (el.type === 'glue' && isFlow(el)) return; // a container: as wide as its place, as tall as its content
+    setOwnSize(el, 'width');
+    if (!['figure', 'plot'].includes(el.type)) setOwnSize(el, 'height'); // a picture: its height from its proportions
+}
+
 /** Does the slide put objects in its flow (objects with no position, docs/flow.md)? */
 const usesFlow = (slide) => (slide.elements || []).some(el => el.on === FLOW_ROOT);
 
@@ -164,12 +180,13 @@ function finishDrag(els, { resized = false } = {}) {
         const c = centre(el);
         const under = glueAt(slide, c.x, c.y, el);
         if (el.on) {
-            if (under) { el.on = glueRef(under); reorderInto(slide, el, under); }
+            if (under) { el.on = glueRef(under); reorderInto(slide, el, under); keepSizeOnHang(el, slide); }
             else { freeElement(el); freed.push(el); }
             changed = true;
         } else if (under && under !== starts.get(el)) {
             el.on = glueRef(under);
             reorderInto(slide, el, under);
+            keepSizeOnHang(el, slide);
             changed = true;
         }
     });
@@ -195,7 +212,7 @@ export function hangAgain(el) {
     const slide = hangSlide();
     const prev = lastGlue.get(el);
     const g = slide && ((prev && findGlue(gluesOf(slide), prev)) || glueFor(slide, el));
-    if (g) el.on = glueRef(g);
+    if (g) { el.on = glueRef(g); keepSizeOnHang(el, slide); }
 }
 
 // ---------- the note after freeing ----------
@@ -399,6 +416,7 @@ export function glueMenuItems(el) {
 /** Hangs `el` from glue `g`, last of its objects. */
 function hangLast(slide, el, g) {
     el.on = glueRef(g);
+    keepSizeOnHang(el, slide);
     const list = slide.elements;
     list.splice(list.indexOf(el), 1);
     const ms = membersOf(slide, g).filter(x => x !== el);

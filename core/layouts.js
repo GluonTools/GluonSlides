@@ -411,7 +411,15 @@ const gapOf = (g) => (Number.isFinite(Number(g.gap)) && g.gap !== '' ? Number(g.
 const modeOf = (g) => (g.wrap === 'yes' ? 'grid' : g.dir === 'right' ? 'row' : 'column');
 const alignOf = (g) => g.align || (modeOf(g) === 'column' ? 'start' : 'center');
 const offset = (align, free) => (align === 'end' ? free : align === 'center' ? free / 2 : 0);
-const colsOf = (g, n) => Math.max(1, Math.round(Number(g.cols)) || Math.ceil(Math.sqrt(Math.max(1, n))));
+/** A grid's cells: its columns and rows (given, or worked out), and each object's [row, column] in its order (dir:right row after row, down column after column). */
+function gridCells(g, n) {
+    const C0 = Math.round(Number(g.cols)) || 0, R0 = Math.round(Number(g.rows)) || 0;
+    const cols = Math.max(1, C0 || (R0 ? Math.ceil(n / R0) : Math.ceil(Math.sqrt(Math.max(1, n)))));
+    const rows = Math.max(1, R0 && C0 ? Math.max(R0, Math.ceil(n / cols)) : Math.ceil(n / cols));
+    const down = g.dir === 'down';
+    const cells = Array.from({ length: n }, (_, i) => (down ? [i % rows, Math.floor(i / rows)] : [Math.floor(i / cols), i % cols]));
+    return { cols, rows, cells };
+}
 
 /** Does `el` bring its own width into a row (rather than sharing what is left)? */
 function hasWidth(el) {
@@ -433,7 +441,7 @@ function measure(ctx, el, avail) {
     let w, h;
     if (el.type === 'glue' && isFlow(el)) {
         w = ownW ? Number(el.width) : avail;
-        h = ownH ? Number(el.height) : contentHeight(ctx, el, w);
+        h = ownH ? Number(el.height) : Math.max(Number(el.minHeight) || 0, contentHeight(ctx, el, w));
     } else if (FLOW.has(el.type)) {
         w = ownW ? Number(el.width) : avail;
         h = ownH ? Number(el.height) : textHeight(el, w, ctx.p);
@@ -449,17 +457,21 @@ function measure(ctx, el, avail) {
     return out;
 }
 
-/** The widths of a row's children: their own, the others sharing what is left. */
+/** The widths of a row's children: their own, the others sharing what is left (a container by its share:, else equally). */
 function rowWidths(ctx, kids, inner, gap) {
     const fixed = kids.map(k => (hasWidth(k) ? measure(ctx, k, inner).w : null));
-    const n = fixed.filter(w => w === null).length;
+    const shareOf = (k) => (k.type === 'glue' && Number(k.share) > 0 ? Number(k.share) : 1);
+    const total = kids.reduce((t, k, i) => t + (fixed[i] === null ? shareOf(k) : 0), 0);
     const left = inner - fixed.reduce((t, w) => t + (w || 0), 0) - gap * Math.max(0, kids.length - 1);
-    const share = n ? Math.max(40, left / n) : 0;
-    return fixed.map(w => (w === null ? share : w));
+    return fixed.map((w, i) => (w === null ? Math.max(40, left * shareOf(kids[i]) / total) : w));
 }
 
-/** The grid's rows: [[child, …], …], `cols` a row. */
-const gridRows = (kids, cols) => Array.from({ length: Math.ceil(kids.length / cols) }, (_, r) => kids.slice(r * cols, r * cols + cols));
+/** Each row's height in a grid (the tallest object in it). */
+function gridRowHeights(ctx, kids, grid, cellW) {
+    const hs = Array(grid.rows).fill(0);
+    kids.forEach((k, i) => { const r = grid.cells[i][0]; hs[r] = Math.max(hs[r], measure(ctx, k, cellW).h); });
+    return hs;
+}
 
 /** How tall container `g` is, `width` wide: its children's heights, gaps and padding. */
 export function contentHeight(ctx, g, width) {
@@ -468,17 +480,17 @@ export function contentHeight(ctx, g, width) {
     const kids = ctx.members.get(g) || [];
     const gap = gapOf(g);
     // empty: the height it has (as drawn), until something is in it
-    if (!kids.length) return Math.max(40, pad.t + pad.b, g.flowRoot ? 0 : Number(g.height) || 0);
+    if (!kids.length) return Math.max(40, pad.t + pad.b);
     let body;
     const mode = modeOf(g);
     if (mode === 'row') {
         const ws = rowWidths(ctx, kids, inner, gap);
         body = Math.max(...kids.map((k, i) => measure(ctx, k, ws[i]).h));
     } else if (mode === 'grid') {
-        const cols = colsOf(g, kids.length);
-        const cellW = Math.max(4, (inner - gap * (cols - 1)) / cols);
-        const rows = gridRows(kids, cols);
-        body = rows.reduce((t, row) => t + Math.max(...row.map(k => measure(ctx, k, cellW).h)), 0) + gap * (rows.length - 1);
+        const grid = gridCells(g, kids.length);
+        const cellW = Math.max(4, (inner - gap * (grid.cols - 1)) / grid.cols);
+        const hs = gridRowHeights(ctx, kids, grid, cellW);
+        body = hs.reduce((t, h) => t + h, 0) + gap * (grid.rows - 1);
     } else {
         body = kids.reduce((t, k) => t + measure(ctx, k, inner).h, 0) + gap * (kids.length - 1);
     }
@@ -509,20 +521,22 @@ function placeFlow(ctx, g, kids) {
     const mode = modeOf(g);
     if (mode === 'row') {
         const ws = rowWidths(ctx, kids, iw, gap);
-        const ms = kids.map((k, i) => measure(ctx, k, ws[i]));
+        let ms = kids.map((k, i) => measure(ctx, k, ws[i]));
         const rowH = Math.max(ih, ...ms.map(m => m.h));
+        // containers in a row as tall as the row (their backgrounds even, their own alignment inside)
+        ms = ms.map((m, i) => (kids[i].type === 'glue' && isFlow(kids[i]) && !ownSize(kids[i], 'height') ? { w: m.w, h: rowH } : m));
         const { start, step } = along(ms.reduce((t, m) => t + m.w, 0) + gap * (kids.length - 1), iw);
         let x = ix + start;
         kids.forEach((k, i) => { put(k, x, iy + offset(align, rowH - ms[i].h), ms[i]); x += ms[i].w + step; });
     } else if (mode === 'grid') {
-        const cols = colsOf(g, kids.length);
-        const cellW = Math.max(4, (iw - gap * (cols - 1)) / cols);
-        let y = iy;
-        gridRows(kids, cols).forEach(row => {
-            const ms = row.map(k => measure(ctx, k, cellW));
-            const rowH = Math.max(...ms.map(m => m.h));
-            row.forEach((k, c) => put(k, ix + c * (cellW + gap) + offset(align, cellW - ms[c].w), y, ms[c]));
-            y += rowH + gap;
+        const grid = gridCells(g, kids.length);
+        const cellW = Math.max(4, (iw - gap * (grid.cols - 1)) / grid.cols);
+        const hs = gridRowHeights(ctx, kids, grid, cellW);
+        const tops = hs.map((_, r) => iy + hs.slice(0, r).reduce((t, h) => t + h + gap, 0));
+        kids.forEach((k, i) => {
+            const [r, c] = grid.cells[i];
+            const m = measure(ctx, k, cellW);
+            put(k, ix + c * (cellW + gap) + offset(align, cellW - m.w), tops[r], m);
         });
     } else {
         const ms = kids.map(k => measure(ctx, k, iw));
@@ -540,7 +554,7 @@ function sizeTopFlow(ctx, g) {
     }
     const W = ctx.p.slideWidth || 1920;
     if (!(ownSize(g, 'width') && Number(g.width) > 0)) g.width = Math.max(40, W - (Number(g.x) || 0) - paddingOf(flowSettings(ctx.p).padding).r);
-    if (!(ownSize(g, 'height') && Number(g.height) > 0)) g.height = Math.round(contentHeight(ctx, g, g.width));
+    if (!(ownSize(g, 'height') && Number(g.height) > 0)) g.height = Math.round(Math.max(Number(g.minHeight) || 0, contentHeight(ctx, g, g.width)));
     g.x = Math.round(Number(g.x) || 0);
     g.y = Math.round(Number(g.y) || 0);
     g.width = Math.round(g.width);

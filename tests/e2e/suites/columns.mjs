@@ -1,4 +1,4 @@
-// Columns element: adding it, the .gl format (.column lines, escaping),
+// Columns element (older files; added as a row of columns now): the .gl format (.column lines, escaping),
 // editing one column on the canvas (double-click, Tab, Esc, click
 // outside), dragging a divider, presets and column count, Markdown images
 // from the project, export, and the project's text font.
@@ -38,10 +38,15 @@ const el = () => app(async () => JSON.parse(JSON.stringify((await import('/tests
 const colTexts = () => app(() => [...document.querySelectorAll('#slide-canvas .gl-column-text')].map(n => n.textContent.trim()));
 
 // ---------- Adding ----------
-await page.click('[data-category="text"] .toolbar-split-caret');
-await page.click('[data-category="text"] .toolbar-menu [data-variant="wide-left"]');
+// the toolbar adds a row of columns now (tests/e2e/suites/flow.mjs); this element comes from files
+await app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    state.slides[0].elements.push({ type: 'columns', id: 10, x: 160, y: 300, width: 1600, height: 400, columns: [{ width: 60, content: 'Left column' }, { width: 40, content: 'Right column' }] });
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
+});
+await page.waitForTimeout(200);
 let e = await el();
-check('added from the Columns menu: 60/40', e.type === 'columns' && e.columns.map(c => c.width).join(',') === '60,40', JSON.stringify(e.columns));
+check('columns of an older file: 60/40', e.type === 'columns' && e.columns.map(c => c.width).join(',') === '60,40', JSON.stringify(e.columns));
 check('drawn as two columns', JSON.stringify(await colTexts()) === '["Left column","Right column"]');
 const widths = await app(() => [...document.querySelectorAll('#slide-canvas .gl-column')].map(n => n.getBoundingClientRect().width));
 check('…60% / 40% of the space', Math.abs(widths[0] / widths[1] - 1.5) < 0.05, JSON.stringify(widths));
