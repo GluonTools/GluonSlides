@@ -6,7 +6,7 @@ a personal web page and a CV written as a list of entries (`.talk title:… date
 the same entries laid out by two themes; and slides that need no positions,
 as in Slidev.
 
-Status: **steps 1, 2 and 3 done** (branch `flow`); step 4 to come.
+Status: **all four steps done** (branch `flow`).
 
 ## Step 1: flow containers
 
@@ -155,3 +155,10 @@ A page as wide as an A4 sheet, with its own theme (`cv.gl`), including `entries.
 .query from:article where:"selected in tags" sort:-year group:year as:article
 .query from:talk sort:-date limit:10 as:talk
 ```
+
+### As built (step 4)
+
+- `ui/cvExample.js`: **📄 Example: a CV and a web page from one list** on the start screen (`openCvExampleProject` in `ui/project.js`) writes a folder: `entries.gl` (`.job`, `.degree`, `.paper`, `.talk` lines, "Your Name"), `CV.gl` (a page 794 wide, A4, importing `cv-theme.gl`: its palette, type, `.flow` margins and the four components) and `web.gl` (1200 wide, importing `web-theme.gl`: talks as cards, papers). Both pages hold only headings and queries (`where:"'selected' in tags"` for the short lists).
+- `types/page/export.js` `sheetsLayout`: printed, a query's entries are what sheets break between (not the query as a whole), a group's heading kept with the entry after it; an entry moved further than its query is placed inside it (`.gl-query-parts > :nth-child(k)`).
+- The records' fields are written as in the design (`tags:"selected, invited"`); a condition on them quotes its words (`'selected' in tags`), as formulas do.
+

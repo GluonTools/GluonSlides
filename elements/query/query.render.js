@@ -36,6 +36,6 @@ export const QueryRender = {
     exportInner(el, { rx }) {
         const r = rx.query(el);
         if (r.error || r.loading) return '';
-        return `<div style="position:absolute; left:0; top:0; width:${el.width}px; height:${el.height}px;">${r.children.map(rx.elementHtml).join('')}</div>`;
+        return `<div class="gl-query-parts" style="position:absolute; left:0; top:0; width:${el.width}px; height:${el.height}px;">${r.children.map(rx.elementHtml).join('')}</div>`;
     },
 };

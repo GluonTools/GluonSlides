@@ -27,6 +27,7 @@ import { registerDocExport } from '../../export/doctypes.js';
 import { langTitles } from '../../core/gl/versions.js';
 import { poweredByFooter, POWERED_BY_CSS } from '../../core/builtinMacros.js';
 import { a4Height, sheetStarts, sheetShift } from './sheets.js';
+import { resolveQuery } from '../../core/macros.js';
 
 /** The page's markup: its objects, those that appear on scrolling marked data-step. */
 export function pageMarkup(p) {
@@ -75,15 +76,38 @@ function sheetsLayout(p) {
     const W = Number(p.slideWidth) || 1200;
     const S = a4Height(W);
     const els = (page.elements || []).filter(el => el.id !== undefined);
-    const starts = sheetStarts(els.map(el => ({ top: Number(el.y) || 0, bottom: (Number(el.y) || 0) + (Number(el.height) || 0) })), S, Number(p.slideHeight) || S);
-    const moves = new Map(els.map(el => [el.id, { top: Number(el.y) || 0, shift: sheetShift(Number(el.y) || 0, starts, S) }]).filter(([, m]) => m.shift));
-    return { width: W, sheet: S, count: starts.length, moves };
+    // a query's entries are broken between, not the query (a group's heading kept with its first entry)
+    const boxes = [];
+    const parts = []; // { el, k, y: inside the query, abs: on the page }
+    els.forEach(el => {
+        const top = Number(el.y) || 0;
+        const found = el.type === 'query' ? resolveQuery(el, p) : null;
+        if (!found || found.error || !found.children.length) {
+            boxes.push({ top, bottom: top + (Number(el.height) || 0) });
+            return;
+        }
+        let heading = null;
+        found.children.forEach((c, k) => {
+            const b = { top: top + (Number(c.y) || 0), bottom: top + (Number(c.y) || 0) + (Number(c.height) || 0) };
+            parts.push({ el, k, y: Number(c.y) || 0, abs: b.top });
+            if (heading) { b.top = heading.top; heading = null; }
+            if (c.type === 'text' && /^#{1,6}\s/.test(String(c.content || '')) && k < found.children.length - 1) { heading = b; return; }
+            boxes.push(b);
+        });
+    });
+    const starts = sheetStarts(boxes, S, Number(p.slideHeight) || S);
+    const shiftOf = (y) => sheetShift(y, starts, S);
+    const moves = new Map(els.map(el => [el.id, { top: Number(el.y) || 0, shift: shiftOf(Number(el.y) || 0) }]).filter(([, m]) => m.shift));
+    // an entry moved further than its query: its place inside the query
+    const partMoves = parts.map(pt => ({ id: pt.el.id, k: pt.k, top: pt.y, shift: shiftOf(pt.abs) - shiftOf(Number(pt.el.y) || 0) })).filter(m => m.shift);
+    return { width: W, sheet: S, count: starts.length, moves, partMoves };
 }
 
 function sheetsCss(layout, scope = '') {
     const within = scope ? `html[data-glversion="${scope.replace(/["\\]/g, '')}"] ` : '';
     const rules = [`${within}.gl-page { height: ${layout.sheet * layout.count}px !important; }`];
     layout.moves.forEach((m, id) => rules.push(`${within}.gl-page > [data-glid="${String(id).replace(/["\\]/g, '')}"] { top: ${Math.round((m.top + m.shift) * 10) / 10}px !important; }`));
+    (layout.partMoves || []).forEach(m => rules.push(`${within}.gl-page > [data-glid="${String(m.id).replace(/["\\]/g, '')}"] .gl-query-parts > :nth-child(${m.k + 1}) { top: ${Math.round((m.top + m.shift) * 10) / 10}px !important; }`));
     return rules.join('\n');
 }
 

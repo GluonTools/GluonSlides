@@ -96,6 +96,7 @@ const clickActions = {
     'open-project-files': openProjectFiles,
     'open-translations': openTranslations,
     'open-example': () => import('./ui/project.js').then(m => m.openExampleProject()),
+    'open-cv-example': () => import('./ui/project.js').then(m => m.openCvExampleProject()),
     'save-macros': saveMacros,
     'open-bib': openBibModal,
     'save-bib': saveBib,

@@ -368,6 +368,22 @@ export async function openExampleProject(parent = null) {
     return { success: true, path: res.path };
 }
 
+/** "📄 Example: a CV and a web page from one list" (ui/cvExample.js): a folder (asked for) with the entries, two pages and their themes; the CV opened. */
+export async function openCvExampleProject(parent = null) {
+    const api = await whenApiReady();
+    if (!api || typeof api.create_example_project !== 'function') { flashSaveIndicator('The example needs the app (it writes a folder)'); return { success: false }; }
+    const { cvExampleFiles } = await import('./cvExample.js');
+    const files = cvExampleFiles();
+    const res = await api.create_example_project('CV', files, parent);
+    if (!res || !res.success) {
+        if (res && res.error) flashSaveIndicator(res.error);
+        return { success: false, error: res && res.error };
+    }
+    await openProjectByPath(res.path, files['project.gl']);
+    flashSaveIndicator('Example created: your entries are in entries.gl; web.gl shows them as a web page');
+    return { success: true, path: res.path };
+}
+
 /**
  * Type `type`'s tutorial (its editor's `tutorial` part: editor/docEditor.js;
  * types/<name>/tutorial.js), in a tab of its own, not saved anywhere: a
