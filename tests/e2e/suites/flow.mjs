@@ -256,6 +256,52 @@ const look = await app(async () => {
 });
 check('a container with a background and a border: drawn behind its objects, in the editor and the export; written', look.canvas && look.exported && /bg:#fef3c7 borderCol:#f59e0b borderWidth:2 radius:12/.test(look.line), look);
 
+// ---------- components that flow (step 2) ----------
+const TALKS = `.project {W} type:page glversion:5 width:1200
+.function {talk} flow gap:8
+	title date venue? slides?:
+	.row
+		.text
+			**.title**
+		.text width:200 textAlign:right
+			.date
+	.text
+		.venue
+	.button link:.slides
+		Slides
+.page {W} id:1
+.talk title:"Nice talk" date:2026-05 venue:"ENPC" slides:talks/nice.gl
+.talk title:"Other" date:2025-01
+`;
+const comp = await app(async (gl) => {
+    const { parseProjectContent, applyProjectData, state, serializeProject } = await import('/tests/e2e/page-api.js');
+    applyProjectData(parseProjectContent(gl));
+    (await import('/tests/e2e/editor-api.js')).selectSlide(0);
+    await new Promise(r => setTimeout(r, 250));
+    const [a, b] = state.slides[0].elements;
+    const { resolveInstance } = await import('/core/macros.js');
+    const ra = resolveInstance(a), rb = resolveInstance(b);
+    const part = (r, type) => r.children.filter(c => c.type === type);
+    const { enterGroup } = await import('/editor/groupOps.js');
+    return {
+        a: { x: a.x, y: a.y, w: a.width, h: a.height }, b: { x: b.x, y: b.y, w: b.width, h: b.height },
+        aParts: ra.children.map(c => c.type), bParts: rb.children.map(c => c.type),
+        link: (part(ra, 'button')[0] || {}).link,
+        date: part(ra, 'text').find(c => c.content === '2026-05'),
+        flowHeight: ra.flowHeight,
+        drawn: document.querySelectorAll('#slide-canvas .element-macro').length,
+        written: serializeProject().split('\n').filter(l => /^\.talk/.test(l)),
+        entered: enterGroup(a.id),
+    };
+}, TALKS);
+check('components that flow: one under the other in the page\'s flow, as wide as it', comp.a.x === 96 && comp.a.y === 64 && comp.a.w === 1008 && comp.b.w === 1008 && comp.b.y === comp.a.y + comp.a.h + 28, comp);
+check('…each as tall as its parts: the second, without venue or slides, shorter', comp.a.h === comp.flowHeight && comp.b.h < comp.a.h, { a: comp.a, b: comp.b });
+check('a part whose parameter is empty is hidden (no venue, no Slides button)', comp.aParts.filter(t => t === 'button').length === 1 && !comp.bParts.includes('button') && comp.bParts.filter(t => t === 'text').length === 2, { a: comp.aParts, b: comp.bParts });
+check('a parameter in a link: the button opens the talk\'s slides', comp.link === 'talks/nice.gl', comp.link);
+check('a row in it: the date 200 wide at the right of the title', comp.date && comp.date.width === 200 && comp.date.x === 1008 - 200, comp.date);
+check('written as bare lines: no id, no position', JSON.stringify(comp.written) === JSON.stringify(['.talk title:"Nice talk" date:2026-05 venue:ENPC slides:talks/nice.gl', '.talk title:Other date:2025-01']), comp.written);
+check('drawn; not opened for editing in place (its definition is edited)', comp.drawn === 2 && comp.entered === false, comp);
+
 // ---------- Add → Flow; the panel ----------
 const added = await app(async () => {
     const { ElementRegistry } = await import('/core/registry.js');

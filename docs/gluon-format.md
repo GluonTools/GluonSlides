@@ -529,6 +529,29 @@ A reusable component: a [function](#function) whose line gives a frame, `.functi
 
 An instance is written `.<name>`, the component's name, with the parameters it gives after its own (`title:Results`); its words fill the first parameter not given on its line. Definitions can be in the project file or in an imported library. Each instance is drawn scaled to its own size, like a group. See [component instance](#component-instance) for overrides. A parameter's name can't be one of an element's own (`id`, `x`, `name`…), and a component named like a directive or an element type (`slide`, `text`) is placed as `.macro.slide`.
 
+**A component that flows** (`.function {talk} flow`, [flow.md](flow.md)) has no frame: its parts have no positions and go one under the other (or as the `.row` / `.column` / `.grid` in it say), and an instance is as wide as it is given and as tall as its parts, unscaled. `gap` (12) and `padding` (0) on the `.function` line space its parts. A part that uses a parameter left empty (in its words, its `link`, any setting) is hidden, and a container left with nothing in it takes no room. An instance placed by flow (no position, or in a container) and changed in nothing writes neither an id nor a position:
+
+```gl
+.project {Talks} type:page
+.function {talk} flow gap:8
+	title date venue? slides?:
+	.row
+		.text
+			**.title**
+		.text width:200 textAlign:right
+			.date
+	.text
+		.venue
+	.button link:.slides
+		Slides
+
+.page {Talks} id:1
+.talk title:"Nice talk" date:2026-05 venue:ENPC slides:talks/nice.gl
+.talk title:Other date:2025-01
+```
+
+The second talk shows no venue and no *Slides* button. Its parts are edited in its definition (the source view): double-click doesn't open an instance that flows.
+
 Files of edition 3 and before wrote a component `.define {card} width:600 height:400` (no parameters) and its instances `.macro.card …`; both are read, and written in the new form when the file is saved.
 
 ## Parameters every element has

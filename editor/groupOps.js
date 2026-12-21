@@ -6,7 +6,7 @@
 
 import { state, findElementPath, allocateElementId, forEachElementDeep } from '../core/state.js';
 import { groupScale } from '../elements/group/group.js';
-import { openSession } from '../core/macros.js';
+import { openSession, getMacro } from '../core/macros.js';
 import { withDefaults } from '../core/defaults.js';
 import {
     session, activeElements, activeGroup, currentSlide, getSelectedElementIndices,
@@ -118,6 +118,8 @@ export function enterGroup(id, mode = 'instance') {
     forEachElementDeep(slide ? slide.elements : [], el => { if (el.id === id) target = el; });
     if (!target) return false;
     if (target.type === 'macro') {
+        // a component that flows: its parts are laid out, edited in its definition (the source view) for now
+        if (getMacro(target.ref) && getMacro(target.ref).flow) return false;
         setEditingGroup(null);            // close any other session first
         if (!openSession(target, mode)) return false;
     }

@@ -6,7 +6,7 @@ a personal web page and a CV written as a list of entries (`.talk title:… date
 the same entries laid out by two themes; and slides that need no positions,
 as in Slidev.
 
-Status: **step 1 done** (branch `flow`); steps 2–4 to come.
+Status: **steps 1 and 2 done** (branch `flow`); steps 3 and 4 to come.
 
 ## Step 1: flow containers
 
@@ -113,6 +113,13 @@ Status: **step 1 done** (branch `flow`); steps 2–4 to come.
 - `.function {talk} flow` declares a component whose parts are laid out by flow (a column by default, or a `.row`/`.column` inside it) instead of a fixed W × H frame. It is as wide as it is given and as tall as its content.
 - A parameter can be used in a link (`link:.slides`). A part whose words or link use a parameter that is empty is hidden (no slides, so no "Slides" button).
 - An instance placed by flow writes no `id` and no position: `.talk title:"…" date:2026-05 venue:"…"`. Its id is made when the file is read and written only once something on it is changed by hand (an override).
+
+### As built (step 2)
+
+- `core/gl/glformat.js`: the word `flow` on a `.function` line (`isFlowLine`, the directive's raw rest handed to the reader), `gap` and `padding` kept on the definition; its parts flattened like a slide's (`flowParts`: a container without a name gets one, `_autoName`, not written); written back nested, sized by the flow unless they keep their own (`withSizer`). A bare instance (`writtenBare`: hanging, no overrides, nothing added) writes no id, and the header's `nextid` is then one more than the largest id written (`writtenNextId`), so the file reads back the same.
+- `core/layouts.js`: `layoutComponent(macro, parts, width)` lays the parts out as a little slide of their own (`_flow`: its gap and padding, growing), empty containers taking no room (`kidsOf`, `_skip`); `measure` and fixed glues size an instance by it (`flowComponentOf`, through `setComponentResolver`, set by `core/macros.js`: it imports this module); a free instance gets its height in `applyLayouts`.
+- `core/macros.js` `resolveInstance`: parts using an empty parameter hidden (`usesEmpty`), the parts laid out at the instance's width (`flowHeight`); `elements/macro/macro.render.js` draws them unscaled.
+- Not yet: editing a flowing instance's parts on the canvas (`editor/groupOps.js` refuses), and the source view finding a bare instance's line (it goes by id).
 
 ## Step 3: `.include` and `.query`
 

@@ -8,7 +8,7 @@
 
 // colour settings that may be a formula of the variables (core/liveEngine.js COLOR_KEYS)
 const COLOR_FORMULA_KEYS = ['bg', 'borderCol', 'fontColor', 'stroke', 'fill', 'accent'];
-import { parseLayouts, serializeLayout, sizedByGlue, findGlue, glueRef, FLOW_ROOT, CONTAINER_DIRECTIVES } from './glue.js';
+import { parseLayouts, serializeLayout, sizedByGlue, findGlue, glueRef, FLOW_ROOT, CONTAINER_DIRECTIVES, ownSize } from './glue.js';
 import { elementLang, elementLangs, glSpecOf } from './elements.js';
 import { getDocType, docTypes, docTypeDirectives, BODY_TEXT, bodyText, DEFAULT_DOC_TYPE } from './doctypes.js';
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, readVersionLine, versionLines, checkVersions } from './versions.js';
@@ -21,6 +21,27 @@ export const GL_FORMAT_VERSION = 5;
 export const GL_FORMAT_READS = 5;
 // the edition flow came in (docs/flow.md): a file without containers, objects in the flow or .flow is written 4
 const FLOW_EDITION = 5;
+
+/** Is `el` written without an id (a component placed by flow, changed in nothing)? Its id is made when read. */
+const writtenBare = (el) => el.type === 'macro' && Boolean(el.on) && !(el.overrides || []).length && !(el.extras || []).length;
+
+/**
+ * The header's nextid: the project's, but with elements written without an id
+ * (theirs made again when read), one more than the largest id written, so
+ * the file reads back to the same text.
+ */
+function writtenNextId(project) {
+    const holders = [...(project.masters || []), ...(project.slides || [])];
+    let bare = false;
+    let max = 0;
+    const visit = (els) => (els || []).forEach(el => {
+        if (writtenBare(el)) { bare = true; return; }
+        if (Number.isInteger(Number(el.id))) max = Math.max(max, Number(el.id));
+        if (Array.isArray(el.children)) visit(el.children);
+    });
+    holders.forEach(h => { if (Number.isInteger(Number(h.id))) max = Math.max(max, Number(h.id)); visit(h.elements); });
+    return bare ? max + 1 : project.nextId;
+}
 
 /** Does the project use flow (containers, glue, objects with no position, .flow), needing edition 5? */
 function usesFlow(project) {
@@ -299,7 +320,7 @@ export function serializeGl(project) {
         grid: project.gridSize,
         darkmode: project.isDarkMode ? 'yes' : 'no',
         citestyle: project.citestyle || 'numeric',
-        nextid: project.nextId,
+        nextid: writtenNextId(project),
     };
     const headerArgs = working.projectName ? ` {${encodeBraceArg(working.projectName)}}` : '';
     const header = PROJECT_PARAMS
@@ -397,10 +418,20 @@ function elementLines(el, nested) {
 
 /** A component: `.function {name} width:W height:H`, its parameter line (":" alone for none), its elements, as lines. */
 export function serializeGlDefine(def) {
-    const head = `.function {${encodeBraceArg(def.name)}} width:${encodeParamValue(def.width)} height:${encodeParamValue(def.height)}`;
+    const head = def.flow
+        ? `.function {${encodeBraceArg(def.name)}} flow${def.gap !== undefined ? ` gap:${encodeParamValue(def.gap)}` : ''}${def.padding !== undefined ? ` padding:${encodeParamValue(def.padding)}` : ''}`
+        : `.function {${encodeBraceArg(def.name)}} width:${encodeParamValue(def.width)} height:${encodeParamValue(def.height)}`;
+    // its parts: a flowing one's sized by its flow, unless they keep their own size
+    const parts = def.flow ? withSizer((el, key) => !ownSize(el, key), () => serializeGlElements(def.children || [])) : serializeGlElements(def.children || []);
     // its parameters' line (none: no line; elements' lines start with a dot)
-    const body = [...((def.params || []).length ? [`${functionParamLine(def)}:`] : []), ...serializeGlElements(def.children || [])];
+    const body = [...((def.params || []).length ? [`${functionParamLine(def)}:`] : []), ...parts];
     return [head, indentGlBlock(body)];
+}
+
+function withSizer(fn, write) {
+    const before = sizedHere;
+    sizedHere = fn;
+    try { return write(); } finally { sizedHere = before; }
 }
 
 /** A macro library file (e.g. macros.gl): imports + definitions. */
@@ -446,8 +477,10 @@ function serializeElementDirective(el, nested = false) {
     const spec = getElementGlSpec(el.type);
     // Elements inside macro definitions have a name but no project id.
     const head = [];
-    if (el.id !== undefined && el.id !== null) head.push(`id:${encodeParamValue(el.id)}`);
-    if (el.name) head.push(`name:${encodeParamValue(el.name)}`);
+    // a component placed by flow, changed in nothing (no overrides, nothing added): no id (made when read)
+    const bare = writtenBare(el);
+    if (el.id !== undefined && el.id !== null && !bare) head.push(`id:${encodeParamValue(el.id)}`);
+    if (el.name && !el._autoName) head.push(`name:${encodeParamValue(el.name)}`);
     if (el.style) head.push(`style:${encodeParamValue(el.style)}`);
     // Builds: the click at which the element appears (1 = from the start).
     if (Number(el.step) > 1) head.push(`step:${Math.round(Number(el.step))}`);
@@ -472,7 +505,7 @@ function serializeElementDirective(el, nested = false) {
     // sized by its glue: a picture keeps its proportions; its width / height aren't written
     const sizedW = Boolean(el.on) && sizedHere(el, 'width');
     const sizedH = Boolean(el.on) && sizedHere(el, 'height');
-    if ((sizedW || sizedH) && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
+    if ((sizedW || sizedH) && !el._flowComp && Number(el.width) > 0 && Number(el.height) > 0 && LAYOUT_RATIO_TYPES.has(el.type)) head.push(`ratio:${Math.round(el.width / el.height * 1000) / 1000}`);
     const laidOut = (key) => el.on && !(el.formulas && el.formulas[key]) && (key === 'x' || key === 'y' || (sizedW && key === 'width') || (sizedH && key === 'height'));
 
     if (!spec.registered) {
@@ -544,8 +577,8 @@ export function parseGl(text) {
     const ctx = { project, container: null };
     const library = { imports: [], defines: [] };
 
-    parseBlock(rawLines, 0, ({ kind, subtype, braceArg, params, lineNo }) => {
-        const libraryItem = handleLibraryDirective(library, { kind, braceArg, params, lineNo });
+    parseBlock(rawLines, 0, ({ kind, subtype, braceArg, params, lineNo, raw }) => {
+        const libraryItem = handleLibraryDirective(library, { kind, braceArg, params, lineNo, raw });
         if (libraryItem !== undefined) {
             ctx.container = null; // elements after a .define need a new .slide
             return libraryItem;
@@ -683,10 +716,10 @@ export function parseGlElements(text, lineOffset = 0) {
 export function parseGlLibrary(text, source = '') {
     const library = { imports: [], defines: [] };
     const theme = {};
-    parseBlock(normalizeGlText(text).split('\n'), 0, ({ kind, subtype, braceArg, params, lineNo }) => {
-        if (kind === 'function' && !isComponentLine(params)) return functionHolder(theme, braceArg, lineNo);
+    parseBlock(normalizeGlText(text).split('\n'), 0, ({ kind, subtype, braceArg, params, lineNo, raw }) => {
+        if (kind === 'function' && !isComponentLine(params, raw)) return functionHolder(theme, braceArg, lineNo);
         if (readThemeDirective(theme, { kind, subtype, braceArg, params, lineNo })) return null;
-        const item = handleLibraryDirective(library, { kind, braceArg, params, lineNo });
+        const item = handleLibraryDirective(library, { kind, braceArg, params, lineNo, raw });
         if (item === undefined) {
             throw new Error(`Line ${lineNo}: a library holds .import, .palette, .markdown, .defaults, .style, .function, .define and .layout only.`);
         }
@@ -864,27 +897,34 @@ function finishLayouts(holders, source) {
     });
 }
 
-function handleLibraryDirective(library, { kind, braceArg, params, lineNo }) {
+function handleLibraryDirective(library, { kind, braceArg, params, lineNo, raw = '' }) {
     if (kind === 'layout') return layoutHolder(library, braceArg, params, lineNo);
     if (kind === 'import') {
         if (!braceArg.value) throw new Error(`Line ${lineNo}: .import needs a file name, e.g. .import {macros.gl}`);
         library.imports.push(braceArg.value);
         return null;
     }
-    if (kind === 'function' && isComponentLine(params)) {
-        // a component: .function {card} width:600 height:400, its parameter line, then its elements
+    if (kind === 'function' && isComponentLine(params, raw)) {
+        // a component: .function {card} width:600 height:400, its parameter line, then its elements;
+        // .function {talk} flow: its elements laid out by flow, as wide as it is given (docs/flow.md)
         const name = braceArg.value || '';
         if (!/^[A-Za-z][\w-]*$/.test(name)) {
             throw new Error(`Line ${lineNo}: .function needs a name of letters, digits, - or _, e.g. .function {card} width:600 height:400`);
         }
         if (library.defines.some(d => d.name === name)) throw new Error(`Line ${lineNo}: .function {${name}} is declared twice`);
         const entry = { holder: { type: 'group', children: [] }, name, width: Number(params.width) || 0, height: Number(params.height) || 0 };
+        if (isFlowLine(raw)) {
+            entry.flow = true;
+            if (params.gap !== undefined && params.gap !== '') entry.gap = Number(params.gap) || 0;
+            if (params.padding !== undefined && params.padding !== '') entry.padding = String(params.padding);
+        }
         library.defines.push(entry);
         return bodyText((text) => {
             const fn = readFunctionText(text);
             entry.params = fn.params;
             if (fn.defaults) entry.defaults = fn.defaults;
             entry.holder.children = fn.body.trim() ? parseGlElements(fn.body, lineNo) : [];
+            if (entry.flow) entry.holder.children = flowParts(entry.holder.children);
         });
     }
     if (kind === 'define') {
@@ -904,19 +944,46 @@ function handleLibraryDirective(library, { kind, braceArg, params, lineNo }) {
 }
 
 function finishDefines(defines) {
-    return defines.map(({ holder, name, width, height, params, defaults }) => ({
+    return defines.map(({ holder, name, width, height, params, defaults, flow, gap, padding }) => ({
         name,
         width: width || 100,
         height: height || 100,
+        ...(flow ? { flow: true, ...(gap !== undefined ? { gap } : {}), ...(padding !== undefined ? { padding } : {}) } : {}),
         ...(params && params.length ? { params } : {}),
         ...(defaults ? { defaults } : {}),
         children: holder.children,
     }));
 }
 
-/** A .function line with a frame (width:, height:): a component of elements, not a function for words. */
-function isComponentLine(params) {
-    return params.width !== undefined || params.height !== undefined;
+/** A .function line with a frame (width:, height:) or flow: a component of elements, not a function for words. */
+function isComponentLine(params, raw = '') {
+    return params.width !== undefined || params.height !== undefined || isFlowLine(raw);
+}
+
+/** .function {talk} flow: the word flow on the line. */
+const isFlowLine = (raw) => /(^|\s)flow(?=\s|$)/.test(String(raw || ''));
+
+/**
+ * A flowing component's parts as the model keeps them: flat, a container's
+ * parts hanging from it by its name (one made up when it has none, not
+ * written), the others with no position in its flow.
+ */
+function flowParts(children) {
+    const used = new Set(children.map(c => c.name).filter(Boolean));
+    const nameIt = (el) => {
+        if (el.type !== 'glue' || el.name) return;
+        const base = el.wrap === 'yes' ? 'grid' : el.dir === 'right' ? 'row' : 'column';
+        let n = 1;
+        while (used.has(n === 1 ? base : `${base}${n}`)) n++;
+        el.name = n === 1 ? base : `${base}${n}`;
+        el._autoName = true;
+        used.add(el.name);
+    };
+    const visit = (list) => list.forEach(el => { nameIt(el); if (Array.isArray(el._children)) visit(el._children); });
+    visit(children);
+    const flat = flattenContainers(children, true);
+    flat.forEach(el => { if (el._onGlue) { el.on = el._onGlue.name; delete el._onGlue; } });
+    return flat;
 }
 
 function buildElementFromDirective(kind, subtype, params, lineNo) {
@@ -1001,7 +1068,7 @@ function parseBlock(rawLines, lineOffset, onDirective) {
                 subtype = kind;
                 kind = 'element';
             }
-            currentElement = onDirective({ kind, subtype, braceArg, params, lineNo });
+            currentElement = onDirective({ kind, subtype, braceArg, params, lineNo, raw: rest.slice(braceArg.rawLength) });
             bodyLines = currentElement ? [] : null;
             bodyStartLine = lineNo; // body lines start after this one
             continue;

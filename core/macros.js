@@ -22,7 +22,7 @@ import { ElementRegistry } from './registry.js';
 import { parseGlLibrary, serializeGlLibrary, parseGlParams, encodeGlParamValue } from './gl/glformat.js';
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, pruneBlocks } from './gl/versions.js';
 import { setLibraryTheme, clearLibraryThemes, libraryTheme } from './theme.js';
-import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
+import { USER_LAYOUTS, getUserLayouts, setUserLayouts, setComponentResolver, layoutComponent } from './layouts.js';
 import { builtinMacro, builtinMacroNames } from './builtinMacros.js';
 import { backdropTone } from './backdrop.js';
 import { substituteParams } from './inlineCalls.js';
@@ -162,7 +162,7 @@ export function withinMacro(ref, fn) {
  * instance's overrides applied, plus its extra elements.
  * Returns { macro, children, missingTargets, error }.
  */
-export function resolveInstance(inst, p = state) {
+export function resolveInstance(inst, p = state, { laidOut = true } = {}) {
     const macro = getMacro(inst.ref, p);
     if (!macro) return { macro: null, children: [], missingTargets: [], error: `Unknown component "${inst.ref}"` };
     if (drawing.includes(inst.ref)) {
@@ -173,6 +173,9 @@ export function resolveInstance(inst, p = state) {
     // its parameters (.function {card} … title color=#e0f2fe:): the instance's values in place of
     // .title, bg:.color… in its elements' texts and settings
     const values = instanceValues(macro, inst);
+    // a part whose words, link or settings use a parameter left empty is hidden (no slides: no "Slides" button)
+    const empty = Object.keys(values).filter(k => values[k] === '' || values[k] === undefined || values[k] === null);
+    if (empty.length) walk(children, (c) => { if (usesEmpty(c, empty)) c._hidden = true; });
     if (Object.keys(values).length) walk(children, (c) => fillParams(c, values));
     // Remember which definition element each top-level child came from
     // (used when editing an instance on the canvas).
@@ -204,7 +207,13 @@ export function resolveInstance(inst, p = state) {
             }
         }
     }
-    const shown = [...dropHidden(children), ...structuredClone(inst.extras || [])];
+    let shown = [...dropHidden(children), ...structuredClone(inst.extras || [])];
+    // a component that flows (docs/flow.md): its parts laid out for the instance's width (unless asked not to)
+    let flowHeight = null;
+    if (macro.flow && laidOut) {
+        flowHeight = layoutComponent(macro, shown, Number(inst.width) || 600, p);
+        shown = shown.filter(c => !c._skip);
+    }
     // pictures in two versions (a figure's fileDark): the background behind the instance chooses, for all its parts (core/backdrop.js)
     let twoTone = false;
     walk(shown, c => { if (c.fileDark) twoTone = true; });
@@ -217,8 +226,20 @@ export function resolveInstance(inst, p = state) {
         children: shown,
         missingTargets,
         error: null,
+        ...(flowHeight !== null ? { flowHeight } : {}),
     };
 }
+
+/** Does part `el` use one of the parameters `names` (.name in its words or settings)? */
+function usesEmpty(el, names) {
+    const marks = Object.fromEntries(names.map(n => [n, '\u0000']));
+    const look = (v) => (typeof v === 'string' ? substituteParams(v, marks).includes('\u0000')
+        : Array.isArray(v) ? v.some(look) : v && typeof v === 'object' ? Object.values(v).some(look) : false);
+    return Object.entries(el).some(([k, v]) => !['type', 'name', 'children', 'on'].includes(k) && !k.startsWith('_') && look(v));
+}
+
+// the layout measures flowing instances through this (core/layouts.js)
+setComponentResolver((inst, p) => resolveInstance(inst, p, { laidOut: false }));
 
 /** Gives every unnamed element in `elements` a unique name (for overrides). */
 export function nameElements(elements) {
