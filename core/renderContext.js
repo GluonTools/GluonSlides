@@ -12,7 +12,7 @@ import { allVariables, startingVariables, inputStart, choiceOptions, colorKeyEnt
 import { dataTable } from './plotData.js';
 import { hasAutoBibliography, bibliographyPages, bibliographyPageContent } from './bibPages.js';
 import { renderMarkdownAndKatex, renderMarkdownAndKatexToString, projectImage, shownImage, buildStaticElement, exportElementMarkup, textStyleCss } from './render.js';
-import { resolveInstance, withinMacro } from './macros.js';
+import { resolveInstance, resolveQuery, withinMacro } from './macros.js';
 import { connectorExportSpec } from './connectors.js';
 import { backdropTone } from './backdrop.js';
 
@@ -47,6 +47,7 @@ function make(mode, p) {
         element: (child, className = 'group-child') => buildStaticElement(child, className, p),
         elementHtml: (child) => exportElementMarkup(child, p),
         instance: (el) => resolveInstance(el, p),
+        query: (el) => resolveQuery(el, p),
         insideMacro: (ref, fn) => withinMacro(ref, fn),
         connector: (el) => connectorExportSpec(el, p),
     });

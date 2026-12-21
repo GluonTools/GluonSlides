@@ -45,10 +45,12 @@ function writtenNextId(project) {
 
 /** Does the project use flow (containers, glue, objects with no position, .flow), needing edition 5? */
 function usesFlow(project) {
-    const flowing = (els) => (els || []).some(el => el.type === 'glue' || el.on === FLOW_ROOT || (Array.isArray(el.children) && flowing(el.children)));
+    const flowing = (els) => (els || []).some(el => el.type === 'glue' || el.type === 'query' || el.on === FLOW_ROOT || (Array.isArray(el.children) && flowing(el.children)));
+    const defs = Array.isArray(project.macros) ? project.macros : Object.values(project.macros || {});
     return Boolean((project.defaults && project.defaults.flow)
+        || (project.includes || []).length
         || [...(project.masters || []), ...(project.slides || [])].some(s => flowing(s.elements))
-        || (project.macros || []).some(d => flowing(d.children)));
+        || defs.some(d => d.flow || flowing(d.children)));
 }
 
 const BODY_INDENT = '\t';
@@ -62,7 +64,7 @@ const POWERED_BY_PARAM = 'poweredby';
 // a variable written here: .name = expression (name may be dotted: .res.adam = 0.91), at the start of a line
 const DEFINITION_RE = /^\.([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*=(?!=)\s*(.*)$/;
 // the language's own directives; each document type adds its own (core/gl/doctypes.js)
-const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'function', 'vars', 'layout', 'version', 'flow'];
+const LANGUAGE_DIRECTIVES = ['project', 'element', 'import', 'define', 'macro', 'defaults', 'palette', 'markdown', 'style', 'function', 'vars', 'layout', 'version', 'flow', 'include'];
 // containers, read as glue (core/gl/glue.js CONTAINER_DIRECTIVES): .column, .row, .grid
 const CONTAINER_WORDS = Object.keys(CONTAINER_DIRECTIVES);
 let directiveRe = null;
@@ -327,6 +329,8 @@ export function serializeGl(project) {
         .map(k => `${k}:${encodeParamValue(headerParams[k])}`)
         .join(' ');
     (project.imports || []).forEach(file => lines.push(`.import {${encodeBraceArg(file)}}`));
+    // files of records, drawn by queries (core/query.js)
+    (project.includes || []).forEach(file => lines.push(`.include {${encodeBraceArg(file)}}`));
     // Optional header values, written only when set (for \author, \date).
     const extra = PROJECT_TEXT_PARAMS.filter(k => project[k]).map(k => ` ${k}:${encodeParamValue(project[k])}`).join('')
         + (project.equations === 'text' ? ` ${EQUATIONS_PARAM}:text` : '')
@@ -583,6 +587,13 @@ export function parseGl(text) {
             ctx.container = null; // elements after a .define need a new .slide
             return libraryItem;
         }
+        if (kind === 'include') {
+            // a file of records (.talk title:… date:…), drawn only by queries (core/query.js)
+            if (!braceArg.value) throw new Error(`Line ${lineNo}: .include needs a file name, e.g. .include {entries.gl}`);
+            (project.includes || (project.includes = [])).push(braceArg.value);
+            ctx.container = null;
+            return null;
+        }
         if (kind === 'project') {
             applyProjectParams(project, braceArg.value, params);
             ctx.container = null;
@@ -640,6 +651,7 @@ export function parseGl(text) {
         return el;
     });
     project.imports = library.imports;
+    project.includes = project.includes || [];
     project.macros = finishDefines(library.defines);
     project.layouts = finishLayouts(library.layouts, 'project');
     project.defaults = project.defaults || {};

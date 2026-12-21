@@ -6,7 +6,7 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 - [The project folder](#the-project-folder)
 - [Lexical rules](#lexical-rules)
 - [Directives](#directives)
-  - [`.project`](#project) · [`.import`](#import) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.version`](#version) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [`.function`](#function) · [Variables: `.name = …`, `.vars`](#variables)
+  - [`.project`](#project) · [`.import`](#import) · [`.include`](#include) · [`.palette`](#palette) · [`.markdown`](#markdown) · [`.version`](#version) · [`.defaults.<type>`](#defaultstype) · [`.style.<type>`](#styletype) · [`.function`](#function) · [Variables: `.name = …`, `.vars`](#variables)
   - [`.master`](#master) · [`.section`](#section) · [`.slide`](#slide) · [`.notes`](#notes)
   - [Elements: `.<type>`](#elements-type) · [Components: `.function` with a frame, `.<name>`](#components-function-with-a-frame-name)
 - [Parameters every element has](#parameters-every-element-has)
@@ -128,6 +128,14 @@ A **theme library** gives several files one look, e.g. the pages of a site and t
 ```
 
 A file importing it uses its colours, defaults and styles; what the file itself writes wins (a colour of the same name, a default's value, a style of the same name), and the file writes only its own. Several libraries: the later import wins. A library's style edited in the app (Project settings → Styles) is saved in the library, for every file that imports it; it can't be renamed or deleted from a project.
+
+### `.include`
+
+```gl
+.include {entries.gl}
+```
+
+Reads another file's **records**: lines written like component instances (`.talk title:"…" date:2024-05 venue:…`, words in their body), one per talk, paper, job… They are not drawn where they are written: [queries](#query) draw them. An included file holds only such lines; `tags:"selected, ml"` is a list (comma separated). The app writes includes after the imports (edition 5).
 
 ### `.palette`
 
@@ -1082,6 +1090,29 @@ An element written with no `x` / `y` (and in no container) goes into the **slide
 ```
 
 `.flow` (in the project or a library it imports) sets it: `padding`, `gap`, `align`. Without it, a slide leaves 200 at the top for the master's title and 96 at the sides (scaled to the slide's width); a page 64 and 96.
+
+### query
+
+Draws records one under the other, like a [component that flows](#components-function-with-a-frame-name): as wide as its place, as tall as what it found, from the files the project [includes](#include) and more (in the slide's flow, with no position; or placed by hand at a width).
+
+```gl
+.query from:talk where:"'selected' in tags" sort:-date limit:5
+.query from:talk group:year as:list format:"**.title**, .venue"
+.query from:.bib sort:-year
+.query from:data/runs.csv as:table columns:"name, score"
+```
+
+| Parameter | |
+|---|---|
+| `from` | a kind of record (`talk`: the `.talk` lines of the included files), `.bib` (the project's bibliography: one record per entry, its fields and `key`), or a `.csv` / `.json` file (a row, an object) |
+| `where` | a formula (the language of [variables](#variables), as *Visible when*) over the record's fields and the project's variables: `year >= 2020 and 'selected' in tags`. A field a record lacks is empty |
+| `sort` | fields, comma separated; `-` for the largest first (`sort:-date,title`). Numbers compare as numbers, the rest as words |
+| `group` | a field: a heading (`### value`) before each of its values (sorted by it first) |
+| `limit` | the first N |
+| `as` | a component (its parameters taken from the fields of the same name, the record's words for the first not given), `table` (with `columns:`), or `list` (one line per record, `format:` with the fields by name; a `.bib` entry's line is its full reference). By default the component named like the kind, else a table for a data file, else a list |
+| `gap`, `padding` | between the records (16), around them |
+
+What it draws is the query's: not saved, not edited on the canvas (the records are edited in their file).
 
 ### animation
 

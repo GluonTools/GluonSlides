@@ -6,7 +6,7 @@ a personal web page and a CV written as a list of entries (`.talk title:… date
 the same entries laid out by two themes; and slides that need no positions,
 as in Slidev.
 
-Status: **steps 1 and 2 done** (branch `flow`); steps 3 and 4 to come.
+Status: **steps 1, 2 and 3 done** (branch `flow`); step 4 to come.
 
 ## Step 1: flow containers
 
@@ -132,6 +132,14 @@ Status: **steps 1 and 2 done** (branch `flow`); steps 3 and 4 to come.
   - **`limit`**: the first N.
   - **`as`**: a component (fields matched to its parameters by name), or `table` (with `columns:`).
 - What a query draws is read-only on the canvas: a double-click opens the record's line, and the panel edits the record's parameters in its own file.
+
+### As built (step 3)
+
+- `core/gl/glformat.js`: `.include {file}` read into `project.includes` and written after the imports; a file using it, or a query, is edition 5.
+- `core/query.js`: `readRecords` (an included file's component lines: `{ kind, fields, text }`), `queryRecords` (the source: a kind from `p._records`, `.bib` from `p.bibEntries`, a `.csv` / `.json` through `core/plotData.js`; `where` compiled by `core/liveEngine.js`, the record's fields over the project's starting variables, a missing field empty; `sort` with `-`; `group` sorting by it first; `limit`), `queryParts` (instances of the component, a table or a list, `### value` headings for groups, all in the flow of a little component).
+- `core/macros.js`: `loadIncludedRecords` (with the libraries), `resolveQuery` (laid out by `layoutComponent` at the query's width, room for a message when nothing is found); the layout resolver hands queries there, so `core/layouts.js` measures a query as a component that flows.
+- `elements/query/`: the element (panel: From, Where, Sort by, Group by, At most, Drawn as; Add → Flow → Query), drawn unscaled like a flowing instance; in the editor, what nothing found or a mistake says.
+- Not yet: `from:` a `.bib` file other than the project's; a query filtered by an input on the exported page (queries are drawn with the variables where they start); a found entry opening its line in the included file on double-click.
 
 ## Step 4: the CV
 

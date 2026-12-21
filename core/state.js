@@ -35,6 +35,7 @@ export const state = {
     // children, source } and the library files the project imports.
     macros: {},
     imports: [],
+    includes: [], // files of records (.include {entries.gl}), drawn by queries (core/query.js)
     // Project-wide style defaults per element type (core/defaults.js),
     // named styles per type, and the theme colors (core/colors.js;
     // null = the starter palette).
@@ -262,6 +263,7 @@ function snapshotObject() {
         docType: state.docType,
         rawTexMacros: state.rawTexMacros,
         imports: state.imports,
+        includes: state.includes,
         macros: state.macros,
         layouts: state.layouts,
         macrosComplete: true,
@@ -290,6 +292,7 @@ export function serializeProject() {
         docType: state.docType,
         citestyle: state.citestyle,
         imports: state.imports,
+        includes: state.includes,
         macros: Object.values(state.macros).filter(m => m.source === 'project'),
         layouts: (state.layouts || []).filter(l => l.source === 'project'),
         defaults: state.defaults,
@@ -381,6 +384,8 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.macros = {};
     state.layouts = [];
     state.imports = [];
+    state.includes = [];
+    state._records = [];
     state.defaults = {};
     state.styles = {};
     state.functions = {};
@@ -462,6 +467,7 @@ function applyMacroData(data, p) {
         p.macros = structuredClone(data.macros || {});
         p.layouts = structuredClone(data.layouts || []);
         p.imports = [...(data.imports || [])];
+        p.includes = [...(data.includes || [])];
         return;
     }
     if (data.macros === undefined && data.imports === undefined) return;
@@ -471,6 +477,7 @@ function applyMacroData(data, p) {
     // layouts (core/layouts.js): the project file's replace its own; a library's stay
     p.layouts = [...(p.layouts || []).filter(l => l.source !== 'project'), ...(data.layouts || []).map(l => ({ ...l, source: 'project' }))];
     p.imports = [...(data.imports || [])];
+    p.includes = [...(data.includes || [])];
 }
 
 /**

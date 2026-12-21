@@ -8,7 +8,7 @@
 
 // The language's own directives; a document type adds its own (slides: .master, .section,
 // .slide, .notes), given by setDocumentDirectives (the app passes core/gl/doctypes.js's).
-const LANGUAGE_STRUCTURAL = ['project', 'function', 'var', 'vars', 'import', 'define', 'defaults', 'palette', 'markdown', 'version', 'style', 'layout', 'flow'];
+const LANGUAGE_STRUCTURAL = ['project', 'function', 'var', 'vars', 'import', 'define', 'defaults', 'palette', 'markdown', 'version', 'style', 'layout', 'flow', 'include'];
 let STRUCTURAL_DIRECTIVES;
 let DIRECTIVE_HEAD_RE;
 let BODY_DIRECTIVE_RE; // lines after these directives are an element body (text, points, children)

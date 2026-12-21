@@ -31,6 +31,7 @@ const live = {};               // inputs moved on the canvas, per slide: { slide
 
 const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
 import { EVENT, emit, on } from './events.js';
+import { setQueryVariables } from './query.js';
 
 /** The values of the project's variable files, as last read. */
 export function fileValues(p = state) {
@@ -249,6 +250,8 @@ export function allVariables(p = state, slide = currentSlideSource(p)) {
 export function startingVariables(p = state, slide = currentSlideSource(p)) {
     return evaluateDefinitions(p.vars || {}, { ...chosen(p), ...fileValues(p), ...animationValues(p), ...slideInputValues(p, slide) }).values;
 }
+// a query's where: sees the variables where they start (core/query.js)
+setQueryVariables((p) => startingVariables(p));
 
 /** What is wrong with the written variables: { name: message } (cycles, unknown names…). */
 export function definitionErrors() {

@@ -32,6 +32,8 @@
 //   rx.instance(el)  a macro instance's elements: { macro, children,
 //                missingTargets, error }; rx.insideMacro(ref, fn) draws
 //                fn() as inside macro ref (a macro using itself: an error)
+//   rx.query(el)  what a .query shows (core/query.js), laid out at its
+//                width: { macro, children, error, loading, count }
 //   rx.connector(el)  for an export: a connector's ends when the shapes it
 //                joins follow the variables (it is redrawn as they move), else null
 // The element is already completed (styles, defaults, colours resolved).

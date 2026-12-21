@@ -27,6 +27,7 @@ export function emptyProject({ name = 'Untitled Project', path = null, folder = 
         macros: {},
         layouts: [],
         imports: [],
+        includes: [],
         defaults: {},
         styles: {},
         palette: null,

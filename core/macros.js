@@ -26,6 +26,7 @@ import { USER_LAYOUTS, getUserLayouts, setUserLayouts, setComponentResolver, lay
 import { builtinMacro, builtinMacroNames } from './builtinMacros.js';
 import { backdropTone } from './backdrop.js';
 import { substituteParams } from './inlineCalls.js';
+import { queryParts, readRecords } from './query.js';
 
 export const DEFAULT_LIBRARY = 'macros.gl';
 export const MACRO_NAME_RE = /^[A-Za-z][\w-]*$/;
@@ -238,8 +239,22 @@ function usesEmpty(el, names) {
     return Object.entries(el).some(([k, v]) => !['type', 'name', 'children', 'on'].includes(k) && !k.startsWith('_') && look(v));
 }
 
-// the layout measures flowing instances through this (core/layouts.js)
-setComponentResolver((inst, p) => resolveInstance(inst, p, { laidOut: false }));
+/**
+ * What query `el` shows (core/query.js), as resolveInstance gives an
+ * instance's parts: { macro, children, error, flowHeight }, laid out for its width.
+ */
+export function resolveQuery(el, p = state, { laidOut = true } = {}) {
+    const r = queryParts(el, p, getMacro);
+    if (!r.children.length) r.macro.minHeight = 40; // room for what it says (nothing found, an error)
+    if (laidOut && !r.error) {
+        r.flowHeight = layoutComponent(r.macro, r.children, Number(el.width) || 600, p);
+        r.children = r.children.filter(c => !c._skip);
+    }
+    return r;
+}
+
+// the layout measures flowing instances (and queries) through this (core/layouts.js)
+setComponentResolver((inst, p) => (inst.type === 'query' ? resolveQuery(inst, p, { laidOut: false }) : resolveInstance(inst, p, { laidOut: false })));
 
 /** Gives every unnamed element in `elements` a unique name (for overrides). */
 export function nameElements(elements) {
@@ -535,6 +550,32 @@ export async function loadImportedLibraries(p = state) {
             console.error(`Could not read ${file}: ${e.message}`);
         }
     }
+    await loadIncludedRecords(p);
+}
+
+/** Reads the files of records the project includes (.include {entries.gl}) into p._records (core/query.js). */
+export async function loadIncludedRecords(p = state) {
+    const api = pyApi();
+    const records = [];
+    for (const file of p.includes || []) {
+        if (!api || !p.projectFolder) break;
+        let res = null;
+        try {
+            res = await api.load_text_file(p.projectFolder, file);
+        } catch (e) {
+            res = null;
+        }
+        if (!res || !res.success) {
+            console.warn(`Included file not found: ${file}`);
+            continue;
+        }
+        try {
+            records.push(...readRecords(res.content, file));
+        } catch (e) {
+            console.error(`Could not read ${file}: ${e.message}`);
+        }
+    }
+    p._records = records;
 }
 
 /** Writes library files whose macros changed since the last load/save. */

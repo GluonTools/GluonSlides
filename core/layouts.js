@@ -298,7 +298,7 @@ const resolveParts = (el, p) => (setComponentResolver.fn ? setComponentResolver.
 
 /** Is `el` an instance of a component that flows (.function {talk} flow)? Its definition, else null. */
 export function flowComponentOf(el, p = state) {
-    if (!el || el.type !== 'macro') return null;
+    if (!el || (el.type !== 'macro' && el.type !== 'query')) return null; // a query: its records laid out the same way (core/query.js)
     const r = resolveParts(el, p);
     return r && r.macro && r.macro.flow ? r : null;
 }
@@ -323,7 +323,7 @@ export function layoutComponent(macro, children, width, p = state) {
         });
     }
     const free = children.filter(c => !c.on).reduce((b, c) => Math.max(b, (Number(c.y) || 0) + (Number(c.height) || 0)), 0);
-    return Math.max(Math.round(root.height || 0), Math.round(free), pad.t + pad.b);
+    return Math.max(Math.round(root.height || 0), Math.round(free), pad.t + pad.b, Number(macro.minHeight) || 0);
 }
 
 // a picture's own proportions, once read (elements/figure/figure.js sets it)
@@ -492,7 +492,7 @@ function measure(ctx, el, avail) {
     const ownW = ownSize(el, 'width') && Number(el.width) > 0;
     const ownH = ownSize(el, 'height') && Number(el.height) > 0;
     let w, h;
-    const comp = el.type === 'macro' ? flowComponentOf(el, ctx.p) : null;
+    const comp = el.type === 'macro' || el.type === 'query' ? flowComponentOf(el, ctx.p) : null;
     if (comp) {
         // a component that flows: as wide as given, as tall as its parts
         el._flowComp = true;
@@ -685,7 +685,7 @@ export function applyLayouts(p = state) {
     (p.slides || []).forEach(s => { if (uses(s) || masterGlues(s, p).length) layoutSlide(s, p); });
     // a component that flows, placed by hand: as tall as its parts at its width
     [...(p.masters || []), ...(p.slides || [])].forEach(s => (s.elements || []).forEach(el => {
-        if (el.on || el.type !== 'macro' || ownSize(el, 'height')) return;
+        if (el.on || (el.type !== 'macro' && el.type !== 'query') || ownSize(el, 'height')) return;
         const comp = flowComponentOf(el, p);
         if (comp) { el._flowComp = true; el.height = Math.max(4, layoutComponent(comp.macro, comp.children, Number(el.width) || 600, p)); }
     }));
