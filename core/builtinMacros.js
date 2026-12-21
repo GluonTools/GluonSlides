@@ -15,7 +15,7 @@ import { parseGlLibrary } from './gl/glformat.js';
 import { BUILTIN_ASSETS } from './builtinAssets.js';
 
 export const BUILTIN_SOURCE = 'builtin';
-export const REPOSITORY_URL = 'https://github.com/agussomacal/GluonSlides';
+export const REPOSITORY_URL = 'https://github.com/GluonTools/GluonSlides';
 /** "Powered by", in the languages it is said in (the macro's text, a page's footnote). */
 const POWERED_BY = { fr: 'Propulsé par', es: 'Hecho con' };
 

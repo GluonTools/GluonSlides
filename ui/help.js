@@ -19,7 +19,7 @@ import { openTutorial, tutorials } from './project.js';
 import { openMenu } from '../editor/inspector/contextMenu.js';
 import { toggleGlInspector } from '../editor/inspector/index.js';
 
-const DOCS = 'https://github.com/agussomacal/GluonSlides/blob/main/docs/';
+const DOCS = 'https://github.com/GluonTools/GluonSlides/blob/main/docs/';
 
 function openLink(url) {
     const api = pyApi();

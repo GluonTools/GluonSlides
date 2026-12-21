@@ -47,7 +47,7 @@ const menu = await app(async () => {
     return v ? v.preset() : null;
 });
 check('powered-by is in every project\'s Macros menu', menu && menu.ref === 'powered-by', JSON.stringify(menu));
-check('placed with its link to the repository', menu && menu.link === 'https://github.com/agussomacal/GluonSlides');
+check('placed with its link to the repository', menu && menu.link === 'https://github.com/GluonTools/GluonSlides');
 const label = await app(async () => {
     const { getMacro } = await import('/core/macros.js');
     const t = getMacro('powered-by').children.find(c => c.name === 'label');
@@ -120,7 +120,7 @@ check('tone:light on the instance: light, whatever is behind', imgs.join(',') ==
 
 // the file: the instance with its link and tone; no definition, no library file
 const gl = await app(async () => (await import('/tests/e2e/page-api.js')).serializeProject());
-check('saved as an instance with its link and tone', /\n\.powered-by [^\n]*link:https:\/\/github\.com\/agussomacal\/GluonSlides/.test(gl) && /\n\.powered-by [^\n]*tone:light/.test(gl), gl.split('\n').find(l => l.startsWith('.powered-by')));
+check('saved as an instance with its link and tone', /\n\.powered-by [^\n]*link:https:\/\/github\.com\/GluonTools\/GluonSlides/.test(gl) && /\n\.powered-by [^\n]*tone:light/.test(gl), gl.split('\n').find(l => l.startsWith('.powered-by')));
 check('its definition is not written into the project', !gl.includes('.define {powered-by}') && !gl.includes('gluon:'));
 await app(async () => { const m = await import('/tests/e2e/page-api.js'); m.commit(); await m.flushPendingSave(); });
 const written = await app(() => Object.keys(window.__files));
@@ -135,7 +135,7 @@ const html = await app(async () => (await import('/export/html.js')).getExportHt
 const darkIcon = await app(async () => (await import('/core/builtinAssets.js')).BUILTIN_ASSETS['icon-dark']);
 const lightIcon = await app(async () => (await import('/core/builtinAssets.js')).BUILTIN_ASSETS.icon);
 check('export: the dark icon embedded, not the light one', html.includes(darkIcon) && !html.includes(lightIcon));
-check('export: the instance links to the repository', /data-gl-link="https:\/\/github\.com\/agussomacal\/GluonSlides"/.test(html));
+check('export: the instance links to the repository', /data-gl-link="https:\/\/github\.com\/GluonTools\/GluonSlides"/.test(html));
 check('export: no gluon: path left', !html.includes('gluon:'));
 
 // night mode, nothing behind: dark
@@ -184,7 +184,7 @@ const pageGl = await app(async () => (await import('/tests/e2e/page-api.js')).se
 check('a new page: poweredby:yes in its file', /^\.project[^\n]* poweredby:yes/m.test(pageGl), pageGl.split('\n').find(l => l.startsWith('.project')));
 let pageHtml = await app(async () => (await import('/export/html.js')).getExportHtmlString());
 const small = await app(async () => (await import('/core/builtinAssets.js')).BUILTIN_ASSETS['icon-small']);
-check('the page exported: the footnote, linked, with the small icon', /<footer class="gl-powered-by"><a href="https:\/\/github\.com\/agussomacal\/GluonSlides"/.test(pageHtml) && pageHtml.includes(small) && !pageHtml.includes(lightIcon));
+check('the page exported: the footnote, linked, with the small icon', /<footer class="gl-powered-by"><a href="https:\/\/github\.com\/GluonTools\/GluonSlides"/.test(pageHtml) && pageHtml.includes(small) && !pageHtml.includes(lightIcon));
 check('…"Powered by" in the reader\'s language', /data-gl-tr="\{&quot;fr&quot;:&quot;Propulsé par&quot;/.test(pageHtml));
 await app(async () => (await import('/ui/projectSettings.js')).openProjectSettings('presentation'));
 await page.waitForTimeout(200);
