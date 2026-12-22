@@ -5,7 +5,10 @@
 
 # GluonSlides
 
-[![Tests](https://github.com/agussomacal/GluonSlides/actions/workflows/tests.yml/badge.svg)](https://github.com/agussomacal/GluonSlides/actions/workflows/tests.yml)
+[![Tests](https://github.com/GluonTools/GluonSlides/actions/workflows/tests.yml/badge.svg)](https://github.com/GluonTools/GluonSlides/actions/workflows/tests.yml)
+<!-- footprint-ai:start -->
+[![AI footprint](.footprint-ai/badge.svg)](.footprint-ai/SUMMARY.md)
+<!-- footprint-ai:end -->
 
 A local-first, freeform presentation builder with a twist: **your slides live in a Quarkdown-inspired text format** that you can read, edit, and version-control — while a full drag-and-drop editor keeps everything in sync.
 
@@ -15,7 +18,7 @@ Slides come first, and the same editor and format also make **pages** (a long pa
 
 ## Download
 
-**[⬇ Download the latest version](https://github.com/agussomacal/GluonSlides/releases/latest)**: Windows, macOS (Apple Silicon) and Linux. Nothing else to install: no Python, no terminal. Test versions (pre-releases) are on the [list of all releases](https://github.com/agussomacal/GluonSlides/releases).
+**[⬇ Download the latest version](https://github.com/GluonTools/GluonSlides/releases/latest)**: Windows, macOS (Apple Silicon) and Linux. Nothing else to install: no Python, no terminal. Test versions (pre-releases) are on the [list of all releases](https://github.com/GluonTools/GluonSlides/releases).
 
 | System | File | Then |
 |---|---|---|

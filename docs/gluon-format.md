@@ -1199,7 +1199,7 @@ An instance's `tone` (`auto`, `light`, `dark`) says the background behind it to 
 ```gl
 .project {Deck}
 .slide {Thanks} id:9
-.powered-by id:30 x:1300 y:740 width:520 height:262 link:https://github.com/agussomacal/GluonSlides
+.powered-by id:30 x:1300 y:740 width:520 height:262 link:https://github.com/GluonTools/GluonSlides
 ```
 
 ## What goes in text

@@ -15,8 +15,8 @@ import urllib.request
 from . import __version__
 from .user_settings import _read_json, _write_json, settings_path
 
-LATEST_RELEASE_API = "https://api.github.com/repos/agussomacal/GluonSlides/releases/latest"
-RELEASES_PAGE = "https://github.com/agussomacal/GluonSlides/releases/latest"
+LATEST_RELEASE_API = "https://api.github.com/repos/GluonTools/GluonSlides/releases/latest"
+RELEASES_PAGE = "https://github.com/GluonTools/GluonSlides/releases/latest"
 PREFS_FILE = "updates.json"
 TIMEOUT_S = 5
 
