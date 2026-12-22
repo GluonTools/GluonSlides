@@ -4,15 +4,15 @@
  "detail": "summary",
  "machines": {
   "b1fb932843fc": {
-   "through": "2026-12-22T11:16:11.150Z",
-   "digest": "4944fc2f4fd6891b",
-   "replies": 9662,
+   "through": "2026-12-22T11:27:06.820Z",
+   "digest": "942db4356d518000",
+   "replies": 9699,
    "models": {
     "claude-opus-5-5": {
-     "input": 20148,
-     "cache_write": 29875405,
-     "cache_read": 2622477592,
-     "output": 8864594
+     "input": 20230,
+     "cache_write": 29933085,
+     "cache_read": 2626682283,
+     "output": 8896019
     }
    }
   }
@@ -20,8 +20,8 @@
  "manual": [],
  "about": "Token totals of AI-assisted work on this repository, per machine (no sessions, prompts, code or paths). \"through\" is the last reply a machine counted: its next run adds only later ones; \"digest\" chains the hashes of what it counted. Written by footprint-ai: https://github.com/GluonTools/footprint-ai. Add usage by hand under \"manual\": {\"label\": \"…\", \"date\": \"YYYY-MM-DD\", \"model\": \"…\", \"input\": 0, \"cache_write\": 0, \"cache_read\": 0, \"output\": 0}.",
  "estimate": {
-  "method_version": 1,
-  "coefficients_sha256_12": "f46ccc715700",
+  "method_version": 2,
+  "coefficients_sha256_12": "db379fa81fe6",
   "grid": {
    "where": "United States",
    "year": 2025,
@@ -29,26 +29,26 @@
    "source": "https://ourworldindata.org/grapher/carbon-intensity-electricity"
   },
   "tokens": {
-   "input": 20148,
-   "cache_write": 29875405,
-   "cache_read": 2622477592,
-   "output": 8864594
+   "input": 20230,
+   "cache_write": 29933085,
+   "cache_read": 2626682283,
+   "output": 8896019
   },
-  "tokens_total": 2661237739,
+  "tokens_total": 2665531617,
   "low": {
-   "kwh": 5.246,
-   "kg_co2": 2.017,
-   "water_l": 3.148
+   "kwh": 6.843,
+   "kg_co2": 2.63,
+   "water_l": 8.958
   },
   "central": {
-   "kwh": 27.42,
-   "kg_co2": 10.54,
-   "water_l": 63.07
+   "kwh": 30.37,
+   "kg_co2": 11.67,
+   "water_l": 109.6
   },
   "high": {
-   "kwh": 163.1,
-   "kg_co2": 62.68,
-   "water_l": 815.3
+   "kwh": 185.5,
+   "kg_co2": 71.31,
+   "water_l": 1117.0
   },
   "date": "2026-12-22"
  }
