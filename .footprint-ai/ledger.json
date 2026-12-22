@@ -4,15 +4,15 @@
  "detail": "summary",
  "machines": {
   "b1fb932843fc": {
-   "through": "2026-12-22T10:50:13.500Z",
-   "digest": "9579a4f36834a4d3",
-   "replies": 9633,
+   "through": "2026-12-22T11:16:11.150Z",
+   "digest": "4944fc2f4fd6891b",
+   "replies": 9662,
    "models": {
     "claude-opus-5-5": {
-     "input": 20086,
-     "cache_write": 29841471,
-     "cache_read": 2620565966,
-     "output": 8847186
+     "input": 20148,
+     "cache_write": 29875405,
+     "cache_read": 2622477592,
+     "output": 8864594
     }
    }
   }
@@ -21,7 +21,7 @@
  "about": "Token totals of AI-assisted work on this repository, per machine (no sessions, prompts, code or paths). \"through\" is the last reply a machine counted: its next run adds only later ones; \"digest\" chains the hashes of what it counted. Written by footprint-ai: https://github.com/GluonTools/footprint-ai. Add usage by hand under \"manual\": {\"label\": \"…\", \"date\": \"YYYY-MM-DD\", \"model\": \"…\", \"input\": 0, \"cache_write\": 0, \"cache_read\": 0, \"output\": 0}.",
  "estimate": {
   "method_version": 1,
-  "coefficients_sha256_12": "d53cd28901a9",
+  "coefficients_sha256_12": "f46ccc715700",
   "grid": {
    "where": "United States",
    "year": 2025,
@@ -29,26 +29,26 @@
    "source": "https://ourworldindata.org/grapher/carbon-intensity-electricity"
   },
   "tokens": {
-   "input": 20086,
-   "cache_write": 29841471,
-   "cache_read": 2620565966,
-   "output": 8847186
+   "input": 20148,
+   "cache_write": 29875405,
+   "cache_read": 2622477592,
+   "output": 8864594
   },
-  "tokens_total": 2659274709,
+  "tokens_total": 2661237739,
   "low": {
-   "kwh": 5.24,
-   "kg_co2": 2.014,
-   "water_l": 3.144
+   "kwh": 5.246,
+   "kg_co2": 2.017,
+   "water_l": 3.148
   },
   "central": {
-   "kwh": 27.39,
-   "kg_co2": 10.53,
-   "water_l": 62.99
+   "kwh": 27.42,
+   "kg_co2": 10.54,
+   "water_l": 63.07
   },
   "high": {
-   "kwh": 162.9,
-   "kg_co2": 62.62,
-   "water_l": 814.5
+   "kwh": 163.1,
+   "kg_co2": 62.68,
+   "water_l": 815.3
   },
   "date": "2026-12-22"
  }
