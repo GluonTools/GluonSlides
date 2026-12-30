@@ -178,13 +178,13 @@ export const TUTORIAL_GL = String.raw`# GluonSlides tutorial
 		Solo en el paso 2
 .text id:46 style:hint x:100 y:640 width:1700 height:360
 	Select a text: **Appears at step** in the panel sets its click; **Disappears after step** removes it again (the red box).
-	**Steps** in the toolbar shows the slide at one step. Press **▶ Present** (top right) and click through; Esc comes back.
+	The **step bar** in the toolbar shows the slide at one step (← / → with nothing selected), the other steps' objects faint. Press **▶ Present** (top right) and click through; Esc comes back.
 	::lang:fr
 		Sélectionnez un texte : **Appears at step** dans le panneau fixe son clic ; **Disappears after step** le retire ensuite (la boîte rouge).
-		**Steps** dans la barre d'outils montre la diapositive à une étape donnée. Appuyez sur **▶ Present** (en haut à droite) et cliquez pour avancer ; Esc vous ramène.
+		La **barre des étapes** dans la barre d'outils montre la diapositive à une étape (← / → sans rien sélectionner), les objets des autres étapes estompés. Appuyez sur **▶ Present** (en haut à droite) et cliquez pour avancer ; Esc vous ramène.
 	::lang:es
 		Selecciona un texto: **Appears at step** en el panel fija su clic; **Disappears after step** lo vuelve a quitar (el recuadro rojo).
-		**Steps** en la barra de herramientas muestra la diapositiva en un paso. Pulsa **▶ Present** (arriba a la derecha) y avanza con clics; Esc te devuelve.
+		La **barra de pasos** en la barra de herramientas muestra la diapositiva en un paso (← / → sin nada seleccionado), los objetos de los otros pasos atenuados. Pulsa **▶ Present** (arriba a la derecha) y avanza con clics; Esc te devuelve.
 
 .slide {Columns and tables} id:50
 	::lang:fr {Colonnes et tableaux}

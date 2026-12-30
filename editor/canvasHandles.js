@@ -25,6 +25,7 @@ import {
     session, getSelectedElementIndices, setSelectedElementIndices, setSelectedSlideIndices, activeElements, activeGroup,
 } from '../editor-core/session.js';
 import { pageHook } from './docEditor.js';
+import { stepScope, decorateStepView } from './stepView.js';
 import { linkBadge } from './links.js';
 import { on } from '../core/events.js';
 import { activeContainer, renderCanvas, renderEditor } from './editor.js';
@@ -281,6 +282,7 @@ export function renderInteractiveElements(container, elements) {
     const rect = container.getBoundingClientRect();
     container.style.setProperty('--ui-unit', String((container.offsetWidth || 1) / (rect.width || 1)));
     const renderedItems = [];
+    const scope = stepScope(); // the step view's (editor/stepView.js)
 
     elements.forEach((el, elIndex) => {
         const def = ElementRegistry.get(el.type);
@@ -291,6 +293,7 @@ export function renderInteractiveElements(container, elements) {
             domEl.classList.add('selected');
         }
         if (!activeGroup()) pageHook('decorateElement', el, domEl); // slides: its steps
+        decorateStepView(el, domEl, scope); // faint when the step view doesn't show it
         decorateVersion(el, domEl); // what differs in the version shown; words not translated yet
         const locked = isLocked(el);
         if (locked) domEl.classList.add('locked');

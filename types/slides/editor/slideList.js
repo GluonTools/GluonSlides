@@ -5,6 +5,7 @@
 // between them. A part of the slides type's editor (index.js).
 // ============================================================
 
+import { slideStepCount } from '../../../core/steps.js';
 import { escapeHtml } from '../../../core/render.js';
 import { allocateSlideId, state } from '../../../core/state.js';
 import { flashSaveIndicator } from '../../../editor-core/saving.js';
@@ -52,7 +53,9 @@ function updateThumbLabels() {
 /** A thumbnail's label: its name in the version shown (marked when not translated yet), its number. */
 function labelHtml(slide, idx) {
     const missing = !nameTranslated(slide);
-    return `<span${missing ? ' class="version-untranslated-name" title="No name in the language shown yet"' : ''}>${escapeHtml(slideTitle(slide))}</span><span>${idx + 1}</span>`;
+    const steps = slideStepCount(slide); // builds: how many steps (the step view goes through them)
+    return `<span${missing ? ' class="version-untranslated-name" title="No name in the language shown yet"' : ''}>${escapeHtml(slideTitle(slide))}</span>`
+        + `<span>${steps > 1 ? `<span class="thumb-steps" title="Builds up in ${steps} steps">${steps} steps</span>` : ''}${idx + 1}</span>`;
 }
 
 export function renameCurrentSlide(value) {
@@ -328,7 +331,7 @@ export function addSlide(after = state.slides.length - 1) {
 
 export function selectSlide(index) {
     if (index < 0 || index >= state.slides.length) return;
-    if (index !== session.currentSlideIndex) session.previewStep = null; // each slide starts with all its steps
+    if (index !== session.currentSlideIndex) session.stepView = null; // each slide starts with all its steps
     setEditingGroup(null);
     session.editingMasterIndex = null;
     session.currentSlideIndex = index;

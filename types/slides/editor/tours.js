@@ -14,7 +14,7 @@ export const tours = [
         steps: () => [
             { target: '.properties-sidebar [data-prop="step"]', around: '.prop-group', title: 'Appears at step', text: 'The click at which the selected object appears when presenting: 2 is the first click, 3 the second…' },
             { target: ['.properties-sidebar [data-prop="until"]', '.properties-sidebar [data-prop="step"]'], around: '.prop-group', title: 'Disappears after step', text: 'And when it goes away again: an object shown only at step 2, say.' },
-            { target: ['#step-preview:not([hidden])', '#editor-toolbar'], title: 'Seeing a step', text: 'Steps in the toolbar shows the slide as it is at one step, while editing.' },
+            { target: ['#step-bar:not([hidden])', '#editor-toolbar'], title: 'Seeing a step', text: 'The step bar shows the slide at one step (← → with nothing selected), or several (Shift+click, Ctrl+← →): the other steps\' objects are faint and clicked through, and what you add appears at that step. All shows everything.' },
             { target: '.present-btn', title: 'Trying it', text: `▶ Present (${key('presentStart')}) and click through: Esc comes back.` },
         ],
     },

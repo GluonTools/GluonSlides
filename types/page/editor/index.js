@@ -17,7 +17,7 @@ import { slideTitle } from '../../../core/versionTexts.js';
 import { escapeHtml } from '../../../core/render.js';
 import { elementStep, elementUntil } from '../../../core/steps.js';
 import { stepperOf, stepperSteps } from '../../../core/stepper.js';
-import { setSelectedElementIndices, getSelectedElementIndices } from '../../../editor-core/session.js';
+import { session, setSelectedElementIndices, getSelectedElementIndices } from '../../../editor-core/session.js';
 import { registerDocEditor } from '../../../editor/docEditor.js';
 import { source } from './source.js';
 import { tours } from './tours.js';
@@ -170,6 +170,25 @@ function decorateElement(el, domEl) {
     }
 }
 
+/**
+ * What the step view (editor/stepView.js) goes through on a page: a scroll
+ * stepper's steps, the objects in it: the stepper selected, or holding what
+ * is selected; nothing selected, the last one looked at (or the page's only
+ * one). Its ends stay its ends (no next page).
+ */
+let lastStepper = null;
+function stepScope() {
+    const page = state.slides[0];
+    if (!page) return null;
+    const steppers = (page.elements || []).filter(e => e.type === 'stepper');
+    const sel = page.elements[session.selectedElementIndex];
+    const picked = sel && (sel.type === 'stepper' ? sel : stepperOf(sel, page));
+    const st = picked || (steppers.includes(lastStepper) ? lastStepper : steppers.length === 1 ? steppers[0] : null);
+    if (!st) return null;
+    lastStepper = st;
+    return { owner: st, count: stepperSteps(st), inScope: (el) => stepperOf(el, page) === st, crosses: false, noun: 'scroll stepper' };
+}
+
 function panelElement(el) {
     const st = stepperOf(el, state.slides[0]);
     if (st) {
@@ -262,6 +281,7 @@ registerDocEditor('page', {
     fitCanvas,
     decorateCanvas,
     decorateElement,
+    stepScope,
     panelElement,
     panelPage,
     panelEvent,

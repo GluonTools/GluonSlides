@@ -38,7 +38,7 @@ function slideSection(slide) {
                       placeholder="Only you see these, in the presenter view.">${escapeHtml(slideNotes(slide))}</textarea>
         </div>
         <p class="prop-hint">${steps > 1
-            ? `This slide builds up in ${steps} steps (set an object's <strong>Appears at step</strong> and <strong>Disappears after step</strong>; <strong>Steps</strong> in the toolbar shows one of them).`
+            ? `This slide builds up in ${steps} steps (set an object's <strong>Appears at step</strong> and <strong>Disappears after step</strong>; the <strong>step bar</strong> in the toolbar shows and edits one of them, or several: ← / →, Shift+click, Ctrl+← / →).`
             : 'To reveal objects one click at a time, select one and set <strong>Appears at step</strong>.'}</p>`;
 }
 

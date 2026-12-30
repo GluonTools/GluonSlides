@@ -21,6 +21,7 @@ import { isLocked } from '../core/arrange.js';
 import { beginCitationPass } from '../core/citations.js';
 import { invalidateNumbering } from '../core/fields.js';
 import { initMarqueeSelection } from './marquee.js';
+import { renderStepBar, stepForNew } from './stepView.js';
 import './formatBar.js'; // bold / colour / highlight over selected words while editing text
 import './textAutocomplete.js'; // \ and \cite{ suggestions while typing on the canvas
 import './addHere.js'; // right-click → Add here: an object where the click was
@@ -226,6 +227,7 @@ function insertNewElement(def, variantId, props, { layout = false, centre = null
         }
     }
     delete el._dropped;
+    stepForNew(el); // at the step looked at (editor/stepView.js)
     elements.splice(at, 0, el);
     // what a variant brings with it (a row's columns and their texts): hanging from it, after it
     if (variant && typeof variant.children === 'function') elements.splice(at + 1, 0, ...childElements(variant.children(), el));
@@ -339,6 +341,7 @@ export function renderCanvas() {
     updateAllConnectors(); // a moved / turned shape: its lines follow
     watchSizes();
     pageHook('beforeCanvas');
+    renderStepBar(); // the toolbar's step bar (editor/stepView.js)
     const canvas = document.getElementById('slide-canvas');
     canvas.innerHTML = '';
 

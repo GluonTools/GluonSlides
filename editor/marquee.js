@@ -9,6 +9,7 @@
 
 import { visualBox } from '../core/arrange.js';
 import { activeElements, getSelectedElementIndices } from '../editor-core/session.js';
+import { stepScope, isFaint } from './stepView.js';
 
 const DRAG_START_PX = 4;
 
@@ -34,8 +35,9 @@ function toLocalRect(container, x1, y1, x2, y2) {
 /** Indices of active elements (slide or entered group) that intersect `rect`. */
 function elementsTouching(rect) {
     const hits = [];
+    const scope = stepScope();
     activeElements().forEach((el, idx) => {
-        if (el.locked === 'yes') return;
+        if (el.locked === 'yes' || isFaint(el, scope)) return; // faint: another step's (editor/stepView.js)
         const v = visualBox(el); // a turned element: the box it covers
         const touches = v.x <= rect.right && v.x + v.width >= rect.left
             && v.y <= rect.bottom && v.y + v.height >= rect.top;

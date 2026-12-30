@@ -29,7 +29,7 @@ types/              document types (.project … type:slides), each a module of 
     slideList.js      the sidebar: thumbnails, sections, reordering; choosing, adding, deleting slides
     masters.js        the master under a slide on the canvas; editing a master; a slide's master
     slidePanel.js     the panel with nothing selected: section, master, layout, speaker notes
-    steps.js          builds: an object's step fields and label, the toolbar's step preview
+    steps.js          builds: an object's step fields and label, what the step view steps through
     layouts.js        a slide's layout: the panel's pictures and parameters, editing and saving layouts, a master's layouts
     pages.js          copying and pasting slides (Ctrl+C / X / V with no object selected)
 
