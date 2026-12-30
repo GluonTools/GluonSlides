@@ -6,8 +6,10 @@
 //   .query from:talk where:"'selected' in tags" sort:-date limit:5
 //   .query from:talk group:year             a heading per year
 //   .query from:.bib sort:-year             the bibliography, as a list
-//   .query from:data/runs.csv as:table columns:"name, score"
+//   .query from:data/runs.csv as:table columns:"name, score" original:"/home/me/exp/runs.csv"
 //
+// A file is read in the project's folder only: 📄 Data file… copies one into
+// data/ (like a figure), which follows its original (core/plotData.js).
 // from: a kind of record (the lines of the files the project includes,
 // .include {entries.gl}), .bib (the project's), a .csv or .json file;
 // as: a component (by default the one named like the kind), table or
@@ -30,8 +32,11 @@ export const QueryLang = registerElementLang({
         format: { kind: 'text', label: 'Line', doc: 'as:list: each line, the fields by name: **.title**, .venue' },
         gap: { kind: 'number', label: 'Gap', min: 0, default: 16 },
         padding: { kind: 'text', label: 'Padding', doc: 'pixels, or "top right bottom left"' },
+        // from: a file: its copy in data/ (a file of the project), following this one
+        original: { kind: 'file', label: 'Original file' },
     },
     body: null,
+    files: (el) => (/\.(csv|tsv|json)$/i.test(String(el.from || '')) ? [String(el.from)] : []),
 
     defaults: ({ scale }) => ({
         x: Math.round(96 * scale), y: Math.round(200 * scale),

@@ -20,6 +20,8 @@ import os
 import shutil
 import time
 
+from . import sandbox
+
 
 def _rel(path, project_folder):
     return os.path.relpath(path, project_folder).replace("\\", "/")
@@ -66,9 +68,12 @@ def copy_into(project_folder, source, subdir, linked=None):
     src = os.path.abspath(source)
     if not os.path.isfile(src):
         raise FileNotFoundError(f"{os.path.basename(src)}: no such file")
+    if not sandbox.may_copy(project_folder, src):  # picked by the user, in a project opened, or trusted
+        raise sandbox.OutsideProject(f"{os.path.basename(src)}: choose it with the panel's button (or drop it) to copy it in")
     # 1. already in the project
     if _inside(src, project_folder):
         return _rel(src, project_folder)
+    sandbox.trust(project_folder, [src])  # chosen by the user: the copy may follow it from now on
     links = _linked_map(project_folder, linked)
     # 2. this original is linked already
     for copy, original in links.items():

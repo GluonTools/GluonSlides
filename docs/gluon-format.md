@@ -63,6 +63,8 @@ A GluonSlides project is a plain-text `.gl` file. Everything you do in the edito
 
 Paths in the `.gl` file (`filePath`, `.data`, `.import`, `![](…)`) are relative to the project folder.
 
+**Only the project's folder is read.** Every file a project uses (figures, data files, a query's file, included and imported files, a site's pages) must be in its folder or a subfolder of it, links followed: a path out of it (`/etc/…`, `../other/…`, or a symbolic link pointing outside) is not read, and the panel says to copy the file in. A file from elsewhere comes in as a copy (`figures/`, `data/`), chosen in a dialog or dropped on the window; its `original` / `originalPath` is followed one way only (the copy is refreshed from it; nothing is ever written back). The originals you link on your computer are followed from then on; a project you receive that follows originals outside its folder asks once, listing them (*Follow them* / *Not now*), and until then its copies are used as they are. Exports (HTML, PDF, a site's pages) hold no path to an original; a shared `.zip` holds them only when *Relative paths* is chosen.
+
 ## Lexical rules
 
 **Lines.** Every line that starts with `.` in the first column is a directive: `.name.subtype {argument} key:value key:value …`. Lines indented under a directive are its *body*.
@@ -507,7 +509,7 @@ A site (`type:site`) ties pages and talks together; it draws nothing. Each file 
 .entry {results.gl}
 ```
 
-Files are found from the site's folder (`talks/talk.gl`, `../other/x.gl`). Exported (`gluonslides build site.gl`, or HTML in the app), each becomes the `.html` next to its `.gl`; a talk is exported as always, without the menu, with a corner link back to the site's home page. The build warns about files that aren't there and about broken links in the pages.
+Files are found from the site's folder, in it or its subfolders (`talks/talk.gl`): the app reads and writes only in the folders of the projects you open, so a page elsewhere (`../other/x.gl`) is reported as outside the site's folder (move it in; a plain link to it still works). Exported (`gluonslides build site.gl`, or HTML in the app), each becomes the `.html` next to its `.gl`; a talk is exported as always, without the menu, with a corner link back to the site's home page. The build warns about files that aren't there and about broken links in the pages.
 
 ### Elements: `.<type>`
 
@@ -1100,12 +1102,13 @@ Draws records one under the other, like a [component that flows](#components-fun
 .query from:talk where:"'selected' in tags" sort:-date limit:5
 .query from:talk group:year as:list format:"**.title**, .venue"
 .query from:.bib sort:-year
-.query from:data/runs.csv as:table columns:"name, score"
+.query from:data/runs.csv as:table columns:"name, score" original:"/home/me/exp/runs.csv"
 ```
 
 | Parameter | |
 |---|---|
-| `from` | a kind of record (`talk`: the `.talk` lines of the included files), `.bib` (the project's bibliography: one record per entry, its fields and `key`), or a `.csv` / `.json` file (a row, an object) |
+| `from` | a kind of record (`talk`: the `.talk` lines of the included files), `.bib` (the project's bibliography: one record per entry, its fields and `key`), or a `.csv` / `.json` file of the project (a row, an object) |
+| `original` | `from` a file: the file elsewhere its copy in `data/` follows (the panel's *📄 Data file…* copies one in and writes it), like a linked table |
 | `where` | a formula (the language of [variables](#variables), as *Visible when*) over the record's fields and the project's variables: `year >= 2020 and 'selected' in tags`. A field a record lacks is empty |
 | `sort` | fields, comma separated; `-` for the largest first (`sort:-date,title`). Numbers compare as numbers, the rest as words |
 | `group` | a field: a heading (`### value`) before each of its values (sorted by it first) |

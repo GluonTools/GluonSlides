@@ -43,6 +43,7 @@ import { initPalette } from './ui/palette.js'; // Ctrl+K: find anything, do it, 
 import { initPaletteSources } from './ui/paletteSources.js';
 import { startVarSync } from './core/variables.js';
 import { startPlotDataSync } from './core/plotData.js';
+import { initTrustOriginals } from './ui/trustOriginals.js';
 import {
     showImportModal, chooseImportSource, chooseImportSourceFolder, chooseImportFolder,
     confirmImport, importGo, onImportNameInput,
@@ -197,6 +198,7 @@ startTableSync(); // linked tables follow their CSV files
 startFilesBadge(); // 🗂 Project files: how many could be cleaned up
 startVarSync(); // variable files (\var{…}, plots) follow theirs
 startPlotDataSync(); // data files of plots follow theirs
+initTrustOriginals(); // originals outside a project: followed once the user allows it (ui/trustOriginals.js)
 initFileDrop((type, props) => insertElement(type, props)); // images and CSV files dropped on the window
 initRecents();
 loadPrefs(); // the interface's saved choices (core/prefs.js)

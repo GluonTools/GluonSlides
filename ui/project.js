@@ -284,7 +284,8 @@ export async function openProjectByPath(path, content) {
                 alert('Could not open project: the app is not ready yet. Please try again.');
                 return;
             }
-            const res = await api.load_project_at(path);
+            // opened by the user: its folder is one the app may read and write in (backend/sandbox.py)
+            const res = await (api.open_project_at ? api.open_project_at(path) : api.load_project_at(path));
             if (!res || !res.success) {
                 alert(`Could not open project: ${res ? res.error : 'Unknown error'}`);
                 return;

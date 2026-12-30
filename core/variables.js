@@ -32,6 +32,7 @@ const live = {};               // inputs moved on the canvas, per slide: { slide
 const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
 import { EVENT, emit, on } from './events.js';
 import { setQueryVariables } from './query.js';
+import { noteUntrusted } from './untrusted.js';
 
 /** The values of the project's variable files, as last read. */
 export function fileValues(p = state) {
@@ -420,6 +421,7 @@ export async function syncVarFiles({ force = false, project: p = state } = {}) {
     try {
         const items = files.map(f => ({ src: f.file, original: f.sync === false ? '' : (f.original || ''), mtime: force ? 0 : ((fileState.get(keyOf(f.file, p)) || {}).mtime || 0) }));
         const res = await api.refresh_vars(p.projectFolder, items);
+        noteUntrusted(p, res && res.untrusted);
         let changed = false;
         (res && res.updated || []).forEach(u => {
             const before = JSON.stringify(fileState.get(keyOf(u.src, p)) || null);

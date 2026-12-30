@@ -93,7 +93,10 @@ async function openPathInSystem(fullPath) {
     if (!fullPath) return;
     const folderPath = fullPath.replace(/[/\\][^/\\]*$/, '');
     const api = pyApi();
-    if (api) {
+    if (api && typeof api.open_containing_folder === 'function') {
+        // only ever a folder (an original's may be outside the project: opening a folder runs nothing)
+        await api.open_containing_folder(state.projectFolder || '', fullPath);
+    } else if (api) {
         await api.open_file_with_system(folderPath);
     } else {
         alert('Folder Path: ' + folderPath);

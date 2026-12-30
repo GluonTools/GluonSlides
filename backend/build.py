@@ -134,7 +134,7 @@ def _handler(api, build, project_path, files=False):
     return Handler
 
 
-def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False, files=False):
+def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False, files=False, trust_originals=False):
     """The project's exported HTML: {success, html, warnings, log} or {success: False, error}.
 
     One file, with every .gl the project links to; `files`: the project's
@@ -151,6 +151,9 @@ def build_html(project_path, browser=None, timeout_s=TIMEOUT_S, verbose=False, f
         return {"success": False, "error": "no Chromium-family browser found (Chrome, Chromium or Edge)"}
 
     api = Api()
+    from . import sandbox
+    sandbox.allow_project_file(project_path)  # the project given: its folder is read (and nothing outside it)
+    sandbox.trust_all_originals(trust_originals)  # else only the originals trusted in the app are followed
     build = _Build()
     server = ThreadingHTTPServer(("127.0.0.1", 0), _handler(api, build, project_path, files))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -189,6 +192,7 @@ def main(argv):
     parser.add_argument("--pdf", action="store_true", help="also write a PDF (vector, printed by the browser)")
     parser.add_argument("--files", action="store_true", help="a folder of files (to put online) instead of one file: this file alone, linking to the others' .html; a site: its pages in one folder, <site>_html next to it (or -o)")
     parser.add_argument("-o", "--output", help="a folder for the results, or the HTML file's path")
+    parser.add_argument("--trust-originals", action="store_true", help="follow every original the project's copies name, also outside its folder (by default only those followed in the app on this computer)")
     parser.add_argument("--browser", help="the Chromium-family browser to use (found by itself otherwise)")
     parser.add_argument("--verbose", action="store_true", help="show the page's messages")
     args = parser.parse_args(argv)
@@ -200,7 +204,7 @@ def main(argv):
     project = Path(args.project).expanduser().resolve()
     out = Path(args.output).expanduser().resolve() if args.output else project.parent
     html_path = out if out.suffix.lower() == ".html" else out / f"{project.stem}.html"
-    res = build_html(str(project), browser=args.browser, verbose=args.verbose, files=args.files)
+    res = build_html(str(project), browser=args.browser, verbose=args.verbose, files=args.files, trust_originals=args.trust_originals)
     if not res["success"]:
         print(f"build failed: {res['error']}", file=sys.stderr)
         for line in res.get("log") or []:
@@ -228,7 +232,7 @@ def main(argv):
         from .pdf_export import print_html_to_pdf
         printed = html_path
         if res.get("bundled", 1) > 1:  # the PDF is of this file alone, not of the files it links to
-            alone = build_html(str(project), browser=args.browser, verbose=args.verbose, files=True)
+            alone = build_html(str(project), browser=args.browser, verbose=args.verbose, files=True, trust_originals=args.trust_originals)
             if not alone["success"]:
                 print(f"PDF failed: {alone['error']}", file=sys.stderr)
                 return 1

@@ -10,6 +10,7 @@
 import { linkedCopies } from './projectLinks.js';
 import { state, pyApi, forEachElementDeep } from './state.js';
 import { EVENT, emit, on } from './events.js';
+import { noteUntrusted } from './untrusted.js';
 
 const cache = new Map();     // `${folder}\u0000${file}` -> { header, rows, total, mtime, error } | 'loading'
 const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
@@ -76,6 +77,8 @@ function usedFiles(p = state) {
         if (el.type === 'choice' && el.source) { if (!files.has(el.source)) files.set(el.source, el.original || ''); return; }
         // a path drawn from a file
         if (el.type === 'path' && el.data) { if (!files.has(el.data)) files.set(el.data, el.original || ''); return; }
+        // a query reading a .csv / .json (its copy in data/)
+        if (el.type === 'query' && /\.(csv|tsv|json)$/i.test(String(el.from || ''))) { if (!files.has(el.from)) files.set(el.from, el.original || ''); return; }
         if (el.type !== 'plot') return;
         for (const m of String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))(?:.*?\boriginal:"([^"]*)")?/gm)) {
             const file = m[1] || m[2] || m[3];
@@ -106,6 +109,7 @@ export async function refreshDataFiles(p = state, { all = false } = {}) {
     busy = true;
     try {
         const res = await api.refresh_plot_data(p.projectFolder, files.map(f => ({ src: f.file, original: f.original, mtime: held(f) ? cache.get(keyOf(f.file, p)).mtime || 0 : 0 })));
+        noteUntrusted(p, res && res.untrusted);
         const updated = (res && res.updated) || [];
         updated.forEach(u => cache.set(keyOf(u.src, p), u.success ? kept(u) : { error: u.error, mtime: -1 }));
         if (updated.length) changed();

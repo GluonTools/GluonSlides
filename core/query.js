@@ -75,6 +75,7 @@ function sourceRecords(from, p) {
     if (/\.(csv|tsv|json)$/i.test(src)) {
         const t = dataTable(src, p);
         if (!t) return { loading: true };
+        if (t.error) return { error: t.error }; // not there, or outside the project's folder (backend/sandbox.py)
         if (t.json !== undefined) {
             const list = Array.isArray(t.json) ? t.json : Array.isArray(t.json && t.json.records) ? t.json.records : null;
             if (!list) return { error: `${src} holds no list of records` };

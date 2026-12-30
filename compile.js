@@ -23,6 +23,7 @@ import { whenDataLoaded } from './core/plotData.js';
 import { installFontFaces, fontExportWarning } from './core/fonts.js';
 import { missingCitationKeys } from './core/citations.js';
 import { getExportHtmlString } from './export/html.js';
+import { takeUntrusted } from './core/untrusted.js';
 
 /** The page's fonts loaded (built-in, the project's, KaTeX's): text is measured as it will show. */
 async function fontsLoaded() {
@@ -108,6 +109,13 @@ async function compileFolder(project, api) {
 const build = window.__gluonBuild;
 if (build) {
     compileProject(build.path, pyApi(), {}, { files: Boolean(build.files) })
-        .then(result => build.post('/__build/result', result))
+        .then(result => {
+            // originals outside the project not followed (backend/sandbox.py): said, the copies used
+            const outside = takeUntrusted();
+            if (outside.length) {
+                result.warnings = [...(result.warnings || []), `not followed, outside the project's folder (open the project in the app and allow them, or build with --trust-originals): ${outside.join(', ')}`];
+            }
+            return build.post('/__build/result', result);
+        })
         .catch(e => build.post('/__build/error', (e && e.stack) || String(e)));
 }

@@ -26,7 +26,7 @@ from unittest import mock
 
 from PIL import Image
 
-from backend import desktop, figures, tables, updates, fonts, pdf_export, presentation, project_io, snap_env, user_settings
+from backend import desktop, figures, tables, updates, fonts, pdf_export, presentation, project_io, snap_env, user_settings, sandbox
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -50,6 +50,12 @@ def a_system_ttf():
 class TempDirTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="gluon-test-")
+        # Settings (trusted originals, prefs) go to a folder of the test's own, never the user's.
+        config = mock.patch.dict(os.environ, {"GLUONSLIDES_CONFIG_DIR": os.path.join(self.tmp, ".config")})
+        config.start()
+        self.addCleanup(config.stop)
+        sandbox.forget_roots()
+        self.addCleanup(sandbox.forget_roots)
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -104,6 +110,7 @@ class ProjectFilesTest(TempDirTest):
         a = self.write("exp_a/results.csv", "x,y\n1,2\n")
         b = self.write("exp_b/results.csv", "x,y\n1,2\n")      # the same content, another original
         c = self.write("elsewhere/renamed.csv", "x,y\n1,2\n")  # the same content, no link
+        sandbox.picked([a, b, c])  # chosen in the panel's dialog
         first = copy_into(self.project, a, "data")
         self.assertEqual(first, "data/results.csv")
         # the same original again: its copy
@@ -125,7 +132,7 @@ class ProjectFilesTest(TempDirTest):
 
     def test_tables_variables_and_plot_data_share_it(self):
         from backend import tables, variables
-        src = self.write("exp/run.csv", "step,loss\n1,0.9\n")
+        src = sandbox.picked([self.write("exp/run.csv", "step,loss\n1,0.9\n")])[0]
         rels = {tables.link_table_file(self.project, src)["relative_path"],
                 tables.link_plot_data(self.project, src)["relative_path"],
                 variables.link_vars_file(self.project, src)["relative_path"]}
@@ -231,11 +238,144 @@ class ShareZipTest(TempDirTest):
         os.makedirs(results)
         Image.new("RGB", (4, 4), "red").save(os.path.join(results, "plot.png"))
         Path(results, "run.csv").write_text("a,b\n1,2\n")
+        # a project received: its originals are followed once the user allows it
+        item = [{"filePath": "figures/plot.png", "originalPath": "../../results/plot.png"}]
+        self.assertEqual(figures.refresh_linked_figures(project, item)["untrusted"], [os.path.join(results, "plot.png")])
+        self.assertFalse(os.path.exists(os.path.join(project, "figures", "plot.png")))
+        sandbox.trust(project, [os.path.join(results, "plot.png"), os.path.join(results, "run.csv")])
         res = figures.refresh_linked_figures(project, [{"filePath": "figures/plot.png", "originalPath": "../../results/plot.png"}])
         self.assertEqual([u["filePath"] for u in res["updated"]], ["figures/plot.png"])
         self.assertTrue(os.path.isfile(os.path.join(project, "figures", "plot.png")))
         tables.refresh_tables(project, [{"src": "data/run.csv", "original": "../../results/run.csv", "mtime": 0}])
         self.assertEqual(Path(project, "data", "run.csv").read_text(), "a,b\n1,2\n")
+
+
+class SandboxTest(TempDirTest):
+    """backend/sandbox.py: only the folders of the projects opened are read and written; files
+    from elsewhere come in as copies of what the user chose; originals followed once trusted."""
+
+    def setUp(self):
+        super().setUp()
+        self.project = os.path.join(self.tmp, "talk")
+        self.outside = os.path.join(self.tmp, "elsewhere")
+        os.makedirs(os.path.join(self.project, "data"))
+        os.makedirs(self.outside)
+        Path(self.project, "talk.gl").write_text(".project {Talk}\n")
+        Path(self.project, "data", "in.csv").write_text("a,b\n1,2\n")
+        self.secret = os.path.join(self.outside, "secret.csv")
+        Path(self.secret).write_text("k,v\npass,123\n")
+
+    def api(self):
+        from backend.api import Api
+        return Api()
+
+    def test_paths_a_project_names(self):
+        self.assertTrue(tables.read_table_file(self.project, "data/in.csv")["success"])
+        for path in (self.secret, "../elsewhere/secret.csv", "data/../../elsewhere/secret.csv"):
+            res = tables.read_table_file(self.project, path)
+            self.assertFalse(res["success"], path)
+            self.assertIn("outside the project", res["error"])
+        self.assertFalse(tables.read_plot_data(self.project, self.secret).get("rows"))
+        self.assertIsNone(figures.load_figure_data_uri(self.project, self.secret).get("data_uri"))
+        # picked in a dialog: shown before it is copied in
+        sandbox.picked([self.secret])
+        self.assertTrue(tables.read_table_file(self.project, self.secret)["success"])
+
+    @unittest.skipIf(os.name == "nt", "symbolic links")
+    def test_symbolic_links(self):
+        os.symlink(self.secret, os.path.join(self.project, "data", "link.csv"))
+        os.symlink(self.outside, os.path.join(self.project, "out"))
+        os.symlink(os.path.join(self.project, "data", "in.csv"), os.path.join(self.project, "alias.csv"))
+        self.assertFalse(tables.read_table_file(self.project, "data/link.csv")["success"])  # points out
+        self.assertFalse(tables.read_table_file(self.project, "out/secret.csv")["success"])
+        self.assertTrue(tables.read_table_file(self.project, "alias.csv")["success"])      # points in
+        sandbox.allow_folder(self.project)
+        self.assertFalse(self.api().load_text_file(os.path.join(self.project, "out"), "secret.csv")["success"])
+
+    def test_copies_only_of_what_the_user_chose(self):
+        from backend.projectfiles import copy_into
+        with self.assertRaises(sandbox.OutsideProject):
+            copy_into(self.project, self.secret, "data")
+        self.assertFalse(tables.link_table_file(self.project, self.secret)["success"])
+        self.assertFalse(os.path.exists(os.path.join(self.project, "data", "secret.csv")))
+        sandbox.picked([self.secret])
+        self.assertEqual(copy_into(self.project, self.secret, "data"), "data/secret.csv")
+        # linked: trusted for this project from now on (another session)
+        sandbox.forget_roots()
+        self.assertTrue(sandbox.is_trusted(self.project, self.secret))
+        self.assertFalse(sandbox.is_trusted(self.outside, os.path.join(self.tmp, "x")))
+
+    def test_originals_followed_once_trusted(self):
+        item = {"src": "data/in.csv", "original": "../elsewhere/secret.csv", "mtime": 0}
+        res = tables.refresh_tables(self.project, [item])
+        self.assertEqual(res["untrusted"], [self.secret])
+        self.assertEqual(Path(self.project, "data", "in.csv").read_text(), "a,b\n1,2\n")  # not copied
+        # an original that isn't on this computer: nothing to ask
+        gone = {"src": "data/in.csv", "original": "/no/such/file.csv", "mtime": 0}
+        self.assertEqual(tables.refresh_tables(self.project, [gone])["untrusted"], [])
+        api = self.api()
+        self.assertFalse(api.trust_originals(self.project, [self.secret])["success"])  # not opened
+        self.assertTrue(api.open_project_at(os.path.join(self.project, "talk.gl"))["success"])
+        self.assertTrue(api.trust_originals(self.project, [self.secret])["success"])
+        res = api.refresh_tables(self.project, [item])
+        self.assertEqual(res["untrusted"], [])
+        self.assertIn("pass", Path(self.project, "data", "in.csv").read_text())
+        # kept in the settings folder (the test's own)
+        self.assertTrue(os.path.isfile(os.path.join(self.tmp, ".config", user_settings.TRUSTED_FILE)))
+
+    def test_api_only_in_projects_opened(self):
+        api = self.api()
+        gl = os.path.join(self.project, "talk.gl")
+        self.assertFalse(api.load_project_at(gl)["success"])          # not opened yet
+        self.assertFalse(api.save_text_file(self.project, "x.txt", "x")["success"])
+        self.assertTrue(api.open_project_at(gl)["success"])
+        self.assertTrue(api.load_project_at(gl)["success"])
+        self.assertTrue(api.save_text_file(os.path.join(self.project, "site-out"), "index.html", "x")["success"])
+        self.assertTrue(api.load_text_file(self.project, "talk.gl")["success"])
+        for folder, name in ((self.outside, "secret.csv"), (self.project, "../elsewhere/secret.csv"), ("/", "etc")):
+            self.assertFalse(api.load_text_file(folder, name)["success"], (folder, name))
+        self.assertFalse(api.save_text_file(self.outside, "x.txt", "x")["success"])
+        self.assertFalse(os.path.exists(os.path.join(self.outside, "x.txt")))
+        self.assertFalse(api.save_project_data(os.path.join(self.outside, "x.gl"), ".project {X}\n")["success"])
+        self.assertFalse(api.list_project_files(self.outside)["success"])
+        self.assertFalse(api.read_table_file(self.outside, "secret.csv")["success"])
+        self.assertFalse(api.print_html_to_pdf(os.path.join(self.outside, "a.html"))["success"])
+
+    def test_what_the_system_may_open(self):
+        api = self.api()
+        sandbox.allow_folder(self.project)
+        script = os.path.join(self.project, "run.sh")
+        Path(script).write_text("echo hi\n")
+        html = os.path.join(self.project, "talk.html")
+        Path(html).write_text("<p>x</p>")
+        with mock.patch.object(project_io, "open_file_with_system", return_value={"success": True}) as opener:
+            self.assertFalse(api.open_file_with_system(script)["success"])        # a program: never
+            self.assertFalse(api.open_file_with_system(self.secret)["success"])   # outside
+            self.assertTrue(api.open_file_with_system(html)["success"])
+            self.assertTrue(api.open_file_with_system(self.project)["success"])   # a folder
+        self.assertEqual([c[0][0] for c in opener.call_args_list], [html, self.project])
+
+    def test_share_zip_copies_only_from_projects_opened(self):
+        api = self.api()
+        sandbox.allow_folder(self.project)
+        out = os.path.join(self.project, "share.zip")
+        files = [{"zip": "data/in.csv", "from": os.path.join(self.project, "data", "in.csv")},
+                 {"zip": "data/secret.csv", "from": self.secret}]
+        with mock.patch.object(dialogs_module(), "ask_save", return_value=out):
+            res = api.save_share_zip(files, {"talk.gl": ".project {Talk}\n"}, [{"zip": "fonts", "from": self.outside}])
+        self.assertTrue(res["success"], res)
+        self.assertEqual(sorted(zipfile.ZipFile(out).namelist()), ["data/in.csv", "talk.gl"])
+        self.assertIn("data/secret.csv", res["missing"])
+
+    def test_imports_only_what_was_chosen(self):
+        res = self.api().import_talk(self.secret, self.tmp, "Stolen")
+        self.assertFalse(res["success"])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "Stolen")))
+
+
+def dialogs_module():
+    from backend import dialogs
+    return dialogs
 
 
 class ContainingFolderTest(TempDirTest):
@@ -254,6 +394,7 @@ class ContainingFolderTest(TempDirTest):
         os.makedirs(outside)
         Path(project, "figures", "a.png").write_bytes(b"x")
         Path(outside, "b.png").write_bytes(b"x")
+        sandbox.allow_folder(project)  # opened
         # a file of the project: its folder, not the file
         self.assertEqual(self.opened(project, "figures/a.png")[1], os.path.join(project, "figures"))
         # an original outside it, relative or absolute: its folder too
@@ -421,6 +562,7 @@ class FiguresTest(TempDirTest):
         project = os.path.join(self.tmp, "project")
         os.makedirs(project)
 
+        sandbox.picked([src])
         first = figures.import_figure(project, src)
         second = figures.import_figure(project, src)
         self.assertTrue(first["success"] and second["success"])
@@ -432,6 +574,7 @@ class FiguresTest(TempDirTest):
         os.makedirs(other_dir)
         other = os.path.join(other_dir, "plot.png")
         Path(other).write_bytes(png_bytes(color="green"))
+        sandbox.picked([other])
         self.assertEqual(figures.import_figure(project, other)["relative_path"], "figures/plot_1.png")
         self.assertEqual(sorted(os.listdir(os.path.join(project, "figures"))), ["plot.png", "plot_1.png"])
 
@@ -474,7 +617,9 @@ class FiguresTest(TempDirTest):
         Path(original).write_bytes(png_bytes("red"))
         project = os.path.join(self.tmp, "project")
         os.makedirs(project)
+        sandbox.picked([original])
         rel = figures.import_figure(project, original)["relative_path"]
+        sandbox.forget_roots()  # another session: followed because linking trusted it
         item = [{"filePath": rel, "originalPath": original}]
 
         self.assertEqual(figures.refresh_linked_figures(project, item)["updated"], [])  # unchanged
@@ -1738,6 +1883,7 @@ class EquationsTest(TempDirTest):
         self.assertFalse(read_figure(self.tmp, dict(el, filePath="figures/plot.pdf"), self.Reader([]))["success"])
         self.assertFalse(read_figure(self.tmp, el, self.Reader([("", float("-inf"))]))["success"])
         from backend.api import Api
+        sandbox.allow_folder(self.tmp)  # the project opened
         with mock.patch("backend.importers.extras.equation_reader", return_value=None):
             self.assertEqual(Api().read_equation(self.tmp, el).get("needs_extra"), "equations")
 
@@ -2776,7 +2922,7 @@ class VariablesTest(TempDirTest):
         from backend.variables import link_vars_file, refresh_vars
         project = os.path.join(self.tmp, "proj")
         os.makedirs(project)
-        src = self.write("summary.json", '{"err": 1}')
+        src = sandbox.picked([self.write("summary.json", '{"err": 1}')])[0]
         res = link_vars_file(project, src)
         self.assertTrue(res["success"], res)
         self.assertEqual((res["relative_path"], res["values"]), ("data/summary.json", {"err": 1}))
@@ -2819,7 +2965,7 @@ class PlotDataTest(TempDirTest):
         from backend.tables import link_plot_data, refresh_plot_data
         project = os.path.join(self.tmp, "proj")
         os.makedirs(project)
-        src = self.write("run.csv", "step,loss\n1,0.9\n")
+        src = sandbox.picked([self.write("run.csv", "step,loss\n1,0.9\n")])[0]
         res = link_plot_data(project, src)
         self.assertEqual((res["relative_path"], res["rows"]), ("data/run.csv", [["1", "0.9"]]))
         item = {"src": res["relative_path"], "original": src, "mtime": res["mtime"]}
@@ -2852,7 +2998,7 @@ class TablesTest(TempDirTest):
         self.assertFalse(tables.read_table_file(self.tmp, big)["success"])  # all of it: too large for a slide
         project = os.path.join(self.tmp, "talk")
         os.makedirs(project)
-        linked = tables.link_table_file(project, big, 20)
+        linked = tables.link_table_file(project, sandbox.picked([big])[0], 20)
         self.assertEqual((len(linked["rows"]), linked["total"]), (20, 50001))
         up = tables.refresh_tables(project, [{"src": linked["relative_path"], "original": big, "mtime": 0, "rows": 5}])["updated"]
         self.assertEqual(len(up[0]["rows"]), 5)
@@ -2862,7 +3008,7 @@ class TablesTest(TempDirTest):
         os.makedirs(project)
         original = os.path.join(self.tmp, "results.csv")
         Path(original).write_text("m,e\nNGD,0.1\n")
-        res = tables.link_table_file(project, original)
+        res = tables.link_table_file(project, sandbox.picked([original])[0])
         self.assertTrue(res["success"], res)
         self.assertEqual((res["relative_path"], res["rows"][1]), ("data/results.csv", ["NGD", "0.1"]))
         item = {"src": res["relative_path"], "original": original, "mtime": res["mtime"]}

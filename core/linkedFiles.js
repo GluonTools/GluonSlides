@@ -9,6 +9,7 @@
 // ============================================================
 
 import { forEachElementDeep } from './state.js';
+import { noteUntrusted } from './untrusted.js';
 
 /** Every element of a project's slides and masters (and macro definitions with `macros`) matching `test`. */
 function elementsOf(p, test, { macros = false } = {}) {
@@ -40,6 +41,7 @@ export async function refreshLinkedFigures(p, api, { force = false } = {}) {
         .map(el => ({ filePath: el.filePath, originalPath: el.originalPath }));
     if (!items.length) return [];
     const res = await api.refresh_linked_figures(p.projectFolder, items);
+    noteUntrusted(p, res && res.untrusted);
     return (res && res.updated) || [];
 }
 
@@ -54,6 +56,7 @@ export async function refreshLinkedTables(p, api, { force = false } = {}) {
     if (!tables.length) return 0;
     const items = tables.map(t => ({ src: t.data.src, original: t.data.original || '', mtime: force ? 0 : (t._mtime || 0), rows: t.data.rows || null }));
     const res = await api.refresh_tables(p.projectFolder, items);
+    noteUntrusted(p, res && res.untrusted);
     let changed = 0;
     ((res && res.updated) || []).forEach(u => {
         tables.filter(t => t.data.src === u.src).forEach(t => {
