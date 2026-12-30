@@ -1,4 +1,4 @@
-## What's new (not released yet)
+## What's new in 0.7.0
 
 **Slides with no positions.** Write a slide as what it says (a title, a text, a figure) with no `x` / `y`: the objects go one under the other in the slide's flow, below the master's title, a text as tall as its words and a picture keeping its proportions; what follows a text moves down when it grows. `.column`, `.row` and `.grid` arrange what is nested under them and are as big as their content, with `gap`, `padding` and `align`; add them from the toolbar's **Flow** menu. The theme sets the flow's margins (`.flow padding:"200 96 64 96" gap:28`). A page's flow makes it as long as its content.
 - **Components that flow:** `.function {talk} flow` has no frame; each `.talk title:… date:…` is as wide as its place and as tall as its parts, and a part using a parameter left empty is hidden. Such lines need no id and no position.
@@ -6,6 +6,7 @@
 - **A CV and a web page from one list:** the start screen's new example writes your jobs, degrees, papers and talks once (`entries.gl`) and shows them twice: a CV as wide as an A4 sheet, and a personal web page, each with its own look. Printed, a page breaks between a query's entries, never through one.
 - **Columns you can drag:** the handles between a row's or a grid's columns change their widths, as with the old text columns; a row's panel sets how many columns it has, a grid's its columns and rows.
 - **Builds, step by step:** a slide that builds up has a step bar over the canvas, a segment per step and *All*, the steps looked at in yellow. ← / → go through the steps and on to the next slide; Shift+click or Ctrl+← / → take a run of steps. The other steps' objects are faint and let clicks through to what is under them, and what you add appears at the step shown. A thumbnail says how many steps its slide has. On a page, the same bar goes through a scroll stepper's steps.
+- **Safer with files from others:** a file someone sends can no longer run code through a container's colours, an included file's name or an object's background (they reached the page unescaped). A component that holds itself, even through another component or a query, no longer stops the whole talk drawing: it says "Component loop". The CV example never writes into a folder that already holds files (a "CV" folder of yours is left alone: it makes "CV 2"). A row's Columns on a master change the master, not the slide. A component placed by the flow that a line is attached to keeps its id, so the line still finds it after saving.
 - Glue is now a fixed container (`.column … size:fixed`); `.glue` lines are still read. A file using them is saved as format edition 5, which 0.6.5 can't open; other files open there as before.
 
 ## What's new in 0.6.5
