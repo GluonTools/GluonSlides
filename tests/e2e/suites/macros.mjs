@@ -256,6 +256,20 @@ check('…typed in its field: written on the instance\'s line', after[1] === '.t
 const fill2 = await page.$$eval('#slide-canvas .element-macro .shape-fill', ns => ns.map(n => n.style.backgroundColor)[1]);
 check('…and drawn', fill2 === 'rgb(220, 252, 231)', fill2);
 
+// a colour written with # in macros.tex (#1d4ed8: its 1 is not the parameter #1)
+const hexMacro = await page.evaluate(async () => {
+    const { parseTexMacros } = await import('/core/state.js');
+    const macros = parseTexMacros('\\newcommand{\\cblue}[1]{\\textcolor{#1d4ed8}{#1}}\n\\newcommand{\\cred}[1]{{\\color{#1e2}#1}}');
+    const html = window.katex.renderToString('\\cblue{x} + \\cred{y}', { macros, throwOnError: false });
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    document.body.appendChild(div);
+    const colours = [...div.querySelectorAll('.mord')].filter(n => /^[xy]$/.test(n.textContent)).map(n => getComputedStyle(n).color);
+    div.remove();
+    return { colours, error: /katex-error/.test(html), text: div.textContent };
+});
+check('a macro colouring with #1d4ed8 (a digit first): the colour, not the parameter', !hexMacro.error && hexMacro.colours.includes('rgb(29, 78, 216)') && hexMacro.colours.includes('rgb(17, 238, 34)') && !/d4ed8|e2/.test(hexMacro.text), JSON.stringify(hexMacro));
+
 console.log(out.join('\n'));
 console.log('--- errors ---\n' + (errors.join('\n') || '(none)'));
 await browser.close();

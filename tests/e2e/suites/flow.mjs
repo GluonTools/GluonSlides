@@ -104,6 +104,20 @@ const menu = await app(async () => {
 });
 check('right-click on a free object: Hang from the slide\'s flow, from the containers', menu.includes("Hang from the slide's flow") && menu.includes('Hang from glue 10'), menu);
 
+// many containers: one "Hang from…" entry, their list in a menu of its own (the menu stays short)
+const box30 = await app(() => { const r = document.querySelector('#slide-canvas [data-element-id="30"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+await page.mouse.click(box30.x, box30.y, { button: 'right' });
+await page.waitForTimeout(150);
+const shown = await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()));
+check('right-click with more than 3 containers: one "Hang from…" entry, Go to Gluon file still there', shown.filter(t => /Hang from/.test(t)).length === 1 && shown.some(t => /Hang from… \(\d+ containers\)/.test(t)) && shown.some(t => /Go to Gluon file/.test(t)), shown);
+await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].find(b => /Hang from…/.test(b.textContent)).click());
+await page.waitForTimeout(150);
+const sub = await app(() => ({ heading: document.querySelector('#gl-context-menu.open .gl-menu-heading')?.textContent, items: [...document.querySelectorAll('#gl-context-menu.open button')].map(b => b.textContent.trim()), scroll: document.getElementById('gl-context-menu').classList.contains('scroll') }));
+check('…it opens the containers\' list (scrolled when long)', sub.heading === 'Hang from' && sub.items.length === menu.length && sub.items.some(t => /glue 10/.test(t)) && sub.scroll, sub);
+await app(() => [...document.querySelectorAll('#gl-context-menu.open button')].find(b => /glue 10/.test(b.textContent)).click());
+await page.waitForTimeout(200);
+check('…one chosen: it hangs from it', (await els())[30].on === '10', (await els())[30]);
+
 // ---------- .flow in the theme; old .glue lines ----------
 await load(`.project {F} type:slides glversion:5 width:1920 height:1080
 .flow padding:"100 50" gap:10 align:center

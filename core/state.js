@@ -196,7 +196,12 @@ export function findElementPath(slide, id) {
 // ---------- LaTeX macros ----------
 
 // A # not followed by a digit or another # is a colour's (\color{#ff0000}), not a parameter: doubled for KaTeX
-const literalHashes = (body) => body.replace(/##|#(?![1-9])/g, '##');
+// A # in a macro's body is a parameter's (#1); a literal one is written ##. A colour written with
+// a # (\color{#1d4ed8}, \textcolor{#0a0}{…}) is a colour even when its first digit could be a
+// parameter's: a whole {#hex} of 3, 4, 6 or 8 digits ({#1} stays the parameter).
+const literalHashes = (body) => body
+    .replace(/\{#((?:[0-9a-fA-F]{3}){1,2}|[0-9a-fA-F]{4}|[0-9a-fA-F]{8})\}/g, '{##$1}')
+    .replace(/##|#(?![1-9])/g, '##');
 
 export function parseTexMacros(texText) {
     const macros = {};
