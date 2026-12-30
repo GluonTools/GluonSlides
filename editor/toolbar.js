@@ -14,7 +14,7 @@ import { DEFAULT_DOC_TYPE } from '../core/gl/doctypes.js';
 const CATEGORIES = [
     // Text box, columns and tables. A split button: one click adds a text
     // box, its ▾ lists the rest.
-    { id: 'text', label: 'Text', icon: '📝', split: true, order: ['text', 'columns', 'table'] },
+    { id: 'text', label: 'Text', icon: '📝', split: true, order: ['text', 'glue', 'table'] }, // columns: a row of columns (glue's variants)
     { id: 'fields', label: 'Fields', icon: '#', menu: true }, // slide number, footer, date...
     { id: 'shapes', label: 'Shapes', icon: '⬛' },
     { id: 'lines', label: 'Lines & curves', icon: '〰️' },
@@ -23,7 +23,7 @@ const CATEGORIES = [
     { id: 'interactive', label: 'Interactive', icon: '🎚️', menu: true,  // what sets variables
         order: ['slider', 'checkbox', 'numberbox', 'textbox', 'choice', 'button', 'animation', 'stepper', 'colorkey'] },
     { id: 'macros', label: 'Components', icon: '🧩', menu: true }, // always a dropdown
-    { id: 'glue', label: 'Glue', icon: '⫶', menu: true }, // boxes and lines that arrange what hangs from them (core/layouts.js)
+    { id: 'glue', label: 'Flow', icon: '⫶', menu: true }, // columns, rows, grids arranging what hangs from them (core/layouts.js, docs/flow.md)
 ];
 
 /** Toolbar entries ({ type, variant, label, icon }) grouped by category id. */

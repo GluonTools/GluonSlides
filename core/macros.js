@@ -22,10 +22,11 @@ import { ElementRegistry } from './registry.js';
 import { parseGlLibrary, serializeGlLibrary, parseGlParams, encodeGlParamValue } from './gl/glformat.js';
 import { BLOCK_RE, splitVersionBlocks, versionBlockLines, escapeBlockLike, pruneBlocks } from './gl/versions.js';
 import { setLibraryTheme, clearLibraryThemes, libraryTheme } from './theme.js';
-import { USER_LAYOUTS, getUserLayouts, setUserLayouts } from './layouts.js';
+import { USER_LAYOUTS, getUserLayouts, setUserLayouts, setComponentResolver, layoutComponent } from './layouts.js';
 import { builtinMacro, builtinMacroNames } from './builtinMacros.js';
 import { backdropTone } from './backdrop.js';
 import { substituteParams } from './inlineCalls.js';
+import { queryParts, readRecords } from './query.js';
 
 export const DEFAULT_LIBRARY = 'macros.gl';
 export const MACRO_NAME_RE = /^[A-Za-z][\w-]*$/;
@@ -162,7 +163,7 @@ export function withinMacro(ref, fn) {
  * instance's overrides applied, plus its extra elements.
  * Returns { macro, children, missingTargets, error }.
  */
-export function resolveInstance(inst, p = state) {
+export function resolveInstance(inst, p = state, { laidOut = true } = {}) {
     const macro = getMacro(inst.ref, p);
     if (!macro) return { macro: null, children: [], missingTargets: [], error: `Unknown component "${inst.ref}"` };
     if (drawing.includes(inst.ref)) {
@@ -173,6 +174,9 @@ export function resolveInstance(inst, p = state) {
     // its parameters (.function {card} … title color=#e0f2fe:): the instance's values in place of
     // .title, bg:.color… in its elements' texts and settings
     const values = instanceValues(macro, inst);
+    // a part whose words, link or settings use a parameter left empty is hidden (no slides: no "Slides" button)
+    const empty = Object.keys(values).filter(k => values[k] === '' || values[k] === undefined || values[k] === null);
+    if (empty.length) walk(children, (c) => { if (usesEmpty(c, empty)) c._hidden = true; });
     if (Object.keys(values).length) walk(children, (c) => fillParams(c, values));
     // Remember which definition element each top-level child came from
     // (used when editing an instance on the canvas).
@@ -204,7 +208,13 @@ export function resolveInstance(inst, p = state) {
             }
         }
     }
-    const shown = [...dropHidden(children), ...structuredClone(inst.extras || [])];
+    let shown = [...dropHidden(children), ...structuredClone(inst.extras || [])];
+    // a component that flows (docs/flow.md): its parts laid out for the instance's width (unless asked not to)
+    let flowHeight = null;
+    if (macro.flow && laidOut) {
+        flowHeight = layoutComponent(macro, shown, Number(inst.width) || 600, p);
+        shown = shown.filter(c => !c._skip);
+    }
     // pictures in two versions (a figure's fileDark): the background behind the instance chooses, for all its parts (core/backdrop.js)
     let twoTone = false;
     walk(shown, c => { if (c.fileDark) twoTone = true; });
@@ -217,8 +227,34 @@ export function resolveInstance(inst, p = state) {
         children: shown,
         missingTargets,
         error: null,
+        ...(flowHeight !== null ? { flowHeight } : {}),
     };
 }
+
+/** Does part `el` use one of the parameters `names` (.name in its words or settings)? */
+function usesEmpty(el, names) {
+    const marks = Object.fromEntries(names.map(n => [n, '\u0000']));
+    const look = (v) => (typeof v === 'string' ? substituteParams(v, marks).includes('\u0000')
+        : Array.isArray(v) ? v.some(look) : v && typeof v === 'object' ? Object.values(v).some(look) : false);
+    return Object.entries(el).some(([k, v]) => !['type', 'name', 'children', 'on'].includes(k) && !k.startsWith('_') && look(v));
+}
+
+/**
+ * What query `el` shows (core/query.js), as resolveInstance gives an
+ * instance's parts: { macro, children, error, flowHeight }, laid out for its width.
+ */
+export function resolveQuery(el, p = state, { laidOut = true } = {}) {
+    const r = queryParts(el, p, getMacro);
+    if (!r.children.length) r.macro.minHeight = 40; // room for what it says (nothing found, an error)
+    if (laidOut && !r.error) {
+        r.flowHeight = layoutComponent(r.macro, r.children, Number(el.width) || 600, p);
+        r.children = r.children.filter(c => !c._skip);
+    }
+    return r;
+}
+
+// the layout measures flowing instances (and queries) through this (core/layouts.js)
+setComponentResolver((inst, p) => (inst.type === 'query' ? resolveQuery(inst, p, { laidOut: false }) : resolveInstance(inst, p, { laidOut: false })));
 
 /** Gives every unnamed element in `elements` a unique name (for overrides). */
 export function nameElements(elements) {
@@ -514,6 +550,51 @@ export async function loadImportedLibraries(p = state) {
             console.error(`Could not read ${file}: ${e.message}`);
         }
     }
+    await loadIncludedRecords(p);
+}
+
+/** Reads the files of records the project includes (.include {entries.gl}) into p._records (core/query.js). */
+export async function loadIncludedRecords(p = state) {
+    const api = pyApi();
+    const records = [];
+    for (const file of p.includes || []) {
+        if (!api || !p.projectFolder) break;
+        let res = null;
+        try {
+            res = await api.load_text_file(p.projectFolder, file);
+        } catch (e) {
+            res = null;
+        }
+        if (!res || !res.success) {
+            console.warn(`Included file not found: ${file}`);
+            continue;
+        }
+        const texts = p._includedTexts || (p._includedTexts = {});
+        texts[file] = res.content; // as written (its comments kept: the source view edits it so)
+        (p._includedSaved || (p._includedSaved = {}))[file] = res.content;
+        try {
+            records.push(...readRecords(res.content, file));
+        } catch (e) {
+            console.error(`Could not read ${file}: ${e.message}`);
+        }
+    }
+    p._records = records;
+}
+
+/** The text of included file `file` (as read, or as edited in the source view). */
+export function includedText(file, p = state) {
+    return ((p._includedTexts || {})[file]) ?? '';
+}
+
+/**
+ * Included file `file`'s text replaced by `text` (the source view's Apply):
+ * its records read again (throws, changing nothing, when a line doesn't read).
+ * Saved with the project (saveChangedLibraries).
+ */
+export function applyIncludedText(file, text, p = state) {
+    const fresh = readRecords(text, file);
+    (p._includedTexts || (p._includedTexts = {}))[file] = text;
+    p._records = [...(p._records || []).filter(r => r.source !== file), ...fresh];
 }
 
 /** Writes library files whose macros changed since the last load/save. */
@@ -527,6 +608,14 @@ export async function saveChangedLibraries() {
         ...(state.layouts || []).map(l => l.source),
         ...Object.keys(loaded).filter(f => loaded[f] !== null),
     ].filter(f => f && f !== 'project'));
+    // included files edited in the source view (their text as written)
+    const saved = state._includedSaved || (state._includedSaved = {});
+    for (const [file, text] of Object.entries(state._includedTexts || {})) {
+        if (!(state.includes || []).includes(file) || saved[file] === text) continue;
+        const res = await api.save_text_file(state.projectFolder, file, text);
+        if (res && res.success) saved[file] = text;
+        else console.error(`Could not save ${file}:`, res && res.error);
+    }
     for (const file of files) {
         const text = libraryText(file);
         if (loaded[file] === text) continue;

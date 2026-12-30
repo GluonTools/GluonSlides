@@ -19,8 +19,9 @@
 // skip:"step" leaves some out (a plot's x column, say).
 // ============================================================
 
-import { state, pyApi } from '../../core/state.js';
-import { dataTable, linkDataFile } from '../../core/plotData.js';
+import { state } from '../../core/state.js';
+import { dataTable } from '../../core/plotData.js';
+import { pickDataFile } from '../dataFile.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { CheckboxLang, NumberboxLang, TextboxLang, ChoiceLang } from './inputs.lang.js';
 import { CheckboxRender, NumberboxRender, TextboxRender, ChoiceRender } from './inputs.render.js';
@@ -30,7 +31,6 @@ import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, choiceOptions, fileOptions } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 import { session, activeElements } from '../../editor-core/session.js';
-import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
@@ -179,12 +179,8 @@ function initChoicePanel() {
             el.options = choiceOptions(el).join(', '); // the options it had, now written
             delete el.source; delete el.use; delete el.original;
         } else {
-            const api = pyApi();
-            if (!api || typeof api.select_vars_file !== 'function') { flashSaveIndicator('Files need the app'); return; }
-            const picked = await api.select_vars_file();
-            if (!picked || !picked.success || !picked.path) return;
-            const res = await linkDataFile(picked.path);
-            if (!res || !res.success) { flashSaveIndicator((res && res.error) || 'The file could not be read'); return; }
+            const res = await pickDataFile({ dialog: 'vars' });
+            if (!res) return;
             el.source = res.relative_path;
             el.original = res.original;
             delete el.use;

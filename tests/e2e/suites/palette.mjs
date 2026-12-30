@@ -57,7 +57,7 @@ await page.keyboard.press('Escape');
 
 // what it finds
 let l = await list('grid');
-check('"grid": the tables to add first', /^Add: Table/.test(l[0]), JSON.stringify(l));
+check('"grid": a grid (Flow), then the tables to add', /^Add: Grid/.test(l[0]) && /^Add: Table/.test(l[1]), JSON.stringify(l));
 l = await list('how lang');
 check('"how …": only the tours ("how lang": Languages and translations)', JSON.stringify(l) === '["Show me how: Languages and translations"]', JSON.stringify(l));
 l = await list('present');
@@ -98,7 +98,7 @@ check('Enter on a slide: goes there', w.slide === 'Builds', JSON.stringify(w));
 const before = w.count;
 await pick('two col', 'Two columns');
 w = await where();
-check('Enter on an object to add: added and selected, as from the toolbar', w.type === 'columns' && w.count === before + 1, JSON.stringify(w));
+check('Enter on an object to add: added and selected, as from the toolbar (two columns: a row, its two columns and their texts)', w.type === 'glue' && w.count === before + 5, JSON.stringify(w));
 await app(async () => (await import('/editor-core/history.js')).undo && (await import('/editor-core/history.js')).undo());
 await pick('Model', 'Model');
 w = await where();

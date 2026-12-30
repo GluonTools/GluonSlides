@@ -39,6 +39,8 @@ import { ButtonLang } from './button/button.lang.js';
 import { ButtonRender } from './button/button.render.js';
 import { StepperLang } from './stepper/stepper.lang.js';
 import { StepperRender } from './stepper/stepper.render.js';
+import { QueryLang } from './query/query.lang.js';
+import { QueryRender } from './query/query.render.js';
 
 [
     [TextLang, TextRender], [ColumnsLang, ColumnsRender], [TableLang, TableRender],
@@ -47,5 +49,5 @@ import { StepperRender } from './stepper/stepper.render.js';
     [SliderLang, SliderRender], [CheckboxLang, CheckboxRender], [NumberboxLang, NumberboxRender],
     [TextboxLang, TextboxRender], [ChoiceLang, ChoiceRender], [AnimationLang, AnimationRender],
     [ColorkeyLang, ColorkeyRender], [GlueLang, GlueRender], [ButtonLang, ButtonRender],
-    [StepperLang, StepperRender],
+    [StepperLang, StepperRender], [QueryLang, QueryRender],
 ].forEach(([lang, render]) => ElementRegistry.registerDrawing({ lang, ...render }));

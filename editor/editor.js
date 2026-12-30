@@ -12,13 +12,16 @@ import { updateAllConnectors } from '../core/connectors.js';
 import { state, allocateElementId, applyDocumentSize } from '../core/state.js';
 import { ElementRegistry } from '../core/registry.js';
 import { applyFormulas } from '../core/bindings.js';
-import { freeByHand, showLayoutGlues, hangNew } from './layoutEditing.js';
+import { freeByHand, showLayoutGlues, hangNew, hangAdded, hangDrawn, keepSizeOnHang } from './layoutEditing.js';
+import { glueRef } from '../core/gl/glue.js';
+import { isFlow, setOwnSize } from '../core/gl/glue.js';
 import { applyCommonBoxStyles, buildStaticElement } from '../core/render.js';
 import { gridSteps, snapToGridPoint } from '../core/geometry.js';
 import { isLocked } from '../core/arrange.js';
 import { beginCitationPass } from '../core/citations.js';
 import { invalidateNumbering } from '../core/fields.js';
 import { initMarqueeSelection } from './marquee.js';
+import { renderStepBar, stepForNew } from './stepView.js';
 import './formatBar.js'; // bold / colour / highlight over selected words while editing text
 import './textAutocomplete.js'; // \ and \cite{ suggestions while typing on the canvas
 import './addHere.js'; // right-click → Add here: an object where the click was
@@ -174,7 +177,7 @@ export function insertElement(type, props) {
  * glue: `layout` (the slot under it, a pasted picture's), `hangAt` (the
  * glue at that point, if any).
  */
-function insertNewElement(def, variantId, props, { layout = false, centre = null, corner = null, cascade = false, hangAt = null } = {}) {
+function insertNewElement(def, variantId, props, { layout = false, centre = null, corner = null, cascade = false, hangAt = null, drawn = false } = {}) {
     const variant = variantId && Array.isArray(def.variants)
         ? def.variants.find(v => v.id === variantId)
         : null;
@@ -211,12 +214,38 @@ function insertNewElement(def, variantId, props, { layout = false, centre = null
             el.on = hang.on;
             if (hang.after && elements.includes(hang.after)) at = elements.indexOf(hang.after) + 1;
         }
+    } else if (!(variant && variant.placed)) {
+        // into the container of what is selected, the container selected, the slide's flow
+        // (docs/flow.md); drawn: the container it was drawn in
+        const sel = elements[session.selectedElementIndex];
+        const hang = drawn ? (el.type === 'path' ? null : hangDrawn(el)) : hangAdded(el, sel || null);
+        if (hang) {
+            el.on = hang.on;
+            if (drawn && el.type === 'glue') { delete el.ownSize; if (isFlow(el)) setOwnSize(el, 'width'); }
+            else if (!drawn) keepSizeOnHang(el);
+            if (hang.after && elements.includes(hang.after)) at = elements.indexOf(hang.after) + 1;
+        }
     }
     delete el._dropped;
+    stepForNew(el); // at the step looked at (editor/stepView.js)
     elements.splice(at, 0, el);
+    // what a variant brings with it (a row's columns and their texts): hanging from it, after it
+    if (variant && typeof variant.children === 'function') elements.splice(at + 1, 0, ...childElements(variant.children(), el));
     setSelectedElementIndices([at], at);
     setSelectedSlideIndices([session.currentSlideIndex]);
     commit({ redraw: 'all' });
+    return el;
+}
+
+/** Elements from specs ({ type, …settings, children }), each hanging from `parent`, depth first. */
+function childElements(specs, parent) {
+    return (specs || []).flatMap(({ children, ...spec }) => {
+        const def = ElementRegistry.get(spec.type);
+        if (!def) return [];
+        const node = { ...withoutStyle(spec.type, def.defaults({})), ...spec, id: allocateElementId(), on: glueRef(parent) };
+        if (node.type === 'text' && node.textAlign === undefined) node.textAlign = lastTextAlign || 'left';
+        return [node, ...childElements(children, node)];
+    });
 }
 
 export function moveSelectedElementsByArrow(key, altKey = false) {
@@ -312,6 +341,7 @@ export function renderCanvas() {
     updateAllConnectors(); // a moved / turned shape: its lines follow
     watchSizes();
     pageHook('beforeCanvas');
+    renderStepBar(); // the toolbar's step bar (editor/stepView.js)
     const canvas = document.getElementById('slide-canvas');
     canvas.innerHTML = '';
 
@@ -466,9 +496,8 @@ initDrawingTools({
     workspace: document.getElementById('workspace-area'),
     getContainer: activeContainer,
     onCreate(type, variantId, props) {
-        insertNewElement(ElementRegistry.get(type), variantId, props);
+        const made = insertNewElement(ElementRegistry.get(type), variantId, props, { drawn: true });
         const elements = activeElements();
-        const made = elements[elements.length - 1];
         if (made && made.type === 'path') {
             attachDrawnLine(made, elements);
             renderEditor();

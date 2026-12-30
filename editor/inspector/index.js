@@ -15,8 +15,9 @@
 // ============================================================
 
 import { builtinMacro } from '../../core/builtinMacros.js';
+import { escapeHtml } from '../../core/draw.js';
 import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady, pyApi } from '../../core/state.js';
-import { looksLikeGl, shortElementTypes } from '../../core/gl/glformat.js';
+import { looksLikeGl, elementDirectiveWords } from '../../core/gl/glformat.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
 import {
@@ -34,7 +35,9 @@ import './providers/index.js'; // what the code editor knows of the project
 import { docTypeDirectives, docTypeBodyDirectives } from '../../core/gl/doctypes.js';
 import { findGlTargetLine, findTargetAtLine, formatTargetLabel, parseIdValue } from './glNavigation.js';
 import { openMenu } from './contextMenu.js';
-import { pathAt, insideProject } from './pathAt.js';
+import { pathAt, insideProject } from '../../code-editor/pathAt.js';
+import { directiveAt } from '../../ui/glDocs.js';
+import { openGlHelp, closeGlHelp } from '../../ui/glHelp.js';
 import {
     getSettings,
     loadSettings,
@@ -47,7 +50,7 @@ import {
 } from './settings.js';
 import { initContextMenu } from './contextMenu.js';
 import { goToVariable } from '../../ui/goToVariable.js';
-import { libraryFiles, libraryText, applyLibraryText, loadImportedLibraries } from '../../core/macros.js';
+import { libraryFiles, libraryText, applyLibraryText, loadImportedLibraries, includedText, applyIncludedText } from '../../core/macros.js';
 import { EVENT, emit, on } from '../../core/events.js';
 
 const DRAWER_ID = 'gl-inspector-drawer';
@@ -69,7 +72,8 @@ let currentTarget = {};      // { slideId, elementId } the view is centred on
 let isOpen = false;
 let isFocused = false;
 let hasUnappliedDraft = false;
-let activeFile = 'project'; // 'project' or a macro library file such as macros.gl
+let activeFile = 'project'; // 'project', a macro library file such as macros.gl, or an included file of entries (entries.gl)
+const isIncluded = (file) => (state.includes || []).includes(file);
 let syncedText = '';         // text as last loaded from / applied to state
 let isApplying = false;      // inspector -> state in progress
 let isNavigating = false;    // caret -> canvas selection in progress
@@ -167,7 +171,7 @@ function buildDrawer() {
     document.body.appendChild(drawer);
 
     // the document types' own directives (.slide, .master…) coloured as directives
-    setElementDirectives(shortElementTypes());
+    setElementDirectives(elementDirectiveWords());
     setDocumentDirectives(docTypeDirectives(), docTypeBodyDirectives());
     editor = createGlCodeEditor(drawer.querySelector('.gl-code-editor'), {
         tabSize: getSettings().tabSize,
@@ -182,15 +186,17 @@ function buildDrawer() {
         },
         // right-click: a file path there (Open file, Open containing folder), this file's folder
         onContextMenu: (where, e) => {
-            const entries = fileMenu(where);
+            const help = helpEntry(where);
+            const files = fileMenu(where);
+            const entries = help ? [help, ...(files.length ? ['-', ...files] : [])] : files;
             if (!entries.length) return; // the browser's own menu
             e.preventDefault();
             openMenu({ x: e.clientX, y: e.clientY }, entries);
         },
         // Ctrl+click (the providers say on what): a variable, a macro, a layout, a function, a text style or an imported file: its definition
-        onDefinition: (ref) => {
+        onDefinition: (ref, e) => {
             if (ref.kind === 'variable') return goToVariable(ref.name);
-            setTimeout(() => goToDefinition(ref));
+            setTimeout(() => goToDefinition(ref, e));
             return true;
         },
     });
@@ -331,6 +337,7 @@ function reportError(badge, message, silentOnError) {
 /** Parses `glText` and, if valid, replaces the project in state with it. */
 export async function applyInspectorText(glText, { silentOnError = true } = {}) {
     const raw = String(glText ?? '');
+    if (isIncluded(activeFile)) return applyIncluded(raw, silentOnError);
     if (activeFile !== 'project') return applyLibrary(raw, silentOnError);
     return applyProjectText(raw, { silentOnError });
 }
@@ -390,10 +397,31 @@ async function applyLibrary(raw, silentOnError) {
     }
 }
 
+/** Applies the text of an included file's tab (its entries: every query redrawn; saved with the project). */
+async function applyIncluded(raw, silentOnError) {
+    try {
+        applyIncludedText(activeFile, raw);
+    } catch (err) {
+        return reportError('Parse Error', err.message, silentOnError);
+    }
+    isApplying = true;
+    try {
+        hasUnappliedDraft = false;
+        syncedText = raw;
+        session.isDirty = true; // written with the project
+        commit({ redraw: 'all' });
+        setBadge(isFocused ? 'listening' : 'synced', isFocused ? 'Editor Listening' : 'Synced');
+        setStatus(`Applied ${activeFile} — the queries show the entries as they are now (saved with the project)`);
+        return true;
+    } finally {
+        isApplying = false;
+    }
+}
+
 // ---------- File tabs ----------
 
 function renderTabs() {
-    const files = ['project', ...libraryFiles()];
+    const files = [...new Set(['project', ...libraryFiles(), ...(state.includes || [])])];
     if (!files.includes(activeFile)) activeFile = 'project';
     const tabs = drawer.querySelector('.gl-inspector-tabs');
     // Rebuild only when the file list changes: replacing the buttons
@@ -403,7 +431,7 @@ function renderTabs() {
     if (tabs.dataset.files !== key) {
         tabs.dataset.files = key;
         tabs.innerHTML = key === '' ? '' : files.map(f => `
-            <button type="button" role="tab" data-file="${f}">${f === 'project' ? 'Project' : f === '~/layouts.gl' ? 'My layouts (all projects)' : f}</button>`).join('');
+            <button type="button" role="tab" data-file="${escapeHtml(f)}">${f === 'project' ? 'Project' : f === '~/layouts.gl' ? 'My layouts (all projects)' : escapeHtml(f)}</button>`).join('');
     }
     tabs.querySelectorAll('[data-file]').forEach(b => b.classList.toggle('active', b.dataset.file === activeFile));
 }
@@ -431,6 +459,15 @@ function refreshFromState({ force = false, jump = false } = {}) {
     if (!force && (isFocused || hasUnappliedDraft)) return;
 
     renderTabs();
+    if (isIncluded(activeFile)) {
+        const text = includedText(activeFile);
+        editor.setValue(text);
+        syncedText = text;
+        hasUnappliedDraft = false;
+        setBadge('synced', 'Editor Sync');
+        setStatus(`${activeFile} — entries (.talk title:… date:…), drawn by the queries of the pages that include it`);
+        return;
+    }
     if (activeFile !== 'project') {
         const text = libraryText(activeFile);
         editor.setValue(text);
@@ -471,12 +508,8 @@ function fileMenu({ ch, text }) {
     const folder = state.projectFolder;
     if (!api || !folder || typeof api.open_containing_folder !== 'function') return [];
     const failed = (res) => { if (!res || !res.success) flashSaveIndicator((res && res.error) || 'Could not open it'); };
-    const entries = [];
     const path = pathAt(text, ch);
-    if (path) {
-        if (insideProject(path)) entries.push({ icon: '↗', label: `Open ${path}`, run: async () => failed(await api.open_project_file(folder, path)) });
-        entries.push({ icon: '📁', label: `Open the folder of ${path}`, run: async () => failed(await api.open_containing_folder(folder, path)) });
-    }
+    const entries = path ? pathEntries(path, text) : [];
     // the file shown: the project's .gl, or a library of it (the user's layouts live in the settings folder: not offered)
     const shown = activeFile === 'project' ? null : activeFile;
     if (!shown || !shown.startsWith('~')) {
@@ -508,7 +541,15 @@ export async function openLibraryFile(file) {
     const { USER_LAYOUTS, defaultLayoutsText, getUserLayouts } = await import('../../core/layouts.js');
     const isUser = file === USER_LAYOUTS;
     if (isUser) state._userLayoutsOpen = true; // a tab for it from now on (not an import of the project)
-    else if (!(state.imports || []).includes(file)) {
+    else if (isIncluded(file)) {
+        // a file of entries (.include): its own tab, its text as written
+        if (!isOpen) openGlInspector({});
+        hasUnappliedDraft = false;
+        activeFile = file;
+        refreshFromState({ force: true });
+        setStatus(`${file} — entries: edit, then Apply (saved with the project)`);
+        return;
+    } else if (!(state.imports || []).includes(file)) {
         state.imports = [...(state.imports || []), file];
         await loadImportedLibraries();
         commit();
@@ -547,8 +588,74 @@ export function openMacroDefinition(name) {
     }
 }
 
-/** Ctrl+click on a name that is defined elsewhere (glNavigation.js definitionRefAt). */
-function goToDefinition(ref) {
+/**
+ * ❓ Help: .query — the directive of the line right-clicked, its section of the format's
+ * documentation (ui/glHelp.js), with the parameter under the cursor; the directive a layer or
+ * a part is under (a plot's .line, a table's .data) when the line's own has no section.
+ */
+function helpEntry({ line, ch, text }) {
+    const at = directiveAt(text, ch);
+    if (!at) return null;
+    const lines = editor ? editor.getValue().split('\n') : [];
+    const indent = (l) => l.match(/^\s*/)[0].length;
+    let parent = '';
+    for (let i = line - 1; i >= 0 && indent(text) > 0; i--) {
+        if (indent(lines[i]) < indent(text) && /^\s*\./.test(lines[i])) { parent = (directiveAt(lines[i], 0) || {}).name || ''; break; }
+    }
+    const name = at.name.replace(/^macro\./, '');
+    const instance = at.name.startsWith('macro.') || Boolean(state.macros && state.macros[name]) || Boolean(builtinMacro(name));
+    return {
+        icon: '❓',
+        label: `Help: .${at.name}${at.param ? ` — ${at.param}:` : ''}`,
+        run: () => openGlHelp({ name, parent, param: at.param, instance }),
+    };
+}
+
+/**
+ * What can be done with file `path` written on line `text`: open it (a file of the project
+ * only: a path written in a shared file may name anything), open its folder, and, a copy
+ * following an original (original:, originalPath: on the line), the original's folder.
+ */
+function pathEntries(path, text = '') {
+    const api = pyApi();
+    const folder = state.projectFolder;
+    if (!api || !folder || typeof api.open_containing_folder !== 'function') return [];
+    const failed = (res) => { if (!res || !res.success) flashSaveIndicator((res && res.error) || 'Could not open it'); };
+    const entries = [];
+    if (insideProject(path)) entries.push({ icon: '↗', label: `Open ${path}`, run: async () => failed(await api.open_project_file(folder, path)) });
+    entries.push({ icon: '📁', label: `Open the folder of ${path}`, run: async () => failed(await api.open_containing_folder(folder, path)) });
+    const orig = String(text).match(/(?:^|\s)(?:original|originalPath):("(?:[^"\\]|\\.)*"|\S+)/);
+    const original = orig ? orig[1].replace(/^"|"$/g, '') : '';
+    if (original && original !== path) {
+        entries.push({ icon: '📂', label: `Open the folder of its original (${original.split(/[\\/]/).pop()})`, run: async () => failed(await api.open_containing_folder(folder, original)) });
+    }
+    return entries;
+}
+
+/** Ctrl+click on a query's from:talk / as:talk: the component drawing them, else the entries in their file. */
+async function openRecordKind(name) {
+    if (state.macros && state.macros[name]) { openMacroDefinition(name); return; }
+    const rec = (state._records || []).find(r => r.kind === name);
+    if (rec && rec.source) {
+        await openLibraryFile(rec.source);
+        const idx = editor.getValue().split('\n').findIndex(l => l.startsWith(`.${name}`) && /[\s]|$/.test(l.charAt(name.length + 1)));
+        if (idx >= 0) editor.jumpToLine(idx);
+        setStatus(`No component called ${name}: its entries, in ${rec.source} (drawn as a list)`);
+        return;
+    }
+    flashSaveIndicator(builtinMacro(name) ? `${name} comes with the app` : `No component and no entries called ${name} (is its file included?)`);
+}
+
+/** Ctrl+click on a name that is defined elsewhere (glNavigation.js definitionRefAt); `e`: the click (a menu opens there). */
+function goToDefinition(ref, e) {
+    if (ref.kind === 'record') { openRecordKind(ref.name); return; }
+    if (ref.kind === 'bib') { import('../../ui/modals.js').then(m => m.openBibModal()); return; }
+    if (ref.kind === 'path') {
+        const entries = pathEntries(ref.name, ref.line || '');
+        if (!entries.length) { flashSaveIndicator('Files need the app, and a saved project'); return; }
+        openMenu(e ? { x: e.clientX, y: e.clientY } : { x: 200, y: 200 }, entries);
+        return;
+    }
     if (ref.kind === 'file') { openLibraryFile(ref.name); return; }
     if (ref.kind === 'link') { import('../links.js').then(m => m.followLink(ref.name)); return; } // editor/links.js: a page, an object, an address
     if (ref.kind === 'macro') {
@@ -657,7 +764,9 @@ export function initGlInspector() {
 
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
-        if (settingsPopover.isOpen()) {
+        if (document.getElementById('gl-help-panel')) {
+            closeGlHelp(); // the help first, the source view stays
+        } else if (settingsPopover.isOpen()) {
             settingsPopover.setOpen(false);
         } else if (isOpen && !isFocused && session.editingGroupId === null) {
             // (While editing a group, Esc leaves the group instead.)

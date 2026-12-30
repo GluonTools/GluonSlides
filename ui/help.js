@@ -8,7 +8,6 @@
 // the .gl file.
 // ============================================================
 
-import { pyApi } from '../core/state.js';
 import { escapeHtml } from '../core/render.js';
 import {
     COMMANDS, FIXED, keysFor, keyOf, conflicts, setKeys, resetAll, isCustomised, display, matches,
@@ -19,13 +18,8 @@ import { openTutorial, tutorials } from './project.js';
 import { openMenu } from '../editor/inspector/contextMenu.js';
 import { toggleGlInspector } from '../editor/inspector/index.js';
 
-const DOCS = 'https://github.com/GluonTools/GluonSlides/blob/main/docs/';
-
-function openLink(url) {
-    const api = pyApi();
-    if (api && typeof api.open_url === 'function') return api.open_url(url);
-    window.open(url, '_blank', 'noopener');
-}
+import { DOCS } from './glDocs.js';
+import { openLink } from './glHelp.js';
 
 const ACTIONS = {
     tour: () => startTourById('overview'),

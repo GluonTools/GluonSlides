@@ -209,7 +209,7 @@ export function createGlCodeEditor(host, { tabSize = 2, onApplyShortcut = null, 
             const range = ed.findWordAt(pos);
             const word = ed.getRange(range.anchor, range.head);
             const ref = definitionAt(contextAt(ed, pos.line, pos.ch, { word: /^[A-Za-z_]\w*$/.test(word) ? word : '' }));
-            if (ref && onDefinition(ref)) e.preventDefault();
+            if (ref && onDefinition(ref, e)) e.preventDefault();
         });
     }
 

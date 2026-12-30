@@ -437,3 +437,22 @@ li.CodeMirror-hint-active {
 }
 .gl-code-editor .cm-gl-call { color: var(--gl-tok-directive-element); font-weight: 600; }
 .gl-code-editor .cm-gl-var { color: #f59e0b; font-weight: 600; border-bottom: 1px dotted rgba(245, 158, 11, 0.7); }
+
+/* Help on a line of the .gl file (ui/glHelp.js): a panel beside the editor */
+.gl-help-panel { position: fixed; right: 16px; top: 64px; width: min(520px, 45vw); max-height: calc(100vh - 96px); display: flex; flex-direction: column;
+    background: var(--panel-bg, #1e293b); color: var(--text-main, #f8fafc); border: 1px solid var(--border-color, #334155); border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); z-index: 3000; font-size: 13px; }
+.gl-help-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--border-color, #334155); }
+.gl-help-title { font-weight: 600; font-family: monospace; font-size: 14px; }
+.gl-help-close { background: none; border: none; color: inherit; cursor: pointer; font-size: 14px; }
+.gl-help-here-doc { padding: 6px 12px; border-bottom: 1px solid var(--border-color, #334155); color: #fde68a; }
+.gl-help-here-doc[hidden] { display: none; }
+.gl-help-body { overflow: auto; padding: 4px 14px 10px; line-height: 1.45; }
+.gl-help-body pre { background: rgba(0, 0, 0, 0.25); padding: 8px; border-radius: 4px; overflow: auto; }
+.gl-help-body code { font-size: 12px; }
+.gl-help-body table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+.gl-help-body th, .gl-help-body td { border: 1px solid var(--border-color, #334155); padding: 4px 6px; vertical-align: top; text-align: left; }
+.gl-help-body tr.gl-help-here td { background: rgba(250, 204, 21, 0.18); }
+.gl-help-body a { color: #93c5fd; }
+.gl-help-foot { padding: 8px 12px; border-top: 1px solid var(--border-color, #334155); }
+.gl-help-foot a { color: #93c5fd; }

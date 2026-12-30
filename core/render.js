@@ -419,12 +419,12 @@ export function exportElementMarkup(raw, p = state) {
     const off = raw._hidden ? ' gl-off' : '';
     const hide = '';
 
-    if (!def) return `<div class="el${off}"${bind} style="${geo}${hide}"></div>`;
+    if (!def) return `<div class="el${off}"${bind} style="${escapeHtml(geo + hide)}"></div>`;
     if (el.type === 'text') {
-        return `<div class="el ${def.className} align-${el.textAlign || 'center'}${off}"${bind} style="${geo} ${textElementSharedStyle(el)}${hide}">${def.exportInner(el, ctx)}</div>`;
+        return `<div class="el ${def.className} align-${el.textAlign || 'center'}${off}"${bind} style="${escapeHtml(`${geo} ${textElementSharedStyle(el)}${hide}`)}">${def.exportInner(el, ctx)}</div>`;
     }
     // Columns, tables...: their text takes the element's font, size and
     // colour (on the canvas renderDom sets these on the box).
     const font = el.fontSize ? `font-size:${el.fontSize}px;font-family:${fontStack(el.fontFamily).replace(/"/g, "'")};color:${el.fontColor || 'inherit'};` : '';
-    return `<div class="el ${def.className}${off}"${bind} style="${geo}${font}${hide}">${def.exportInner(el, ctx)}</div>`;
+    return `<div class="el ${def.className}${off}"${bind} style="${escapeHtml(geo + font + hide)}">${def.exportInner(el, ctx)}</div>`;
 }

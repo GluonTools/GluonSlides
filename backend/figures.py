@@ -3,27 +3,21 @@
 import base64
 import io
 import os
-import shutil
 
 from PIL import Image
 
-from . import projectfiles
+from . import projectfiles, sandbox
 
 _MIME_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml"}
 
 
 def _resolve_figure_path(project_folder, file_path):
+    """A figure's file: only inside the project's folder, links followed (backend/sandbox.py:
+    OutsideProject says what to do); None when it isn't there."""
     if not file_path:
         return None
-    if os.path.isabs(file_path) and os.path.exists(file_path):
-        return file_path
-    if project_folder:
-        candidate = os.path.join(project_folder, file_path)
-        if os.path.exists(candidate):
-            return candidate
-    if os.path.exists(file_path):
-        return file_path
-    return None
+    path = sandbox.local(project_folder, file_path)
+    return path if os.path.exists(path) else None
 
 
 def _png_data_uri(image):
@@ -126,24 +120,21 @@ def refresh_linked_figures(project_folder, figures):
     keeps its time, so an unchanged original is never copied twice).
     Returns the updated ones with their new data URI.
     """
-    updated = []
+    updated, untrusted = [], []
     try:
         for item in figures or []:
-            original = projectfiles.original_path(project_folder, (item or {}).get("originalPath") or "")
-            local_rel = (item or {}).get("filePath") or ""
-            if not original or not local_rel or not os.path.isfile(original):
+            original, local_rel = (item or {}).get("originalPath") or "", (item or {}).get("filePath") or ""
+            if not original or not local_rel:
                 continue
-            local = os.path.join(project_folder or "", local_rel)
-            if os.path.abspath(local) == os.path.abspath(original):
+            local = sandbox.local(project_folder, local_rel)  # the copy: in the project
+            done = projectfiles.follow_original(project_folder, local, original)
+            if done == "untrusted":  # followed once the user allows it (backend/sandbox.py)
+                untrusted.append(projectfiles.original_path(project_folder, original))
+            if done != "copied":
                 continue
-            src, dst = os.stat(original), (os.stat(local) if os.path.isfile(local) else None)
-            if dst is not None and int(src.st_mtime) == int(dst.st_mtime) and src.st_size == dst.st_size:
-                continue
-            os.makedirs(os.path.dirname(local), exist_ok=True)
-            shutil.copy2(original, local)
             loaded = load_figure_data_uri(project_folder, local_rel)
             if loaded.get("success"):
                 updated.append({"filePath": local_rel, "data_uri": loaded["data_uri"]})
-        return {"success": True, "updated": updated}
+        return {"success": True, "updated": updated, "untrusted": untrusted}
     except Exception as e:
-        return {"success": False, "error": str(e), "updated": updated}
+        return {"success": False, "error": str(e), "updated": updated, "untrusted": untrusted}

@@ -40,10 +40,10 @@ test('placed as .card …: its arguments, its words, overrides and extra element
     assert.deepEqual(b.extras.map(e => [e.type, e.content]), [['text', 'Only here']]);
 });
 
-test('written back in the same form (edition 4), and read again the same', () => {
+test('written back in the same form (edition 4: no flow used), and read again the same', () => {
     const p = parseGl(GL);
     const out = serializeGl(p);
-    assert.equal(GL_FORMAT_VERSION, 4);
+    assert.equal(GL_FORMAT_VERSION, 5);
     assert.match(out, /glversion:4/);
     assert.match(out, /\.function \{card\} width:600 height:400\n\ttitle color=#e0f2fe note\?:\n\t\.shape name:frame x:0 y:0 width:600 height:400 bg:\.color\n/);
     assert.match(out, /\n\.card id:20 x:100 y:100 width:600 height:400 title:Results\n/);
@@ -89,4 +89,37 @@ test('Ctrl+click on a link in the source view: where it leads', async () => {
     assert.deepEqual(definitionRefAt('.text id:5 link:"my page.gl"', 20), { kind: 'link', name: 'my page.gl' });
     assert.deepEqual(definitionRefAt('\tSee [the method](https://example.org) here', 25), { kind: 'link', name: 'https://example.org' });
     assert.equal(definitionRefAt(line, 3), null);
+});
+
+test('Ctrl+click on a query and on files: the kind of entry, the bibliography, a file to open', async () => {
+    const { definitionRefAt } = await import('../../editor/inspector/glNavigation.js');
+    const q = ".query id:3 from:talk where:\"'selected' in tags\" as:card";
+    assert.deepEqual(definitionRefAt(q, q.indexOf('talk') + 1), { kind: 'record', name: 'talk' });
+    assert.deepEqual(definitionRefAt(q, q.indexOf('card') + 1), { kind: 'record', name: 'card' });
+    assert.deepEqual(definitionRefAt('.query id:4 from:.bib sort:-year', 18), { kind: 'bib' });
+    assert.equal(definitionRefAt('.query id:5 from:talk as:table', 27), null);
+    const d = '.query id:6 from:data/runs.csv original:/home/me/runs.csv';
+    assert.deepEqual(definitionRefAt(d, 20), { kind: 'path', name: 'data/runs.csv', line: d });
+    const f = '.figure id:2 filePath:figures/plot.png originalPath:/home/me/plot.png sync:yes';
+    assert.deepEqual(definitionRefAt(f, 25), { kind: 'path', name: 'figures/plot.png', line: f });
+    assert.deepEqual(definitionRefAt('\t.data {data/t.csv} sync:yes', 10), { kind: 'path', name: 'data/t.csv', line: '\t.data {data/t.csv} sync:yes' });
+    assert.equal(definitionRefAt('\tSee results.csv in the text', 8), null); // words of a text: not a file to open
+});
+
+test('components that flow: one a line is attached to keeps its id (the line finds it again)', () => {
+    const gl = `.project {C} version:2 width:1920 height:1080 nextid:30
+.function {talk} flow
+\ttitle:
+\t.text
+\t\t.title
+.slide {S} id:1
+.column id:2 x:100 y:100 width:800
+\t.talk id:3 title:A
+\t.talk id:4 title:B
+.path id:5 from:3@right to:9@left x:0 y:0 width:10 height:10
+`;
+    const out = serializeGl(parseGl(gl));
+    assert.match(out, /\.talk id:3 title:A/);   // attached: kept
+    assert.match(out, /\n\t\.talk title:B/);     // not attached: bare as before
+    assert.equal(serializeGl(parseGl(out)), out); // reads back the same
 });

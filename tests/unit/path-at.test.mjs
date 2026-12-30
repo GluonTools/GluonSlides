@@ -1,7 +1,7 @@
-// The file path under the cursor in the source view (editor/inspector/pathAt.js).
+// The file path under the cursor in the source view (code-editor/pathAt.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pathAt, insideProject } from '../../editor/inspector/pathAt.js';
+import { pathAt, insideProject } from '../../code-editor/pathAt.js';
 
 const at = (line, word) => pathAt(line, line.indexOf(word) + 1);
 

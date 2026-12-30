@@ -121,15 +121,16 @@ def link_vars_file(project_folder, source, linked=None):
 def refresh_vars(project_folder, items):
     """items: [{"src", "original", "mtime"}]. Re-copies originals that changed and
     returns the values of every copy newer than `mtime` (what the page has)."""
-    updated = []
+    updated, untrusted = [], []
     try:
         for item in items or []:
             src = item.get("src") or ""
-            tables.refresh_tables(project_folder, [{"src": src, "original": item.get("original") or "", "mtime": -1, "rows": 1}])
+            got = tables.refresh_tables(project_folder, [{"src": src, "original": item.get("original") or "", "mtime": -1, "rows": 1}])
+            untrusted += got.get("untrusted") or []
             local = tables._resolve(project_folder, src)
             if os.path.isfile(local) and os.path.getmtime(local) != (item.get("mtime") or 0):
                 res = read_vars_file(project_folder, src)
                 updated.append({"src": src, **res})
-        return {"success": True, "updated": updated}
+        return {"success": True, "updated": updated, "untrusted": untrusted}
     except Exception as e:
-        return {"success": False, "error": str(e), "updated": updated}
+        return {"success": False, "error": str(e), "updated": updated, "untrusted": untrusted}

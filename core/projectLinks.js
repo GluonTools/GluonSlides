@@ -1,32 +1,41 @@
 // ============================================================
-// core/projectLinks.js — The files the project's elements link now, each
-// copy with the original it follows: figures, tables, plot layers'
-// data, choices' options, variable files. Sent with every "copy this
-// file into the project" (backend/projectfiles.py), so a file linked
-// again reuses its copy, and a copy that follows one original isn't
-// taken for another file that only happens to be equal today.
+// core/projectLinks.js — The files a project's elements copied from
+// elsewhere, each copy with the original it follows. Each element type
+// says which in its language (`links(el)`, core/gl/elements.js): figures,
+// tables, plot layers' data, paths, choices' and colour keys' options,
+// queries' files; the project's variable files too. Every list reads
+// this one: the copies sent with "copy this file into the project"
+// (backend/projectfiles.py: a file linked again reuses its copy, and a
+// copy that follows one original isn't taken for another file only equal
+// today), what is refreshed (core/linkedFiles.js, core/plotData.js), and
+// Project files.
 // ============================================================
 
 import { state, forEachElementDeep } from './state.js';
+import { elementLang } from './gl/elements.js';
 
-/** [{ copy, original }] over the slides, the masters and the macros. */
-export function linkedCopies() {
+/**
+ * Every link of project `p`: [{ el, copy, original, kind, follow }]
+ * (kind 'figure' | 'table' | 'data' | 'vars'). `macros`: the parts of
+ * components' definitions too (an instance draws them).
+ */
+export function projectLinks(p = state, { macros = true } = {}) {
     const out = [];
-    const add = (copy, original) => { if (copy && original) out.push({ copy: String(copy), original: String(original) }); };
     const visit = (els) => forEachElementDeep(els || [], el => {
-        if (el.type === 'figure' && el.filePath && el.originalPath && el.filePath !== el.originalPath) add(el.filePath, el.originalPath);
-        if (el.type === 'table' && el.data && el.data.src) add(el.data.src, el.data.original);
-        if (el.type === 'choice' && el.source) add(el.source, el.original);
-        if (el.type === 'path' && el.data) add(el.data, el.original);
-        if (el.type === 'plot') {
-            for (const m of String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))(?:.*?\boriginal:(?:"([^"]*)"|(\S+)))?/gm)) {
-                add(m[1] || m[2] || m[3], m[4] || m[5]);
-            }
-        }
+        const lang = elementLang(el.type);
+        if (!lang || typeof lang.links !== 'function') return;
+        for (const l of lang.links(el) || []) if (l && l.copy) out.push({ el, ...l, original: l.original || '' });
     });
-    (state.slides || []).forEach(s => visit(s.elements));
-    (state.masters || []).forEach(m => visit(m.elements));
-    Object.values(state.macros || {}).forEach(m => visit(m.children));
-    (state.varFiles || []).forEach(f => add(f.file, f.original));
+    (p.slides || []).forEach(s => visit(s.elements));
+    (p.masters || []).forEach(m => visit(m.elements));
+    if (macros) Object.values(p.macros || {}).forEach(m => visit(m.children));
+    (p.varFiles || []).forEach(f => { if (f.file) out.push({ el: null, copy: f.file, original: f.original || '', kind: 'vars', follow: f.sync !== false }); });
     return out;
+}
+
+/** [{ copy, original }]: the copies that follow an original (sent with every link). */
+export function linkedCopies(p = state) {
+    return projectLinks(p)
+        .filter(l => l.original && l.original !== l.copy)
+        .map(l => ({ copy: String(l.copy), original: String(l.original) }));
 }

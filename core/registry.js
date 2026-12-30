@@ -27,7 +27,7 @@
 //   exportStyle(el): optional extra CSS for the exported wrapper box
 //   typeLabel(el): optional name for the properties panel's Object Type
 //   boxResize    : optional; false disables resizing by box edges
-//   boxStyle     : optional; false hides the background/border fields
+//   boxStyle     : optional; false (or a function of the element returning false) hides the background/border fields
 //   handles(el)  : optional [{ id, kind, x, y }] drawn when selected
 //                  (box-local units); dragHandle(el, id, px, py, opts)
 //                  moves one (parent units); removePoint(el, i) optional

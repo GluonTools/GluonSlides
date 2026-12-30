@@ -7,9 +7,10 @@
 // an exported HTML has them.
 // ============================================================
 
-import { linkedCopies } from './projectLinks.js';
-import { state, pyApi, forEachElementDeep } from './state.js';
+import { linkedCopies, projectLinks } from './projectLinks.js';
+import { state, pyApi } from './state.js';
 import { EVENT, emit, on } from './events.js';
+import { noteUntrusted } from './untrusted.js';
 
 const cache = new Map();     // `${folder}\u0000${file}` -> { header, rows, total, mtime, error } | 'loading'
 const keyOf = (file, p = state) => `${p.projectFolder || ''}\u0000${file}`;
@@ -68,22 +69,12 @@ export async function linkDataFile(path) {
     return res;
 }
 
-/** The data files the project's plots use: [{ file, original }]. */
+/** The data files the project's elements read (plot layers, paths, choices, colour keys, queries): [{ file, original }]. */
 function usedFiles(p = state) {
     const files = new Map();
-    const visit = (els) => forEachElementDeep(els || [], el => {
-        // a choice whose options come from a file
-        if (el.type === 'choice' && el.source) { if (!files.has(el.source)) files.set(el.source, el.original || ''); return; }
-        // a path drawn from a file
-        if (el.type === 'path' && el.data) { if (!files.has(el.data)) files.set(el.data, el.original || ''); return; }
-        if (el.type !== 'plot') return;
-        for (const m of String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))(?:.*?\boriginal:"([^"]*)")?/gm)) {
-            const file = m[1] || m[2] || m[3];
-            if (file && !files.has(file)) files.set(file, m[4] || '');
-        }
-    });
-    (p.slides || []).forEach(s => visit(s.elements));
-    (p.masters || []).forEach(s => visit(s.elements));
+    for (const l of projectLinks(p, { macros: false })) {
+        if (l.kind === 'data' && !files.has(l.copy)) files.set(l.copy, l.original);
+    }
     return [...files].map(([file, original]) => ({ file, original }));
 }
 
@@ -106,6 +97,7 @@ export async function refreshDataFiles(p = state, { all = false } = {}) {
     busy = true;
     try {
         const res = await api.refresh_plot_data(p.projectFolder, files.map(f => ({ src: f.file, original: f.original, mtime: held(f) ? cache.get(keyOf(f.file, p)).mtime || 0 : 0 })));
+        noteUntrusted(p, res && res.untrusted);
         const updated = (res && res.updated) || [];
         updated.forEach(u => cache.set(keyOf(u.src, p), u.success ? kept(u) : { error: u.error, mtime: -1 }));
         if (updated.length) changed();

@@ -19,6 +19,7 @@ import './inputs/inputs.js';
 import './animation/animation.js';
 import './colorkey/colorkey.js';
 import './glue/glue.js';
+import './query/query.js';
 import './button/button.js';
 import './stepper/stepper.js';
 

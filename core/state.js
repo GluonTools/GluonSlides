@@ -35,6 +35,7 @@ export const state = {
     // children, source } and the library files the project imports.
     macros: {},
     imports: [],
+    includes: [], // files of records (.include {entries.gl}), drawn by queries (core/query.js)
     // Project-wide style defaults per element type (core/defaults.js),
     // named styles per type, and the theme colors (core/colors.js;
     // null = the starter palette).
@@ -195,7 +196,12 @@ export function findElementPath(slide, id) {
 // ---------- LaTeX macros ----------
 
 // A # not followed by a digit or another # is a colour's (\color{#ff0000}), not a parameter: doubled for KaTeX
-const literalHashes = (body) => body.replace(/##|#(?![1-9])/g, '##');
+// A # in a macro's body is a parameter's (#1); a literal one is written ##. A colour written with
+// a # (\color{#1d4ed8}, \textcolor{#0a0}{…}) is a colour even when its first digit could be a
+// parameter's: a whole {#hex} of 3, 4, 6 or 8 digits ({#1} stays the parameter).
+const literalHashes = (body) => body
+    .replace(/\{#((?:[0-9a-fA-F]{3}){1,2}|[0-9a-fA-F]{4}|[0-9a-fA-F]{8})\}/g, '{##$1}')
+    .replace(/##|#(?![1-9])/g, '##');
 
 export function parseTexMacros(texText) {
     const macros = {};
@@ -262,6 +268,7 @@ function snapshotObject() {
         docType: state.docType,
         rawTexMacros: state.rawTexMacros,
         imports: state.imports,
+        includes: state.includes,
         macros: state.macros,
         layouts: state.layouts,
         macrosComplete: true,
@@ -290,6 +297,7 @@ export function serializeProject() {
         docType: state.docType,
         citestyle: state.citestyle,
         imports: state.imports,
+        includes: state.includes,
         macros: Object.values(state.macros).filter(m => m.source === 'project'),
         layouts: (state.layouts || []).filter(l => l.source === 'project'),
         defaults: state.defaults,
@@ -381,6 +389,8 @@ export function resetProjectState({ name = 'Untitled Project', path = null, fold
     state.macros = {};
     state.layouts = [];
     state.imports = [];
+    state.includes = [];
+    state._records = [];
     state.defaults = {};
     state.styles = {};
     state.functions = {};
@@ -462,6 +472,7 @@ function applyMacroData(data, p) {
         p.macros = structuredClone(data.macros || {});
         p.layouts = structuredClone(data.layouts || []);
         p.imports = [...(data.imports || [])];
+        p.includes = [...(data.includes || [])];
         return;
     }
     if (data.macros === undefined && data.imports === undefined) return;
@@ -471,6 +482,7 @@ function applyMacroData(data, p) {
     // layouts (core/layouts.js): the project file's replace its own; a library's stay
     p.layouts = [...(p.layouts || []).filter(l => l.source !== 'project'), ...(data.layouts || []).map(l => ({ ...l, source: 'project' }))];
     p.imports = [...(data.imports || [])];
+    p.includes = [...(data.includes || [])];
 }
 
 /**

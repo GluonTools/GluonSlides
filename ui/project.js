@@ -284,7 +284,8 @@ export async function openProjectByPath(path, content) {
                 alert('Could not open project: the app is not ready yet. Please try again.');
                 return;
             }
-            const res = await api.load_project_at(path);
+            // opened by the user: its folder is one the app may read and write in (backend/sandbox.py)
+            const res = await (api.open_project_at ? api.open_project_at(path) : api.load_project_at(path));
             if (!res || !res.success) {
                 alert(`Could not open project: ${res ? res.error : 'Unknown error'}`);
                 return;
@@ -309,8 +310,21 @@ export async function openProjectByPath(path, content) {
         addRecent(state.projectName, path, state.docType);
         enterEditor();
     } catch (e) {
-        alert(`Could not open project: ${e.message}`);
+        alert(await entriesFileNote(path, content) || `Could not open project: ${e.message}`);
     }
+}
+
+/** A file of entries (no .project, only lines like .talk title:…) opened as a project: what to do instead, else null. */
+async function entriesFileNote(path, content) {
+    if (!content || /^\s*\.project\b/m.test(content)) return null;
+    try {
+        const { readRecords } = await import('../core/query.js');
+        if (!readRecords(content).length) return null;
+    } catch (e) {
+        return null;
+    }
+    const name = String(path).split(/[\\/]/).pop();
+    return `${name} is a file of entries, not a project: a page draws them with .include {${name}} and queries.\n\nOpen the page that includes it (in the CV example: CV.gl or web.gl), then Ctrl+click its .include line in the source view (</>) to edit the entries.`;
 }
 
 export async function openProjectFromFile() {
@@ -365,6 +379,22 @@ export async function openExampleProject(parent = null) {
     }
     await openProjectByPath(res.path, files['project.gl']);
     flashSaveIndicator('Example created: run make_results.py in its folder and watch the slides');
+    return { success: true, path: res.path };
+}
+
+/** "📄 Example: a CV and a web page from one list" (ui/cvExample.js): a folder (asked for) with the entries, two pages and their themes; the CV opened. */
+export async function openCvExampleProject(parent = null) {
+    const api = await whenApiReady();
+    if (!api || typeof api.create_example_project !== 'function') { flashSaveIndicator('The example needs the app (it writes a folder)'); return { success: false }; }
+    const { cvExampleFiles } = await import('./cvExample.js');
+    const files = cvExampleFiles();
+    const res = await api.create_example_project('CV', files, parent);
+    if (!res || !res.success) {
+        if (res && res.error) flashSaveIndicator(res.error);
+        return { success: false, error: res && res.error };
+    }
+    await openProjectByPath(res.path, files['project.gl']);
+    flashSaveIndicator('Example created: your entries are in entries.gl; web.gl shows them as a web page');
     return { success: true, path: res.path };
 }
 

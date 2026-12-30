@@ -47,7 +47,7 @@ export async function readShareDocs(api = pyApi()) {
             text = res && res.success ? res.content : '';
         }
         const libraries = {};
-        for (const file of new Set([...(p.imports || []), ...Object.values(p._libraryImports || {}).flat()])) {
+        for (const file of new Set([...(p.imports || []), ...(p.includes || []), ...Object.values(p._libraryImports || {}).flat()])) {
             if (p === state && (state._loadedLibraries || {})[file] !== null && Object.values(state.macros || {}).some(m => m.source === file)) {
                 libraries[file] = libraryText(file); // as edited
                 continue;

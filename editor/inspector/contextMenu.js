@@ -58,9 +58,26 @@ function elementItems(el) {
     if (!el) return [];
     const def = ElementRegistry.get(el.type);
     const own = ((def && def.contextMenu) || []).filter(item => !item.when || item.when(el));
-    const all = [...glueMenuItems(el), { icon: 'ƒ', label: 'Follow a variable…', run: (e, at) => openFollow(e, at) }];
+    const all = [...hangItems(el), { icon: 'ƒ', label: 'Follow a variable…', run: (e, at) => openFollow(e, at) }];
     if (FOLLOWED.has(el.type)) all.push({ icon: '🎯', label: 'Make something follow this…', run: (e) => pickFollower(e) });
     return [...own, ...all];
+}
+
+// more containers than this: one "Hang from…" entry opening their list (the menu stays short)
+const HANG_INLINE = 3;
+
+/** Hang from <each container> / Free it; many containers: "Hang from…", their list in a menu of its own. */
+function hangItems(el) {
+    const items = glueMenuItems(el);
+    const hang = items.filter(i => i.icon === '⫶');
+    if (hang.length <= HANG_INLINE) return items;
+    const rest = items.filter(i => i.icon !== '⫶');
+    const list = {
+        icon: '⫶', label: `Hang from… (${hang.length} containers)`,
+        // after this menu closes: the containers, scrolling when they don't fit
+        run: (_el, at) => setTimeout(() => openMenu(at, [{ heading: 'Hang from' }, ...hang.map(i => ({ ...i, label: i.label.replace(/^Hang from /, '') }))], { scroll: true }), 0),
+    };
+    return [list, ...rest];
 }
 
 let menu = null;
@@ -106,9 +123,10 @@ export function openMenu(at, entries, { scroll = false } = {}) {
         return menuButton(item);
     }));
     m.classList.add('open');
-    const h = m.offsetHeight || 60;
+    if (m.offsetHeight > window.innerHeight - 8) m.classList.add('scroll'); // taller than the window: scrolled, every entry reachable
     m.style.left = `${Math.min(at.x, window.innerWidth - 205)}px`;
-    m.style.top = `${Math.min(at.y, window.innerHeight - h - 4)}px`;
+    const h = m.offsetHeight || 60;
+    m.style.top = `${Math.max(4, Math.min(at.y, window.innerHeight - h - 4))}px`;
 }
 
 // More entries for a right-click on the canvas: fn({ el, at, event }) -> [entries] (editor/linkClipboard.js: links);

@@ -93,3 +93,51 @@ test('a file of a newer edition is refused before it is read, saying to update',
     assert.equal(parseGl(newer.replace(`glversion:${GL_FORMAT_READS + 1}`, 'glversion:3')).slides[0].elements[0].content, 'Hi');
     assert.equal(parseGl(newer.replace(`glversion:${GL_FORMAT_READS + 1}`, 'version:2')).slides[0].elements.length, 1);
 });
+
+// ---------- flow (docs/flow.md): containers nested in the file, flat in the model ----------
+const FLOW_GL = `.project {F} type:slides glversion:5
+.flow padding:"180 80" gap:30
+.slide {A} id:1
+.text
+	# Title
+.column padding:40
+	.row
+		.figure filePath:a.png width:300
+		.text
+			words
+	.grid cols:3
+		.shape width:50 height:50
+.glue name:old x:0 y:0 width:100 height:100 dir:right
+.text on:old
+	in old
+`;
+
+test('flow: containers read flat (children on: their container), objects with no position in the flow', () => {
+    const els = parseGl(FLOW_GL).slides[0].elements;
+    const [title, col, row, fig, words, grid, shape, old, inOld] = els;
+    assert.deepEqual(els.map(e => e.type), ['text', 'glue', 'glue', 'figure', 'text', 'glue', 'shape', 'glue', 'text']);
+    assert.equal(title.on, '@flow');
+    assert.equal(col.on, '@flow');
+    assert.deepEqual([col.size, col.dir, row.dir, grid.wrap, grid.dir, grid.cols], ['content', 'down', 'right', 'yes', 'right', 3]);
+    assert.deepEqual([row.on, fig.on, words.on, grid.on, shape.on], [String(col.id), String(row.id), String(row.id), String(col.id), String(grid.id)]);
+    assert.deepEqual([fig.ownSize, words.ownSize, shape.ownSize], ['width', undefined, 'both']);
+    assert.deepEqual([old.size, inOld.on], ['fixed', 'old']);
+});
+
+test('flow: written nested again, stable, .flow kept; edition 5 only when flow is used', () => {
+    const once = serializeGl(writable(parseGl(FLOW_GL)));
+    assert.match(once, /glversion:5 /);
+    assert.match(serializeGl(writable(parseGl('.project {P}\n.slide {A} id:1\n.text id:2 x:0 y:0 width:100 height:50\n\thi\n'))), /glversion:4 /);
+    assert.match(once, /\n\.flow padding:"180 80" gap:30\n/);
+    assert.match(once, /\n\.text id:\d+\n\t# Title\n\.column id:(\d+) padding:40\n\t\.row id:\d+\n\t\t\.figure id:\d+ width:300 [^\n]*filePath:a\.png/);
+    assert.match(once, /\n\t\.grid id:\d+ cols:3\n\t\t\.shape id:\d+ width:50 height:50\n/);
+    assert.match(once, /\n\.row id:\d+ name:old x:0 y:0 width:100 height:100 size:fixed\n\t\.text id:\d+\n\t\tin old\n/);
+    assert.doesNotMatch(once, /\son:/);
+    assert.equal(serializeGl(writable(parseGl(once))), once);
+});
+
+test('flow: .row is a word of the format (.row.x refused; a component called row is .macro.row)', async () => {
+    const { isDirectiveWord } = await import('../../core/gl/glformat.js');
+    assert.ok(isDirectiveWord('row') && isDirectiveWord('grid') && isDirectiveWord('column'));
+    assert.throws(() => parseGl('.project {F}\n.slide {A} id:1\n.row.x\n'), /a container is \.row/);
+});

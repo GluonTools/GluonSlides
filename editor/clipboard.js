@@ -25,6 +25,7 @@ import {
     toggleLockSelected,
 } from './editor.js';
 import { pageHook } from './docEditor.js';
+import { stepByArrow, stepForNew } from './stepView.js';
 import { flashSaveIndicator } from '../editor-core/saving.js';
 import { commit } from '../editor-core/edits.js';
 import {
@@ -159,7 +160,15 @@ export function initKeyboardShortcuts() {
             return;
         }
 
-        // 0d. Plain Arrow keys — move selected object(s) if any are selected, otherwise go to the next / previous page
+        // 0d'. Ctrl + ←/→ with nothing selected — one more step looked at on that side (editor/stepView.js)
+        if (hasCtrlOrCmd && !e.shiftKey && !e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+            && getSelectedElementIndices().length === 0) {
+            if (stepByArrow(e.key === 'ArrowLeft' ? -1 : 1, true)) e.preventDefault();
+            return;
+        }
+
+        // 0d. Plain Arrow keys — move selected object(s) if any are selected, otherwise ←/→ the previous / next step
+        // (editor/stepView.js; past the last, the next page) and ↑/↓ the previous / next page
         if (!hasCtrlOrCmd && !e.shiftKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
             if (getSelectedElementIndices().length > 0) {
                 if (moveSelectedElementsByArrow(e.key, e.altKey)) {
@@ -169,7 +178,9 @@ export function initKeyboardShortcuts() {
             }
             if (!e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                 const delta = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? -1 : 1;
-                if (pageHook('stepPage', delta)) {
+                if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && stepByArrow(delta)) {
+                    e.preventDefault();
+                } else if (pageHook('stepPage', delta)) {
                     e.preventDefault();
                 }
             }
@@ -266,6 +277,7 @@ async function pasteInternal(slide) {
                 newEl.x += PASTE_OFFSET_PX;
                 newEl.y += PASTE_OFFSET_PX;
             }
+            stepForNew(newEl); // at the step looked at (editor/stepView.js)
             activeElements().push(newEl);
             pastedIndices.push(activeElements().length - 1);
         });

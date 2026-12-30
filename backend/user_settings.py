@@ -18,6 +18,7 @@ RECENTS_FILE = "recents.json"
 INSPECTOR_FILE = "gl_inspector_settings.json"
 USER_LAYOUTS_FILE = "layouts.gl"  # the user's slide layouts, for every project (core/layouts.js)
 PREFS_FILE = "ui_prefs.json"  # small choices of the interface (hidden panes, last folder...)
+TRUSTED_FILE = "trusted_originals.json"  # per project folder: the originals outside it it may follow (backend/sandbox.py)
 MAX_RECENTS = 10
 
 
@@ -246,3 +247,29 @@ def save_user_layouts(text):
         return {"success": True, "path": str(path)}
     except Exception as e:
         return {"success": False, "error": str(e)}
+
+
+# ---------- originals a project may follow (backend/sandbox.py) ----------
+
+def trusted_originals(project_real):
+    """The originals outside project folder `project_real` it may re-copy (real paths)."""
+    try:
+        path = config_dir() / TRUSTED_FILE
+        data = _read_json(path) if path.exists() else {}
+        got = data.get(project_real) if isinstance(data, dict) else None
+        return set(got) if isinstance(got, list) else set()
+    except Exception:
+        return set()
+
+
+def add_trusted_originals(project_real, originals):
+    path = config_dir() / TRUSTED_FILE
+    try:
+        data = _read_json(path) if path.exists() else {}
+        if not isinstance(data, dict):
+            data = {}
+    except Exception:
+        data = {}
+    have = data.get(project_real) if isinstance(data.get(project_real), list) else []
+    data[project_real] = sorted(set(have) | set(originals))
+    _write_json(path, data)

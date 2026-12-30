@@ -82,7 +82,7 @@ check('on an original outside the project: its folder only, never the file (a sh
 check('…its folder opened', JSON.stringify(await pick('folder of /home/me/exp/plot.png')) === '["folder /home/me/exp/plot.png"]');
 
 r = await rightClick('.slide');
-check('elsewhere: only the .gl file\'s folder', r.items.length === 1 && r.items[0].includes('talk.gl'), r);
+check('elsewhere: help on the line, then only the .gl file\'s folder', r.items.length === 2 && /Help: \.slide/.test(r.items[0]) && r.items[1].includes('talk.gl'), r);
 check('…the project folder opened', JSON.stringify(await pick('talk.gl')) === '["folder ."]');
 
 console.log(out.join('\n'));

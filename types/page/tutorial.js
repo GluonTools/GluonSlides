@@ -4,7 +4,7 @@
 // doing: each part says what to try on itself (moving around with the
 // minimap and the outline, objects where you are, appearing on scroll
 // and a scroll stepper (steps and a variable as you scroll, pinned),
-// a plot with a slider, a glue that becomes a column on a phone, links
+// a plot with a slider, a row that becomes a column on a phone, links
 // and buttons, Preview and export). Written in the .gl format, so it is
 // also an example of a page (Ctrl+E shows it). Opened in a tab of its
 // own, not saved (ui/project.js openTutorial: a temporary folder,
@@ -12,7 +12,7 @@
 // ============================================================
 
 export const PAGE_TUTORIAL_GL = String.raw`# GluonSlides page tutorial
-.project {Page tutorial} type:page glversion:2 width:1200 height:600 grid:20 nextid:300
+.project {Page tutorial} type:page glversion:5 width:1200 height:600 grid:20 nextid:300
 .version {lang} label:Language values:en,fr,es
 .style.text {hint} fontSize:24 fontColor:@dark textAlign:left verticalAlign:top
 .style.text {h2} fontSize:24 fontColor:@primary textAlign:left verticalAlign:top
@@ -165,22 +165,22 @@ export const PAGE_TUTORIAL_GL = String.raw`# GluonSlides page tutorial
 		## Côte à côte, en colonne sur téléphone
 	::lang:es
 		## Lado a lado, en columna en el móvil
-.glue id:51 name:cards x:60 y:3630 width:1080 height:220 dir:right pack:spread fit:none
-.shape id:52 on:cards x:60 y:3630 width:320 height:220 radius:20 bg:#dbeafe borderCol:@primary borderWidth:3
-.shape id:53 on:cards x:440 y:3630 width:320 height:220 radius:20 bg:#fef3c7 borderCol:@accent borderWidth:3
-.shape id:54 on:cards x:820 y:3630 width:320 height:220 radius:20 bg:#dcfce7 borderCol:#16a34a borderWidth:3
+.row id:51 name:cards x:60 y:3630 width:1080 pack:spread
+	.shape id:52 width:320 height:220 radius:20 bg:#dbeafe borderCol:@primary borderWidth:3
+	.shape id:53 width:320 height:220 radius:20 bg:#fef3c7 borderCol:@accent borderWidth:3
+	.shape id:54 width:320 height:220 radius:20 bg:#dcfce7 borderCol:#16a34a borderWidth:3
 .text id:55 style:hint x:60 y:3880 width:1080 height:200
-	The three cards hang from a **glue** going across (the dashed box). On a phone the exported page is laid out again so it stays readable: objects side by side go one under the other, this row becomes a column, texts take the whole width. Open **▶ Preview** (or F5) and pick **Phone** in its bar.
+	The three cards are in a **row** (the dashed box). On a phone the exported page is laid out again so it stays readable: objects side by side go one under the other, this row becomes a column, texts take the whole width. Open **▶ Preview** (or F5) and pick **Phone** in its bar.
 
-	Select the glue (click its empty part): **On a phone** can keep it as it is instead. With nothing selected, the page's own **On a phone** can keep the whole page as it is, scaled down.
+	Select the row (click its empty part): **On a phone** can keep it as it is instead. With nothing selected, the page's own **On a phone** can keep the whole page as it is, scaled down.
 	::lang:fr
-		Les trois cartes sont accrochées à une **glue** horizontale (le cadre pointillé). Sur téléphone, la page exportée est remise en page pour rester lisible : les objets côte à côte passent l'un sous l'autre, cette rangée devient une colonne, les textes prennent toute la largeur. Ouvrez **▶ Preview** (ou F5) et choisissez **Phone** dans sa barre.
+		Les trois cartes sont dans une **rangée** (le cadre pointillé). Sur téléphone, la page exportée est remise en page pour rester lisible : les objets côte à côte passent l'un sous l'autre, cette rangée devient une colonne, les textes prennent toute la largeur. Ouvrez **▶ Preview** (ou F5) et choisissez **Phone** dans sa barre.
 
-		Sélectionnez la glue (cliquez sur sa partie vide) : **On a phone** peut la garder telle quelle. Sans rien de sélectionné, le **On a phone** de la page peut garder toute la page telle quelle, réduite.
+		Sélectionnez la rangée (cliquez sur sa partie vide) : **On a phone** peut la garder telle quelle. Sans rien de sélectionné, le **On a phone** de la page peut garder toute la page telle quelle, réduite.
 	::lang:es
-		Las tres tarjetas cuelgan de un **glue** horizontal (el recuadro discontinuo). En el móvil, la página exportada se recoloca para seguir siendo legible: los objetos lado a lado pasan uno debajo de otro, esta fila se vuelve columna y los textos ocupan todo el ancho. Abre **▶ Preview** (o F5) y elige **Phone** en su barra.
+		Las tres tarjetas están en una **fila** (el recuadro discontinuo). En el móvil, la página exportada se recoloca para seguir siendo legible: los objetos lado a lado pasan uno debajo de otro, esta fila se vuelve columna y los textos ocupan todo el ancho. Abre **▶ Preview** (o F5) y elige **Phone** en su barra.
 
-		Selecciona el glue (haz clic en su parte vacía): **On a phone** puede dejarlo tal cual. Sin nada seleccionado, el **On a phone** de la página puede dejar toda la página tal cual, reducida.
+		Selecciona la fila (haz clic en su parte vacía): **On a phone** puede dejarla tal cual. Sin nada seleccionado, el **On a phone** de la página puede dejar toda la página tal cual, reducida.
 
 .text id:60 style:h2 x:60 y:4140 width:1080 height:70
 	## Links and buttons

@@ -25,8 +25,9 @@
 // editor/tools.js (create: 'drag' | 'points' | 'freehand').
 // ============================================================
 
-import { state, pyApi } from '../../core/state.js';
-import { dataTable, linkDataFile } from '../../core/plotData.js';
+import { state } from '../../core/state.js';
+import { dataTable } from '../../core/plotData.js';
+import { pickDataFile } from '../dataFile.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { PathLang } from './path.lang.js';
 import { PathRender, pathData, filePoints as filePointsIn, pointsOf as pointsOfIn } from './path.render.js';
@@ -34,7 +35,6 @@ import { PathRender, pathData, filePoints as filePointsIn, pointsOf as pointsOfI
 import { escapeHtml } from '../../core/render.js';
 import { colorField } from '../host.js';
 import { parseEnd } from '../../core/connectors.js';
-import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
 import { session } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
@@ -338,12 +338,8 @@ function initPathPanel() {
             el.points = pointsOf(el);
             delete el.data; delete el.xcol; delete el.ycol; delete el.yup; delete el.original;
         } else {
-            const api = pyApi();
-            if (!api || typeof api.select_table_file !== 'function') { flashSaveIndicator('Files need the app'); return; }
-            const picked = await api.select_table_file();
-            if (!picked || !picked.success || !picked.path) return;
-            const res = await linkDataFile(picked.path);
-            if (!res || !res.success) { flashSaveIndicator((res && res.error) || 'The file could not be read'); return; }
+            const res = await pickDataFile();
+            if (!res) return;
             el.data = res.relative_path;
             el.original = res.original;
             delete el.xcol; delete el.ycol;

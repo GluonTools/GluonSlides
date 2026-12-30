@@ -30,6 +30,11 @@
 //   syncGeometry(el), propChanged(el, prop, before)  optional: model
 //               rules (a circle's centre and radius kept with its box)
 //   files(el)   optional: the project files it uses (paths)
+//   links(el)   optional: its copies of files from elsewhere, with the
+//               original each follows: [{ copy, original, kind, follow }]
+//               (kind 'figure' | 'table' | 'data': read as plot data;
+//               follow: refreshed from the original now). Every list of
+//               linked files reads it (core/projectLinks.js)
 //   texts(el)   optional: the texts it shows (Markdown)
 // })
 // ============================================================

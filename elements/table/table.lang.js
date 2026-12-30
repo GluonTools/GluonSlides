@@ -116,6 +116,7 @@ export const TableLang = registerElementLang({
     // In a version (::lang:fr): the cells' words only (widths, styles, a linked file: the object's).
     versionBody: (el) => rowsOf(el).map(r => `| ${r.map(encodeCell).join(' | ')} |`).join('\n'),
     files: (el) => (el.data && el.data.src ? [el.data.src] : []),
+    links: (el) => (el.data && el.data.src ? [{ copy: el.data.src, original: el.data.original || '', kind: 'table', follow: el.data.sync !== 'no' }] : []),
     texts: (el) => rowsOf(el).flat(),
 
     defaults: ({ scale, dark }) => ({

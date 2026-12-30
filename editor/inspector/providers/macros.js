@@ -75,6 +75,6 @@ export const macrosProvider = {
     },
     definition(ctx) {
         const ref = definitionRefAt(ctx.lineText, ctx.ch);
-        return ref && ['macro', 'file', 'link'].includes(ref.kind) ? ref : null;
+        return ref && ['macro', 'file', 'link', 'record', 'bib', 'path'].includes(ref.kind) ? ref : null;
     },
 };

@@ -24,8 +24,11 @@
 //   guideExtras()              more objects a drag lines up with
 //   decorateElement(el, node)  marks on an object drawn on the canvas
 //                              (slides: its steps)
-//   beforeCanvas()             each time the canvas is drawn (slides: the
-//                              toolbar's step preview)
+//   beforeCanvas()             each time the canvas is drawn
+//   stepScope()                what the step view (editor/stepView.js)
+//                              goes through: { owner, count, inScope(el),
+//                              crosses, noun } or null (slides: the slide
+//                              shown; a page: a scroll stepper)
 //   showElement(el)            el (on the page shown) brought into view
 //                              (a page: scrolled to; a link went there)
 //   panelBanner()              over the panel (slides: editing a master)

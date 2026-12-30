@@ -81,5 +81,6 @@ export const ChoiceLang = registerElementLang({
     },
     body: null,
     files: (el) => (el.source ? [el.source] : []),
+    links: (el) => (el.source ? [{ copy: el.source, original: el.original || '', kind: 'data', follow: true }] : []),
     defaults: defaultsOf([460, 70], (fresh) => ({ var: fresh('choice'), options: 'A, B, C', value: 'A', multiple: 'no', label: 'Choose' })),
 });

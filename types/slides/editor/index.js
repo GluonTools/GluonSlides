@@ -27,7 +27,7 @@ import {
 } from './slideList.js';
 import { decorateCanvas, guideExtras, panelBanner, leaveMaster } from './masters.js';
 import { panelPage } from './slidePanel.js';
-import { decorateElement, stepSection, updateStepPreview } from './steps.js';
+import { decorateElement, stepSection, stepScope } from './steps.js';
 import { copyPages, pastePages } from './pages.js';
 import { onSlideLayoutPanel } from './layouts.js';
 import { session, setEditingGroup } from '../../../editor-core/session.js';
@@ -59,7 +59,7 @@ registerDocEditor('slides', {
     decorateCanvas,
     guideExtras,
     decorateElement,
-    beforeCanvas: updateStepPreview,
+    stepScope,
     panelBanner,
     panelPage,
     panelElement: stepSection,

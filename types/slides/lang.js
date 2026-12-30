@@ -18,6 +18,8 @@ export const SlidesType = {
     can: { present: true, pdf: true },
     // a blank slide; made by the user (New: h.builtinInstance), Powered by in the middle of the next (deleted, or left as the last slide)
     newFile: (name, h = {}) => ({ slides: [{ title: 'Title Slide', elements: [] }, ...(h.builtinInstance ? [{ title: 'GluonSlides', elements: [h.builtinInstance('powered-by', 1920, 1080)].filter(Boolean) }] : [])] }),
+    // the slide's flow (core/layouts.js, docs/flow.md): room left for the master's title; in 1920-wide pixels, scaled
+    flow: { padding: '200 96 64 96', gap: 28, align: 'start', scaled: true },
     container: 'slide', // in messages: "appears before any .slide"
     containers: ['slide', 'master'],
     directives: ['master', 'section', 'slide', 'notes'],

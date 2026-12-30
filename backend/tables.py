@@ -10,9 +10,8 @@ import csv
 import io
 import json
 import os
-import shutil
 
-from . import projectfiles
+from . import projectfiles, sandbox
 
 MAX_CELLS = 20000      # what a slide table may hold
 DEFAULT_ROWS = 20      # a big file shows its first rows (header included) until asked for more
@@ -40,9 +39,8 @@ def parse_csv(text, max_rows=None):
 
 
 def _resolve(project_folder, path):
-    if os.path.isabs(path):
-        return path
-    return os.path.join(project_folder or "", path)
+    """A file the project names: only inside its folder, links followed (backend/sandbox.py)."""
+    return sandbox.local(project_folder, path)
 
 
 def read_table_file(project_folder, path, max_rows=None):
@@ -72,23 +70,20 @@ def link_table_file(project_folder, source, max_rows=None, linked=None):
 def refresh_tables(project_folder, items):
     """items: [{"src", "original", "mtime", "rows"?}]. Re-copies originals that changed
     and returns the cells of every copy newer than `mtime` (what the page has)."""
-    updated = []
+    updated, untrusted = [], []
     try:
         for item in items or []:
-            src, original = item.get("src") or "", projectfiles.original_path(project_folder, item.get("original") or "")
+            src, original = item.get("src") or "", item.get("original") or ""
             local = _resolve(project_folder, src)
-            if original and os.path.isfile(original) and os.path.abspath(original) != os.path.abspath(local):
-                o, l = os.stat(original), (os.stat(local) if os.path.isfile(local) else None)
-                if l is None or int(o.st_mtime) != int(l.st_mtime) or o.st_size != l.st_size:
-                    os.makedirs(os.path.dirname(local), exist_ok=True)
-                    shutil.copy2(original, local)
+            if projectfiles.follow_original(project_folder, local, original) == "untrusted":
+                untrusted.append(projectfiles.original_path(project_folder, original))
             if os.path.isfile(local) and os.path.getmtime(local) != (item.get("mtime") or 0):
                 res = read_table_file(project_folder, src, item.get("rows"))
                 if res.get("success"):
                     updated.append({"src": src, "rows": res["rows"], "total": res["total"], "mtime": res["mtime"]})
-        return {"success": True, "updated": updated}
+        return {"success": True, "updated": updated, "untrusted": untrusted}
     except Exception as e:
-        return {"success": False, "error": str(e), "updated": updated}
+        return {"success": False, "error": str(e), "updated": updated, "untrusted": untrusted}
 
 
 # ---------- data for plots (elements/plot: .points, .line, .hist, .bar) ----------
@@ -153,19 +148,20 @@ def link_plot_data(project_folder, source, linked=None):
 def refresh_plot_data(project_folder, items):
     """items: [{"src", "original", "mtime"}]. Re-copies originals that changed; the rows
     of every file newer than `mtime` (what the page has)."""
-    updated = []
+    updated, untrusted = [], []
     for item in items or []:
-        src, original = item.get("src") or "", projectfiles.original_path(project_folder, item.get("original") or "")
-        local = _resolve(project_folder, src)
+        src, original = item.get("src") or "", item.get("original") or ""
         try:
-            if original and os.path.isfile(original) and os.path.abspath(original) != os.path.abspath(local):
-                o, l = os.stat(original), (os.stat(local) if os.path.isfile(local) else None)
-                if l is None or int(o.st_mtime) != int(l.st_mtime) or o.st_size != l.st_size:
-                    os.makedirs(os.path.dirname(local), exist_ok=True)
-                    shutil.copy2(original, local)
+            local = _resolve(project_folder, src)
+        except OSError as e:
+            updated.append({"src": src, "success": False, "error": str(e)})
+            continue
+        try:
+            if projectfiles.follow_original(project_folder, local, original) == "untrusted":
+                untrusted.append(projectfiles.original_path(project_folder, original))
         except OSError:
             pass
         mtime = os.path.getmtime(local) if os.path.isfile(local) else -1
         if mtime != (item.get("mtime") or 0):
             updated.append({"src": src, **read_plot_data(project_folder, src)})
-    return {"success": True, "updated": updated}
+    return {"success": True, "updated": updated, "untrusted": untrusted}

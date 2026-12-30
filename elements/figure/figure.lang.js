@@ -28,6 +28,8 @@ export const FigureLang = registerElementLang({
     serializeBody: () => null,
     parseBody: () => {}, // indented lines under a figure are ignored
     files: (el) => [el.filePath, el.fileDark].filter(f => f && !/^gluon:/.test(f)), // gluon:…: the app's own images, no file
+    links: (el) => (el.filePath && el.originalPath && el.filePath !== el.originalPath
+        ? [{ copy: el.filePath, original: el.originalPath, kind: 'figure', follow: el.sync === 'yes' }] : []),
 
     defaults: ({ scale, dark }) => ({
         x: 0, y: 0,

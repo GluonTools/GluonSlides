@@ -94,7 +94,7 @@ for (const [name, gl] of Object.entries(decks)) {
     check(`${name}: the project is left as it was (only the HTML added)`, readFileSync(gl, 'utf-8') === glText && JSON.stringify(added) === JSON.stringify([`${name}.html`]), added);
 }
 
-// ---------- linked files follow their originals before compiling ----------
+// ---------- linked files follow their originals before compiling (--trust-originals: written by hand, never linked here) ----------
 {
     const dir = join(WORK, 'linked');
     const orig = join(WORK, 'linked-originals');
@@ -123,7 +123,13 @@ for (const [name, gl] of Object.entries(decks)) {
 .figure id:4 x:1000 y:100 width:400 height:300 filePath:figures/pic.png originalPath:${q(join(orig, 'pic.png'))} sync:yes
 `;
     writeFileSync(gl, glText);
-    const r = build(gl);
+    // not linked on this computer: not followed, the copies used, the originals named
+    const plain = build(gl);
+    const before = existsSync(join(dir, 'linked.html')) ? readFileSync(join(dir, 'linked.html'), 'utf-8') : '';
+    check('linked, originals not trusted: built from the copies, nothing copied', plain.status === 0 && before.includes('>old<') && !before.includes('freshrow')
+        && readFileSync(join(dir, 'data', 'table.csv'), 'utf-8').includes('old,1'), (plain.stderr || '').slice(-500));
+    check('…the originals not followed named in a warning', /not followed, outside the project's folder/.test(plain.stderr) && plain.stderr.includes('table.csv') && plain.stderr.includes('pic.png'), (plain.stderr || '').slice(-500));
+    const r = build(gl, ['--trust-originals']);
     const html = existsSync(join(dir, 'linked.html')) ? readFileSync(join(dir, 'linked.html'), 'utf-8') : '';
     check('linked: built', r.status === 0 && html.length > 0, (r.stderr || '').slice(-500));
     check('linked: a table shows its original\'s cells', html.includes('freshrow') && !/>old</.test(html));

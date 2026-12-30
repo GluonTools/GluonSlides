@@ -1,13 +1,12 @@
 // ============================================================
 // types/slides/editor/steps.js — Builds in the editor: an object's
 // "Appears at step" / "Disappears after step" fields, its step label on
-// the canvas, and the toolbar's step preview (session.previewStep: the
-// slide as it looks at one step). Steps themselves: core/steps.js.
+// the canvas, and what the step view goes through (editor/stepView.js:
+// the bar over the canvas, ←/→). Steps themselves: core/steps.js.
 // ============================================================
 
-import { elementStep, elementUntil, slideStepCount, visibleAtStep } from '../../../core/steps.js';
-import { currentSlide, session, setSelectedElementIndices } from '../../../editor-core/session.js';
-import { renderEditor } from '../../../editor/editor.js';
+import { elementStep, elementUntil, slideStepCount } from '../../../core/steps.js';
+import { currentSlide, session } from '../../../editor-core/session.js';
 /** Builds: the click at which the element appears while presenting. */
 export function stepSection(el) {
     return `
@@ -22,35 +21,17 @@ export function stepSection(el) {
 }
 
 
-// ---------- Step preview (toolbar): the slide as it looks at one step ----------
+// ---------- The step view (editor/stepView.js): the slide's builds ----------
 
-/** The toolbar's Steps selector: All, or one step of the current slide. */
-export function updateStepPreview() {
-    const select = document.getElementById('step-preview');
-    if (!select) return;
-    const slide = session.editingMasterIndex === null ? currentSlide() : null;
-    const n = slide ? slideStepCount(slide) : 1;
-    if (session.previewStep && session.previewStep > n) session.previewStep = null;
-    select.hidden = n <= 1;
-    const wanted = ['all', ...Array.from({ length: n }, (_, i) => String(i + 1))];
-    if ([...select.options].map(o => o.value).join() !== wanted.join()) {
-        select.innerHTML = wanted.map(v => `<option value="${v}">${v === 'all' ? 'Steps: all' : `Step ${v} of ${n}`}</option>`).join('');
-    }
-    select.value = session.previewStep ? String(session.previewStep) : 'all';
-    select.classList.toggle('active', Boolean(session.previewStep));
+/** What the step bar and ←/→ step through: the slide shown, all its own objects; past its ends, the next slide. */
+export function stepScope() {
+    if (session.editingMasterIndex !== null) return null;
+    const slide = currentSlide();
+    return slide ? { owner: slide, count: slideStepCount(slide), inScope: () => true, crosses: true, noun: 'this slide' } : null;
 }
 
-document.getElementById('step-preview')?.addEventListener('change', (e) => {
-    session.previewStep = e.target.value === 'all' ? null : Number(e.target.value);
-    setSelectedElementIndices([], null); // what is selected may be hidden now
-    renderEditor();
-});
-
-
-
-/** On the canvas: its step label, and hidden when the step preview doesn't show it. */
+/** On the canvas: its step label. */
 export function decorateElement(el, domEl) {
     const from = elementStep(el), until = elementUntil(el);
     if (from > 1 || until !== null) domEl.dataset.stepLabel = until !== null ? (until > from ? `${from}–${until}` : `${from} only`) : String(from);
-    if (session.previewStep && !visibleAtStep(el, session.previewStep)) domEl.classList.add('step-preview-hidden');
 }

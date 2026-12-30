@@ -1,6 +1,6 @@
 // Elements that appear and disappear again (core/steps.js): until:M in the
-// .gl, the panel's "Disappears after step", the step badge, the toolbar's
-// step preview, and the slide show / print pages hiding them after M.
+// .gl, the panel's "Disappears after step", the step badge, the step
+// bar (more in steps-view.mjs), and the slide show / print pages hiding them after M.
 import { launchBrowser, BASE_URL } from '../helpers.mjs';
 
 const browser = await launchBrowser();
@@ -59,12 +59,12 @@ await page.waitForTimeout(100);
 u = await app(async () => (await import('/tests/e2e/page-api.js')).state.slides[0].elements[3].until);
 check('…empty: never (removed)', u === undefined, u);
 
-check('the Steps selector shows on a slide that builds up', await page.isVisible('#step-preview'));
-await page.selectOption('#step-preview', '2');
+check('the step bar shows on a slide that builds up', await page.isVisible('#step-bar'));
+await page.click('#step-bar .step-seg[data-step="2"]');
 await page.waitForTimeout(150);
-const shown = () => app(() => [...document.querySelectorAll('#slide-canvas .canvas-element')].filter(n => getComputedStyle(n).visibility !== 'hidden').map(n => n.textContent.trim()));
-check('step 2: what the audience sees then', JSON.stringify(await shown()) === JSON.stringify(['Always here', 'Second option']), JSON.stringify(await shown()));
-await page.selectOption('#step-preview', 'all');
+const shown = () => app(() => [...document.querySelectorAll('#slide-canvas .canvas-element')].filter(n => !n.classList.contains('step-faint')).map(n => n.textContent.trim()));
+check('step 2: what the audience sees then (the rest faint)', JSON.stringify(await shown()) === JSON.stringify(['Always here', 'Second option']), JSON.stringify(await shown()));
+await page.click('#step-bar .step-seg[data-step="all"]');
 await page.waitForTimeout(150);
 check('all: everything again', (await shown()).length === 4);
 

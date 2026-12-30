@@ -29,6 +29,7 @@ export const ColorkeyLang = registerElementLang({
     },
     body: 'entries',
     files: (el) => (el.source ? [el.source] : []),
+    links: (el) => (el.source ? [{ copy: el.source, original: el.original || '', kind: 'data', follow: true }] : []),
 
     // the open slide's choice (its options as the keys) is added by colorkey.js
     defaults: ({ scale, dark }) => ({

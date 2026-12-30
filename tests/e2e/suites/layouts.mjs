@@ -82,9 +82,9 @@ check('a row glue: side by side, from the left, 40 apart, centred across', e[21]
 check('a column glue, their own size: texts 800 and 600 wide, one under the other, left', e[31].w === 800 && e[32].w === 600 && e[31].x === 100 && e[32].x === 100 && e[31].y === 100 && e[32].y === 190, { a: e[31], b: e[32] });
 check('nested: the two column glues share the row glue, the shape in the right one', e[41].x === 1000 && e[42].x === 1400 && e[43].x === 1400 + 150 && e[43].y === 100, { l: e[41], r: e[42], s: e[43] });
 gl = await text();
-check('glues written: .glue … dir:right gap:40; a nested glue: its size, no x / y', /\.glue id:20 name:row x:100 y:600 width:1700 height:300 dir:right gap:40 fit:none/.test(gl) && /\.glue id:41 name:left on:outer width:400 height:400 dir:down align:start fit:none/.test(gl), gl.split('\n').filter(l => /glue id:(20|41)/.test(l)));
-check('a glue says nothing: constrained (the default) — the text as wide as the glue, its size not written', e[61].w === 1000 && e[61].x === 100 && /\.text id:61 on:plain\n/.test(gl), { e61: e[61], line: gl.split('\n').find(l => /id:61/.test(l)) });
-check('their own size (fit:none): written (width / height), not x / y', /\.text id:31 on:col width:800 height:80/.test(gl) && /\.text id:32 on:col width:600 height:80/.test(gl), gl.split('\n').filter(l => /text id:3[12]/.test(l)));
+check('glues written: .row … size:fixed gap:40; a nested glue under its glue: its size, no x / y, no on:', /\.row id:20 name:row x:100 y:600 width:1700 height:300 size:fixed gap:40 fit:none\n/.test(gl) && /\n\t\.column id:41 name:left width:400 height:400 size:fixed align:start fit:none\n/.test(gl), gl.split('\n').filter(l => /id:(20|41)\b/.test(l)));
+check('a glue says nothing: constrained (the default) — the text as wide as the glue, nested under it, its size not written', e[61].w === 1000 && e[61].x === 100 && /\n\t\.text id:61\n/.test(gl), { e61: e[61], line: gl.split('\n').find(l => /id:61/.test(l)) });
+check('their own size (fit:none): written (width / height), not x / y', /\n\t\.text id:31 width:800 height:80/.test(gl) && /\n\t\.text id:32 width:600 height:80/.test(gl), gl.split('\n').filter(l => /text id:3[12]/.test(l)));
 const reread = await app(async (gl) => {
     const { parseProjectContent, applyProjectData, state, serializeProject, session } = await import('/tests/e2e/page-api.js');
     applyProjectData(parseProjectContent(gl));
