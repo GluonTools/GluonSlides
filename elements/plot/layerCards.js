@@ -7,7 +7,7 @@
 // only that layer's line or formula: the .gl text (Ctrl+E) stays as typed.
 // ============================================================
 
-import { state, pyApi } from '../../core/state.js';
+import { state } from '../../core/state.js';
 import { escapeHtml, renderMarkdownAndKatexToString } from '../../core/render.js';
 import { resolveColor } from '../../core/colors.js';
 import { colorField, goToVariable, attachFormulaInput } from '../host.js';
@@ -17,7 +17,8 @@ import { PALETTE, LANGUAGES, formulaNames } from '../../core/liveEngine.js';
 import { plotErrors, expandPlot } from './plot.live.js';
 import { matplotlibNames } from './plot.mpl.js';
 import { allVariables } from '../../core/variables.js';
-import { dataTable, linkDataFile } from '../../core/plotData.js';
+import { dataTable } from '../../core/plotData.js';
+import { pickDataFile } from '../dataFile.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
 import { session, activeElements } from '../../editor-core/session.js';
@@ -436,12 +437,8 @@ function apply(el, code, { redrawPanel = true, openIndex = null } = {}) {
 }
 
 async function pickFile(el, i) {
-    const api = pyApi();
-    if (!api || typeof api.select_table_file !== 'function') { flashSaveIndicator('Data files need the app'); return; }
-    const picked = await api.select_table_file();
-    if (!picked || !picked.success) return;
-    const res = await linkDataFile(picked.path);
-    if (!res || !res.success) { flashSaveIndicator((res && res.error) || 'Could not read the file'); return; }
+    const res = await pickDataFile();
+    if (!res) return;
     let code = L.setParam(el.code, i, 'data', res.relative_path);
     code = L.setParam(code, i, 'original', res.original);
     const h = res.header || [];

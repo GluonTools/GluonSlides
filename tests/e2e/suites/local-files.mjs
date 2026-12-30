@@ -133,6 +133,42 @@ check('…written with its original', /^\.query id:3 from:data\/runs\.csv as:tab
 check('…followed like plot data (the copy refreshed from the original)', linked.refreshed.length === 1 && JSON.stringify(linked.refreshed[0].map(i => [i.src, i.original])) === JSON.stringify([['data/runs.csv', '/home/me/exp/runs.csv']]), linked.refreshed);
 check('…the panel says what it follows', linked.hint, linked);
 
+// ---------- every kind of linked file in one list (core/projectLinks.js: each element's links(el)) ----------
+const ALL = `.project {All} glversion:5
+.vars {data/v.json} sync:yes original:"/o/v.json"
+.slide {One} id:1
+.figure id:2 x:0 y:0 width:100 height:100 filePath:figures/f.png originalPath:/o/f.png sync:yes
+.table id:3 x:0 y:200 width:400 height:200
+	.data {data/t.csv} sync:yes original:"/o/t.csv"
+	| a |
+.plot id:4 x:500 y:0 width:400 height:300
+	.line data:{data/p.csv} original:"/o/p.csv" x:a y:b
+.path id:5 x:0 y:500 width:300 height:100 data:data/path.csv original:/o/path.csv
+.choice id:6 var:c source:data/c.csv original:/o/c.csv x:0 y:700 width:400 height:70
+.colorkey id:7 var:k source:data/k.csv original:/o/k.csv x:1000 y:0 width:300 height:200
+.query id:8 from:data/q.csv original:/o/q.csv x:1000 y:400 width:600 height:300
+`;
+await load(ALL, '/p/all');
+const all = await app(async () => {
+    const { state } = await import('/tests/e2e/page-api.js');
+    const { linkedCopies } = await import('/core/projectLinks.js');
+    const { elementLangs } = await import('/core/gl/elements.js');
+    window.__calls = [];
+    await (await import('/core/plotData.js')).refreshDataFiles(state, { all: true });
+    // a type with an original field must say its links (else a list misses it)
+    const missing = [...elementLangs()].filter(l => l.params && (l.params.original || l.params.originalPath) && typeof l.links !== 'function').map(l => l.type);
+    return {
+        copies: linkedCopies(state).map(l => `${l.copy}<${l.original}`).sort(),
+        data: (window.__calls.find(c => c[0] === 'plotdata') || [, , []])[2].map(i => `${i.src}<${i.original}`).sort(),
+        missing,
+    };
+});
+check('every linked copy known once: figure, table, plot layer, path, choice, colour key, query, variables',
+    JSON.stringify(all.copies) === JSON.stringify(['data/c.csv</o/c.csv', 'data/k.csv</o/k.csv', 'data/p.csv</o/p.csv', 'data/path.csv</o/path.csv', 'data/q.csv</o/q.csv', 'data/t.csv</o/t.csv', 'data/v.json</o/v.json', 'figures/f.png</o/f.png']), all.copies);
+check('…the data files refreshed from their originals, the colour key\'s and the query\'s too',
+    JSON.stringify(all.data) === JSON.stringify(['data/c.csv</o/c.csv', 'data/k.csv</o/k.csv', 'data/p.csv</o/p.csv', 'data/path.csv</o/path.csv', 'data/q.csv</o/q.csv']), all.data);
+check('every element type with an original says its links', all.missing.length === 0, all.missing);
+
 check('no page errors', errors.length === 0, errors);
 console.log(out.join('\n'));
 printed = true;

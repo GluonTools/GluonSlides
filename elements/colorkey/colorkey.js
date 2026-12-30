@@ -18,7 +18,7 @@
 // only:"=pick" lists just the keys a choice picked (the others hidden).
 // ============================================================
 
-import { state, pyApi, forEachElementDeep } from '../../core/state.js';
+import { state, forEachElementDeep } from '../../core/state.js';
 import { ElementRegistry } from '../../core/registry.js';
 import { ColorkeyLang } from './colorkey.lang.js'; // what it is in a .gl file
 import { ColorkeyRender } from './colorkey.render.js';
@@ -27,8 +27,8 @@ import { bindSliders, liveUpdate } from '../../core/liveEngine.js';
 import { allVariables, setLiveValue, colorKeyEntries, parseColorLines } from '../../core/variables.js';
 import { hasFormulas, liveApplyToCanvas } from '../../core/bindings.js';
 import { colorField, redrawCanvas } from '../host.js';
-import { dataTable, linkDataFile } from '../../core/plotData.js';
-import { flashSaveIndicator } from '../../editor-core/saving.js';
+import { dataTable } from '../../core/plotData.js';
+import { pickDataFile } from '../dataFile.js';
 import { commit } from '../../editor-core/edits.js';
 import { session, activeElements } from '../../editor-core/session.js';
 import { EVENT, emit, on } from '../../core/events.js';
@@ -87,12 +87,8 @@ function initPanel() {
             case 'reset': el.entries = el.source || el.keys ? '' : parseColorLines(el.entries).map(l => l.key).join('\n'); break;
             case 'clear': entries[i].written = ''; writeEntries(el, entries); break;
             case 'pick': {
-                const api = pyApi();
-                if (!api || typeof api.select_vars_file !== 'function') { flashSaveIndicator('Files need the app'); return; }
-                const picked = await api.select_vars_file();
-                if (!picked || !picked.success || !picked.path) return;
-                const res = await linkDataFile(picked.path);
-                if (!res || !res.success) { flashSaveIndicator((res && res.error) || 'The file could not be read'); return; }
+                const res = await pickDataFile({ dialog: 'vars' });
+                if (!res) return;
                 el.source = res.relative_path;
                 el.original = res.original;
                 delete el.keys;

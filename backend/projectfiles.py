@@ -61,6 +61,28 @@ def _linked_map(project_folder, linked):
     return out
 
 
+def follow_original(project_folder, local, original):
+    """The project's copy `local` (an absolute path in it) follows `original` (as written:
+    absolute, or relative to the project), one way: copied over it when the original is newer
+    or of another size (copy2 keeps its time, so an unchanged original is never copied twice).
+    Returns "copied", "untrusted" (an original on this computer the project may not follow
+    yet: backend/sandbox.py) or None (nothing to do: no original, not there, the copy itself).
+    Every kind of linked file goes through it: figures, tables, data and variable files."""
+    original = original_path(project_folder, original or "")
+    if not original:
+        return None
+    if not sandbox.is_trusted(project_folder, original):
+        return "untrusted" if os.path.isfile(original) else None
+    if not os.path.isfile(original) or os.path.abspath(original) == os.path.abspath(local):
+        return None
+    o, l = os.stat(original), (os.stat(local) if os.path.isfile(local) else None)
+    if l is not None and int(o.st_mtime) == int(l.st_mtime) and o.st_size == l.st_size:
+        return None
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    shutil.copy2(original, local)
+    return "copied"
+
+
 def copy_into(project_folder, source, subdir, linked=None):
     """The path (relative to the project, with /) of `source` inside the project, copying it into `subdir` only when needed."""
     if not project_folder or not os.path.isdir(project_folder):

@@ -8,26 +8,14 @@
 // variable files: core/variables.js.
 // ============================================================
 
-import { forEachElementDeep } from './state.js';
 import { noteUntrusted } from './untrusted.js';
+import { projectLinks } from './projectLinks.js';
 
-/** Every element of a project's slides and masters (and macro definitions with `macros`) matching `test`. */
-function elementsOf(p, test, { macros = false } = {}) {
-    const out = [];
-    const lists = [
-        ...(p.slides || []).map(s => s.elements),
-        ...(p.masters || []).map(m => m.elements),
-        ...(macros ? Object.values(p.macros || {}).map(m => m.children) : []),
-    ];
-    lists.forEach(list => forEachElementDeep(list || [], el => { if (test(el)) out.push(el); }));
-    return out;
-}
-
-/** Figures copied from a file elsewhere (slides, masters, macro definitions). */
-export const linkedFigures = (p) => elementsOf(p, el => el.type === 'figure', { macros: true });
+/** Figures copied from a file elsewhere (slides, masters, macro definitions): their links. */
+const figureLinks = (p) => projectLinks(p).filter(l => l.kind === 'figure');
 
 /** Tables whose cells come from a CSV file (.data {file}). */
-export const linkedTables = (p) => elementsOf(p, el => el.type === 'table' && el.data && el.data.src);
+export const linkedTables = (p) => [...new Set(projectLinks(p).filter(l => l.kind === 'table').map(l => l.el))];
 
 /**
  * Copies again the originals of linked figures that changed (those set
@@ -36,9 +24,9 @@ export const linkedTables = (p) => elementsOf(p, el => el.type === 'table' && el
  */
 export async function refreshLinkedFigures(p, api, { force = false } = {}) {
     if (!api || typeof api.refresh_linked_figures !== 'function' || !p.projectFolder) return [];
-    const items = linkedFigures(p)
-        .filter(el => (force || el.sync === 'yes') && el.originalPath && el.filePath && el.originalPath !== el.filePath)
-        .map(el => ({ filePath: el.filePath, originalPath: el.originalPath }));
+    const items = figureLinks(p)
+        .filter(l => force || l.follow)
+        .map(l => ({ filePath: l.copy, originalPath: l.original }));
     if (!items.length) return [];
     const res = await api.refresh_linked_figures(p.projectFolder, items);
     noteUntrusted(p, res && res.untrusted);

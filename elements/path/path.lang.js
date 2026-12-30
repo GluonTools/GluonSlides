@@ -54,6 +54,7 @@ export const PathLang = registerElementLang({
             .map(([x, y]) => [x, y]);
     },
     files: (el) => (el.data ? [el.data] : []),
+    links: (el) => (el.data ? [{ copy: el.data, original: el.original || '', kind: 'data', follow: true }] : []),
 
     defaults: ({ scale, dark }) => ({
         x: 0, y: 0, width: Math.round(300 * scale), height: MIN_BOX,

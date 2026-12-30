@@ -1,5 +1,5 @@
 // ============================================================
-// editor/inspector/pathAt.js — The file path written at a place of a .gl
+// code-editor/pathAt.js — The file path written at a place of a .gl
 // line, for the source view's right-click menu (Open file, Open
 // containing folder): a parameter's value (filePath:figures/a.png,
 // originalPath:"/home/me/my plot.png"), a braced name (data:{data/run.csv},

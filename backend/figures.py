@@ -3,7 +3,6 @@
 import base64
 import io
 import os
-import shutil
 
 from PIL import Image
 
@@ -124,23 +123,15 @@ def refresh_linked_figures(project_folder, figures):
     updated, untrusted = [], []
     try:
         for item in figures or []:
-            original = projectfiles.original_path(project_folder, (item or {}).get("originalPath") or "")
-            local_rel = (item or {}).get("filePath") or ""
+            original, local_rel = (item or {}).get("originalPath") or "", (item or {}).get("filePath") or ""
             if not original or not local_rel:
                 continue
-            if not sandbox.is_trusted(project_folder, original):
-                untrusted += [original] if os.path.isfile(original) else []  # followed once the user allows it (backend/sandbox.py)
-                continue
-            if not os.path.isfile(original):
-                continue
             local = sandbox.local(project_folder, local_rel)  # the copy: in the project
-            if os.path.abspath(local) == os.path.abspath(original):
+            done = projectfiles.follow_original(project_folder, local, original)
+            if done == "untrusted":  # followed once the user allows it (backend/sandbox.py)
+                untrusted.append(projectfiles.original_path(project_folder, original))
+            if done != "copied":
                 continue
-            src, dst = os.stat(original), (os.stat(local) if os.path.isfile(local) else None)
-            if dst is not None and int(src.st_mtime) == int(dst.st_mtime) and src.st_size == dst.st_size:
-                continue
-            os.makedirs(os.path.dirname(local), exist_ok=True)
-            shutil.copy2(original, local)
             loaded = load_figure_data_uri(project_folder, local_rel)
             if loaded.get("success"):
                 updated.append({"filePath": local_rel, "data_uri": loaded["data_uri"]})

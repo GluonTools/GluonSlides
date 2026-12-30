@@ -21,6 +21,9 @@ FOLDERS = ["core", "code-editor", "editor", "editor-core", "elements", "export",
 
 datas = [(str(ROOT / f), ".") for f in FILES]
 datas += [(str(ROOT / d), d) for d in FOLDERS]
+# The format's documentation, shown in the app (the source view's right-click → Help: ui/glHelp.js).
+# Named one by one: docs/ also holds files that are not for the app.
+datas += [(str(ROOT / "docs" / n), "docs") for n in ("gluon-format.md", "user-guide.md", "flow.md", "layouts.md")]
 
 # Icons made by build.py (from packaging/icon.png, or a placeholder).
 ICONS = ROOT / "packaging" / "generated"

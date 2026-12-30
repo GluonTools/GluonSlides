@@ -28,6 +28,12 @@ export const EXAMPLE = {
 // the ranges are text, not numbers: empty is automatic, and a formula may be one (2*pi)
 const range = (label) => ({ kind: 'text', label });
 
+/** Its layers' data files with their originals: .points data:{data/run.csv} original:"/home/me/run.csv". */
+function layerFiles(el) {
+    return [...String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))(?:.*?\boriginal:(?:"([^"]*)"|(\S+)))?/gm)]
+        .map(m => ({ copy: m[1] || m[2] || m[3], original: m[4] || m[5] || '' }));
+}
+
 export const PlotLang = registerElementLang({
     type: 'plot',
     params: {
@@ -59,7 +65,8 @@ export const PlotLang = registerElementLang({
         el.code = text.split('\n').map(l => l.replace(/^\\(?=\.)/, '')).join('\n');
     },
     // its layers' data files (.points data:{data/run.csv})
-    files: (el) => [...String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))/gm)].map(m => m[1] || m[2] || m[3]),
+    files: (el) => layerFiles(el).map(f => f.copy),
+    links: (el) => layerFiles(el).map(f => ({ ...f, kind: 'data', follow: true })),
 
     defaults: ({ scale, dark }) => ({
         x: 0, y: 0,

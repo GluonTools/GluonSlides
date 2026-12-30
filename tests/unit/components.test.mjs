@@ -91,6 +91,21 @@ test('Ctrl+click on a link in the source view: where it leads', async () => {
     assert.equal(definitionRefAt(line, 3), null);
 });
 
+test('Ctrl+click on a query and on files: the kind of entry, the bibliography, a file to open', async () => {
+    const { definitionRefAt } = await import('../../editor/inspector/glNavigation.js');
+    const q = ".query id:3 from:talk where:\"'selected' in tags\" as:card";
+    assert.deepEqual(definitionRefAt(q, q.indexOf('talk') + 1), { kind: 'record', name: 'talk' });
+    assert.deepEqual(definitionRefAt(q, q.indexOf('card') + 1), { kind: 'record', name: 'card' });
+    assert.deepEqual(definitionRefAt('.query id:4 from:.bib sort:-year', 18), { kind: 'bib' });
+    assert.equal(definitionRefAt('.query id:5 from:talk as:table', 27), null);
+    const d = '.query id:6 from:data/runs.csv original:/home/me/runs.csv';
+    assert.deepEqual(definitionRefAt(d, 20), { kind: 'path', name: 'data/runs.csv', line: d });
+    const f = '.figure id:2 filePath:figures/plot.png originalPath:/home/me/plot.png sync:yes';
+    assert.deepEqual(definitionRefAt(f, 25), { kind: 'path', name: 'figures/plot.png', line: f });
+    assert.deepEqual(definitionRefAt('\t.data {data/t.csv} sync:yes', 10), { kind: 'path', name: 'data/t.csv', line: '\t.data {data/t.csv} sync:yes' });
+    assert.equal(definitionRefAt('\tSee results.csv in the text', 8), null); // words of a text: not a file to open
+});
+
 test('components that flow: one a line is attached to keeps its id (the line finds it again)', () => {
     const gl = `.project {C} version:2 width:1920 height:1080 nextid:30
 .function {talk} flow

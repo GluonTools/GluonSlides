@@ -37,6 +37,7 @@ export const QueryLang = registerElementLang({
     },
     body: null,
     files: (el) => (/\.(csv|tsv|json)$/i.test(String(el.from || '')) ? [String(el.from)] : []),
+    links: (el) => (/\.(csv|tsv|json)$/i.test(String(el.from || '')) ? [{ copy: String(el.from), original: el.original || '', kind: 'data', follow: true }] : []),
 
     defaults: ({ scale }) => ({
         x: Math.round(96 * scale), y: Math.round(200 * scale),

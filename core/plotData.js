@@ -7,8 +7,8 @@
 // an exported HTML has them.
 // ============================================================
 
-import { linkedCopies } from './projectLinks.js';
-import { state, pyApi, forEachElementDeep } from './state.js';
+import { linkedCopies, projectLinks } from './projectLinks.js';
+import { state, pyApi } from './state.js';
 import { EVENT, emit, on } from './events.js';
 import { noteUntrusted } from './untrusted.js';
 
@@ -69,24 +69,12 @@ export async function linkDataFile(path) {
     return res;
 }
 
-/** The data files the project's plots use: [{ file, original }]. */
+/** The data files the project's elements read (plot layers, paths, choices, colour keys, queries): [{ file, original }]. */
 function usedFiles(p = state) {
     const files = new Map();
-    const visit = (els) => forEachElementDeep(els || [], el => {
-        // a choice whose options come from a file
-        if (el.type === 'choice' && el.source) { if (!files.has(el.source)) files.set(el.source, el.original || ''); return; }
-        // a path drawn from a file
-        if (el.type === 'path' && el.data) { if (!files.has(el.data)) files.set(el.data, el.original || ''); return; }
-        // a query reading a .csv / .json (its copy in data/)
-        if (el.type === 'query' && /\.(csv|tsv|json)$/i.test(String(el.from || ''))) { if (!files.has(el.from)) files.set(el.from, el.original || ''); return; }
-        if (el.type !== 'plot') return;
-        for (const m of String(el.code || '').matchAll(/^\s*\.[a-z]+\b.*?\bdata:(?:"\{?([^"}]+)\}?"|\{([^}]+)\}|(\S+))(?:.*?\boriginal:"([^"]*)")?/gm)) {
-            const file = m[1] || m[2] || m[3];
-            if (file && !files.has(file)) files.set(file, m[4] || '');
-        }
-    });
-    (p.slides || []).forEach(s => visit(s.elements));
-    (p.masters || []).forEach(s => visit(s.elements));
+    for (const l of projectLinks(p, { macros: false })) {
+        if (l.kind === 'data' && !files.has(l.copy)) files.set(l.copy, l.original);
+    }
     return [...files].map(([file, original]) => ({ file, original }));
 }
 

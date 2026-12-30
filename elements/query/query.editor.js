@@ -5,11 +5,9 @@
 
 import { fieldControl, fieldRow } from '../fields.js';
 import { QueryLang } from './query.lang.js';
-import { pyApi } from '../../core/state.js';
-import { linkDataFile } from '../../core/plotData.js';
+import { pickDataFile } from '../dataFile.js';
 import { escapeHtml } from '../../core/render.js';
 import { session, activeElements } from '../../editor-core/session.js';
-import { flashSaveIndicator } from '../../editor-core/saving.js';
 import { commit } from '../../editor-core/edits.js';
 
 /** 📄 Data file…: a .csv / .json chosen, copied into data/ (followed when it changes), read by the query. */
@@ -22,12 +20,8 @@ function bindPanel() {
         if (!e.target.closest('[data-query-op="pick"]')) return;
         const el = activeElements()[session.selectedElementIndex];
         if (!el || el.type !== 'query') return;
-        const api = pyApi();
-        if (!api || typeof api.select_vars_file !== 'function') { flashSaveIndicator('Files need the app'); return; }
-        const picked = await api.select_vars_file();
-        if (!picked || !picked.success || !picked.path) return;
-        const res = await linkDataFile(picked.path);
-        if (!res || !res.success) { flashSaveIndicator((res && res.error) || 'The file could not be read'); return; }
+        const res = await pickDataFile({ dialog: 'vars' });
+        if (!res) return;
         el.from = res.relative_path;
         if (res.original) el.original = res.original; else delete el.original;
         commit({ redraw: 'all' });

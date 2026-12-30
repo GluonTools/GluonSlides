@@ -7,6 +7,7 @@
 
 import { docTypes, docTypeContainers } from '../../core/gl/doctypes.js';
 import { elementDirectiveWords, isDirectiveWord } from '../../core/gl/glformat.js';
+import { pathAt } from '../../code-editor/pathAt.js';
 
 /** A page's directive line (.slide, .page: each type's `container`)? */
 function isPageLine(trimmed) {
@@ -130,7 +131,10 @@ export function formatTargetLabel(target = {}, lineIdx = -1) {
  * instance, .card or .macro.card: also drawings), { kind: 'layout',
  * name } (a page's layout:name, a master's layouts:a,b), or
  * { kind: 'file', name } (.import {file}, .include {file}), { kind: 'link', name: target }
- * (link:target, [words](target)). Null otherwise.
+ * (link:target, [words](target)); on a query, from:/as: { kind: 'record',
+ * name } (a kind of entry: its component, else its entries), { kind: 'bib' },
+ * or { kind: 'path', name } (a data file); any file path written on a line
+ * (filePath:, original:, .data {…}): { kind: 'path', name }. Null otherwise.
  */
 export function definitionRefAt(lineText, ch) {
     const line = String(lineText ?? '');
@@ -149,6 +153,19 @@ export function definitionRefAt(lineText, ch) {
     }
     m = line.match(/^(\s*)\.(?:import|include)\s*\{([^}]*)\}/);
     if (m && within(m[1].length, m[0].length)) return { kind: 'file', name: m[2].trim() };
+    // a query's from: / as: (core/query.js)
+    if (/^\s*\.query\b/.test(line)) {
+        for (const q of line.matchAll(/(?:^|\s)(from|as):("[^"]*"|\S+)/g)) {
+            const start = q.index + q[0].indexOf(q[1]);
+            if (!within(start, start + q[1].length + 1 + q[2].length)) continue;
+            const value = q[2].replace(/^"|"$/g, '');
+            if (!value) return null;
+            if (value === '.bib') return { kind: 'bib' };
+            if (/\.(csv|tsv|json)$/i.test(value)) return { kind: 'path', name: value, line };
+            if (q[1] === 'as' && ['table', 'list'].includes(value)) return null;
+            return { kind: 'record', name: value };
+        }
+    }
     if (isContainerLine(line)) {
         for (const p of line.matchAll(/(?:^|\s)(layouts?):("[^"]*"|\{[^}]*\}|\S+)/g)) {
             const start = p.index + p[0].indexOf(p[1]);
@@ -167,5 +184,7 @@ export function definitionRefAt(lineText, ch) {
             return names[0].trim() ? { kind: 'layout', name: names[0].trim() } : null;
         }
     }
-    return null;
+    // a file written on a directive's line (a parameter, .data {…}): what to open
+    const path = /^\s*\./.test(line) ? pathAt(line, ch) : null;
+    return path ? { kind: 'path', name: path, line } : null;
 }
