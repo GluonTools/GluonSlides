@@ -23,7 +23,20 @@ export const GL_FORMAT_READS = 5;
 const FLOW_EDITION = 5;
 
 /** Is `el` written without an id (a component placed by flow, changed in nothing)? Its id is made when read. */
-const writtenBare = (el) => el.type === 'macro' && Boolean(el.on) && !(el.overrides || []).length && !(el.extras || []).length;
+const writtenBare = (el) => el.type === 'macro' && Boolean(el.on) && !(el.overrides || []).length && !(el.extras || []).length
+    && !referencedIds.has(String(el.id)); // a line attached to it (from:12@right) needs its id kept
+
+// the ids lines are attached to (a connector's from: / to:), while a project is written
+let referencedIds = new Set();
+function idsReferenced(project) {
+    const ids = new Set();
+    const visit = (els) => (els || []).forEach(el => {
+        [el.from, el.to].forEach(end => { const m = /^\s*([^@\s]+)/.exec(String(end ?? '')); if (m) ids.add(m[1]); });
+        if (Array.isArray(el.children)) visit(el.children);
+    });
+    [...(project.masters || []), ...(project.slides || [])].forEach(h => visit(h.elements));
+    return ids;
+}
 
 /**
  * The header's nextid: the project's, but with elements written without an id
@@ -305,6 +318,7 @@ export function serializeGl(project) {
     };
     normalizeUniqueIds(working);
     projectLayouts = project.layouts || [];
+    referencedIds = idsReferenced(working);
 
     const lines = [];
     lines.push('# Gluon slide project — saved by GluonSlides');
@@ -376,6 +390,7 @@ export function serializeGl(project) {
         withGlueSizes,
     }));
 
+    referencedIds = new Set(); // (only while a project is written)
     return lines.join('\n') + '\n';
 }
 

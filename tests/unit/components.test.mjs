@@ -90,3 +90,21 @@ test('Ctrl+click on a link in the source view: where it leads', async () => {
     assert.deepEqual(definitionRefAt('\tSee [the method](https://example.org) here', 25), { kind: 'link', name: 'https://example.org' });
     assert.equal(definitionRefAt(line, 3), null);
 });
+
+test('components that flow: one a line is attached to keeps its id (the line finds it again)', () => {
+    const gl = `.project {C} version:2 width:1920 height:1080 nextid:30
+.function {talk} flow
+\ttitle:
+\t.text
+\t\t.title
+.slide {S} id:1
+.column id:2 x:100 y:100 width:800
+\t.talk id:3 title:A
+\t.talk id:4 title:B
+.path id:5 from:3@right to:9@left x:0 y:0 width:10 height:10
+`;
+    const out = serializeGl(parseGl(gl));
+    assert.match(out, /\.talk id:3 title:A/);   // attached: kept
+    assert.match(out, /\n\t\.talk title:B/);     // not attached: bare as before
+    assert.equal(serializeGl(parseGl(out)), out); // reads back the same
+});

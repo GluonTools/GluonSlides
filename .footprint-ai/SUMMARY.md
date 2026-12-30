@@ -1,13 +1,13 @@
-<!-- footprint-ai tokens:2683090427 -->
+<!-- footprint-ai tokens:2704187318 -->
 # AI footprint
 
-💬 This repository was built with about **2.7 B tokens** of AI assistance (8,966,287 generated; the rest is context the assistant read, 2,643,383,989 of it from its cache).
+💬 This repository was built with about **2.7 B tokens** of AI assistance (9,018,221 generated; the rest is context the assistant read, 2,664,309,941 of it from its cache).
 
 | Estimate | low | central | high |
 |---|---|---|---|
-| ⚡ Energy | 6.9 kWh | **31 kWh** | 187 kWh |
+| ⚡ Energy | 7 kWh | **31 kWh** | 189 kWh |
 | ☁️ CO₂e (United States grid, 2025, 384 g/kWh) | 2.7 kg | **12 kg** | 72 kg |
-| 💧 Water | 9.1 L | **111 L** | 1.1 k L |
+| 💧 Water | 9.1 L | **112 L** | 1.1 k L |
 
 The token counts are exact; the energy per token is an assumption (no provider publishes it), so read the range, not the central figure alone.
 
@@ -15,17 +15,17 @@ The token counts are exact; the energy per token is an assumption (no provider p
 
 | | Same as | low | central | high |
 |---|---|---|---|---|
-| ☁️ CO₂e | 🚗 km in an average petrol car | 15.7 | **69.5** | 423 |
-|  | 🚄 km by high-speed train in France (TGV) | 1,158 | **5,139** | 31,289 |
-|  | ✈️ one-way flights Paris–London, one passenger (≈344 km) | 0.051 (1 in 20) | **0.23 (1 in 4)** | 1.4 |
-|  | 🗽 one-way flights Paris–New York, one passenger (≈5,840 km) | 0.0031 (1 in 323) | **0.014 (1 in 73)** | 0.084 (1 in 12) |
-| ⚡ Energy | 🫖 kettles of 1 L boiled | 69.3 | **307** | 1,872 |
-|  | 📱 smartphone charges | 365 | **1,618** | 9,853 |
-|  | 🧺 washing-machine cycles (their electricity) | 12.6 | **55.9** | 340 |
-|  | 🔌 km in an electric car | 36.3 | **161** | 980 |
-| 💧 Water | 🚿 minutes under a standard shower head | 0.95 | **11.7** | 119 |
-|  | 🧺 washing-machine cycles (their water) | 0.25 (1 in 4) | **3.1** | 31.3 |
-|  | 🛁 baths | 0.11 (1 in 9) | **1.4** | 14.1 |
+| ☁️ CO₂e | 🚗 km in an average petrol car | 15.8 | **70.0** | 426 |
+|  | 🚄 km by high-speed train in France (TGV) | 1,165 | **5,171** | 31,506 |
+|  | ✈️ one-way flights Paris–London, one passenger (≈344 km) | 0.052 (1 in 19) | **0.23 (1 in 4)** | 1.4 |
+|  | 🗽 one-way flights Paris–New York, one passenger (≈5,840 km) | 0.0031 (1 in 321) | **0.014 (1 in 72)** | 0.084 (1 in 12) |
+| ⚡ Energy | 🫖 kettles of 1 L boiled | 69.7 | **309** | 1,885 |
+|  | 📱 smartphone charges | 367 | **1,629** | 9,922 |
+|  | 🧺 washing-machine cycles (their electricity) | 12.7 | **56.3** | 343 |
+|  | 🔌 km in an electric car | 36.5 | **162** | 987 |
+| 💧 Water | 🚿 minutes under a standard shower head | 0.96 | **11.8** | 119 |
+|  | 🧺 washing-machine cycles (their water) | 0.25 (1 in 4) | **3.1** | 31.5 |
+|  | 🛁 baths | 0.11 (1 in 9) | **1.4** | 14.2 |
 
 Typical values from public sources, to give a sense of scale, not a measurement: each one's source is in [equivalents.json](https://github.com/GluonTools/footprint-ai/blob/main/equivalents.json).
 

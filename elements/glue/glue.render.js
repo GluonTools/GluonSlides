@@ -32,7 +32,7 @@ export const GlueRender = {
         const look = lookCss(el);
         if (!ctx || ctx.context !== 'canvas') {
             // presenting: only its look (a box behind its objects), if it has one
-            if (look) domEl.innerHTML = `<div class="glue-look" style="${look}"></div>`;
+            if (look) domEl.innerHTML = `<div class="glue-look" style="${escapeHtml(look)}"></div>`;
             else domEl.style.display = 'none';
             return;
         }
@@ -44,9 +44,9 @@ export const GlueRender = {
         const arrow = el.wrap === 'yes' ? '⊞' : down ? '↓' : '→';
         // an empty container (core/layouts.js marks it): what to do with it
         const hint = flow && el._empty ? '<span class="glue-empty">Empty: select it, then add objects (they go in it), or draw or drop them on it</span>' : '';
-        domEl.innerHTML = `${look ? `<div class="glue-look" style="${look}"></div>` : ''}<div class="glue-frame"></div><span class="glue-tag">${arrow} ${escapeHtml(name)}</span>${hint}`;
+        domEl.innerHTML = `${look ? `<div class="glue-look" style="${escapeHtml(look)}"></div>` : ''}<div class="glue-frame"></div><span class="glue-tag">${arrow} ${escapeHtml(name)}</span>${hint}`;
     },
 
     exportStyle(el) { return lookCss(el) ? 'background-color:transparent; border:none;' : 'display:none;'; },
-    exportInner(el) { const look = lookCss(el); return look ? `<div class="glue-look" style="${look}"></div>` : ''; },
+    exportInner(el) { const look = lookCss(el); return look ? `<div class="glue-look" style="${escapeHtml(look)}"></div>` : ''; },
 };

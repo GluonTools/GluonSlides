@@ -100,7 +100,9 @@ class Api:
         parent = parent or dialogs.ask_folder(user_settings.default_project_parent())
         if not parent:
             return _cancelled()
-        res = project_io.project_paths(parent, name)
+        # a folder of its own: never one already holding something (a "CV" folder of the
+        # user's would have its files replaced): "CV 2", "CV 3"… instead
+        res = project_io.project_paths(parent, project_io.free_folder_name(parent, name))
         if not res.get("success"):
             return res
         try:

@@ -9,6 +9,7 @@
 // the resize corners of a circle unreachable.
 // ============================================================
 
+import { escapeHtml } from '../../core/draw.js';
 import { bgCss } from '../../core/background.js';
 
 /** CSS border-radius for a shape. */
@@ -43,6 +44,6 @@ export const ShapeRender = {
     },
 
     exportInner(el) {
-        return `<div class="shape-fill" style="${fillStyle(el)}"></div>`;
+        return `<div class="shape-fill" style="${escapeHtml(fillStyle(el))}"></div>`; // the file's values, escaped
     },
 };

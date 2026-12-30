@@ -307,8 +307,22 @@ export function flowComponentOf(el, p = state) {
  * Lays out a flowing component's parts `children` (in place: x, y, width,
  * height inside the instance) for width `width`. Returns its height.
  */
+const layingOut = new Set(); // the components being laid out, one inside the other
 export function layoutComponent(macro, children, width, p = state) {
     const pad = paddingOf(macro.padding);
+    // a component holding itself (directly, through another, or through a query of its kind): not laid out
+    // again inside itself (it would never end); drawn, it says "Component loop" (core/macros.js)
+    const key = macro.name || macro;
+    if (layingOut.has(key)) return Math.max(40, pad.t + pad.b, Number(macro.minHeight) || 0);
+    layingOut.add(key);
+    try {
+        return layoutParts(macro, children, width, p, pad);
+    } finally {
+        layingOut.delete(key);
+    }
+}
+
+function layoutParts(macro, children, width, p, pad) {
     const pseudo = { elements: children, _flow: { padding: macro.padding || 0, gap: macro.gap !== undefined ? Number(macro.gap) : 12, width: Math.max(20, width), component: true } };
     const root = flowRootOf(pseudo, p); // the same object layoutSlide lays out (asked again later, it would start again)
     layoutSlide(pseudo, p);

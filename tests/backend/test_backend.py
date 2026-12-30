@@ -166,6 +166,34 @@ class ProjectFilesTest(TempDirTest):
         self.assertFalse(os.path.exists(os.path.join(self.project, ".trash")))
 
 
+class ExampleProjectTest(TempDirTest):
+    """An example (the CV, the live one) goes in a folder of its own: never over a folder already holding files."""
+
+    def setUp(self):
+        super().setUp()
+        # the folder used is remembered: in a temporary config folder, not the user's
+        patcher = mock.patch.dict(os.environ, {"GLUONSLIDES_CONFIG_DIR": os.path.join(self.tmp, "config")})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_existing_folder_is_left_alone(self):
+        from backend.api import Api
+        mine = os.path.join(self.tmp, "CV")
+        os.makedirs(mine)
+        Path(mine, "bibliography.bib").write_text("@book{mine, title={Mine}}", encoding="utf-8")
+        res = Api().create_example_project("CV", {"project.gl": ".project {CV}\n", "bibliography.bib": ""}, self.tmp)
+        self.assertTrue(res["success"], res)
+        self.assertEqual(os.path.basename(res["folder"]), "CV 2")
+        self.assertTrue(res["path"].endswith(os.path.join("CV 2", "CV 2.gl")))
+        self.assertEqual(Path(mine, "bibliography.bib").read_text(encoding="utf-8"), "@book{mine, title={Mine}}")
+
+    def test_empty_folder_is_used(self):
+        from backend.api import Api
+        os.makedirs(os.path.join(self.tmp, "CV"))
+        res = Api().create_example_project("CV", {"project.gl": ".project {CV}\n"}, self.tmp)
+        self.assertEqual(os.path.basename(res["folder"]), "CV")
+
+
 class ShareZipTest(TempDirTest):
     """backend/share_zip.py: the zip a project is shared in; originals written relative to the project followed."""
 

@@ -14,6 +14,17 @@ def safe_name(name):
     return "".join(c for c in str(name or "") if c.isalnum() or c in (" ", "-", "_")).strip() or "Presentation"
 
 
+def free_folder_name(parent, name):
+    """`name`, or "name 2", "name 3"…: the first whose folder in `parent` isn't there or is empty."""
+    candidate, n = name, 1
+    while True:
+        folder = os.path.join(parent, safe_name(candidate))
+        if not os.path.exists(folder) or (os.path.isdir(folder) and not os.listdir(folder)):
+            return candidate
+        n += 1
+        candidate = f"{name} {n}"
+
+
 def project_paths(parent, name):
     """Create <parent>/<safe name>/ and return the project file path to use."""
     safe = safe_name(name)

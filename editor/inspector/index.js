@@ -15,6 +15,7 @@
 // ============================================================
 
 import { builtinMacro } from '../../core/builtinMacros.js';
+import { escapeHtml } from '../../core/draw.js';
 import { state, serializeProject, parseProjectContent, applyProjectData, findElementPath, whenApiReady, pyApi } from '../../core/state.js';
 import { looksLikeGl, elementDirectiveWords } from '../../core/gl/glformat.js';
 import { flashSaveIndicator } from '../../editor-core/saving.js';
@@ -426,7 +427,7 @@ function renderTabs() {
     if (tabs.dataset.files !== key) {
         tabs.dataset.files = key;
         tabs.innerHTML = key === '' ? '' : files.map(f => `
-            <button type="button" role="tab" data-file="${f}">${f === 'project' ? 'Project' : f === '~/layouts.gl' ? 'My layouts (all projects)' : f}</button>`).join('');
+            <button type="button" role="tab" data-file="${escapeHtml(f)}">${f === 'project' ? 'Project' : f === '~/layouts.gl' ? 'My layouts (all projects)' : escapeHtml(f)}</button>`).join('');
     }
     tabs.querySelectorAll('[data-file]').forEach(b => b.classList.toggle('active', b.dataset.file === activeFile));
 }

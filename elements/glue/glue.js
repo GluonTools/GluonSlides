@@ -23,7 +23,7 @@ import { allocateId } from '../../core/state.js';
 import { escapeHtml } from '../../core/render.js';
 import { NARROW } from '../../core/reflow.js';
 import { docCan } from '../../core/gl/doctypes.js';
-import { session } from '../../editor-core/session.js';
+import { currentSlide } from '../../editor-core/session.js';
 
 const get = (el, k) => (el[k] !== undefined && el[k] !== '' ? el[k] : GLUE_DEFAULTS[k]);
 
@@ -33,7 +33,7 @@ const isFlowGrid = (el) => isFlow(el) && el.wrap === 'yes';
 const gapPx = (el) => Number(get(el, 'gap')) || 0;
 /** What hangs from container `el` on the slide shown, in order. */
 function kidsOf(el) {
-    const slide = state.slides[session.currentSlideIndex];
+    const slide = currentSlide(); // the page edited: a slide, or the master being edited
     return slide ? membersOf(slide, el) : [];
 }
 /** A grid's columns now: { cols, ws, xs } inside its padding. */
@@ -51,7 +51,7 @@ const sharesRow = (k) => !ownSize(k, 'width') && (k.type === 'glue' ? isFlow(k) 
  * the last column kept.
  */
 function setRowColumns(el, n) {
-    const slide = state.slides[session.currentSlideIndex];
+    const slide = currentSlide(); // the page edited: a slide, or the master being edited
     if (!slide || !(n >= 1)) return;
     const kids = membersOf(slide, el);
     const ref = glueRef(el);
@@ -193,7 +193,7 @@ const GlueElement = {
                 <select class="prop-control" data-prop="${key}">${options.map(([v, t]) => `<option value="${v}" ${String(get(el, key)) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
             </div>`;
         const across = down ? [['start', 'Left'], ['center', 'Centre'], ['end', 'Right']] : [['start', 'Top'], ['center', 'Middle'], ['end', 'Bottom']];
-        const slide = state.slides[session.currentSlideIndex];
+        const slide = currentSlide(); // the page edited: a slide, or the master being edited
         const n = slide ? membersOf(slide, el).length : 0;
         const flow = isFlow(el);
         const kind = el.wrap === 'yes' ? 'grid' : down ? 'column' : 'row';
