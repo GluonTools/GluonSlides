@@ -1,7 +1,7 @@
-<!-- footprint-ai tokens:2759261472 -->
+<!-- footprint-ai tokens:2759914270 -->
 # AI footprint
 
-💬 This repository was built with about **2.8 B tokens** of AI assistance (9,267,534 generated; the rest is context the assistant read, 2,718,080,733 of it from its cache).
+💬 This repository was built with about **2.8 B tokens** of AI assistance (9,268,573 generated; the rest is context the assistant read, 2,718,731,278 of it from its cache).
 
 | Estimate | low | central | high |
 |---|---|---|---|
@@ -16,11 +16,11 @@ The token counts are exact; the energy per token is an assumption (no provider p
 | | Same as | low | central | high |
 |---|---|---|---|---|
 | ☁️ CO₂e | 🚗 km in an average petrol car | 16.2 | **71.8** | 436 |
-|  | 🚄 km by high-speed train in France (TGV) | 1,196 | **5,305** | 32,250 |
+|  | 🚄 km by high-speed train in France (TGV) | 1,196 | **5,306** | 32,256 |
 |  | ✈️ one-way flights Paris–London, one passenger (≈344 km) | 0.053 (1 in 19) | **0.23 (1 in 4)** | 1.4 |
 |  | 🗽 one-way flights Paris–New York, one passenger (≈5,840 km) | 0.0032 (1 in 313) | **0.014 (1 in 70)** | 0.086 (1 in 12) |
 | ⚡ Energy | 🫖 kettles of 1 L boiled | 71.6 | **317** | 1,930 |
-|  | 📱 smartphone charges | 377 | **1,671** | 10,156 |
+|  | 📱 smartphone charges | 377 | **1,671** | 10,158 |
 |  | 🧺 washing-machine cycles (their electricity) | 13.0 | **57.7** | 351 |
 |  | 🔌 km in an electric car | 37.5 | **166** | 1,010 |
 | 💧 Water | 🚿 minutes under a standard shower head | 0.99 | **12.1** | 122 |
